@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-28",
+  "checkedAt": "2026-11-29",
   "note": "Alleen Tesla-rijderstarieven. Tijdblokken zijn lokaal per station. Alleen exact gepubliceerde blokken of vaste tarieven; onbekende tarieven blijven leeg. Matcht alleen operationele locaties.",
   "tariffs": [
     {
@@ -34936,6 +34936,39 @@
       ],
       "source": "https://kilowattindex.com/site/26317/",
       "sourceChecked": "2026-11-28"
+    },
+    {
+      "country": "United Kingdom",
+      "match": [
+        "kettering"
+      ],
+      "label": "Kettering",
+      "timezone": "Europe/London",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "04:00",
+          "pricePerKwh": 0.2
+        },
+        {
+          "from": "04:00",
+          "to": "08:00",
+          "pricePerKwh": 0.34
+        },
+        {
+          "from": "08:00",
+          "to": "20:00",
+          "pricePerKwh": 0.5
+        },
+        {
+          "from": "20:00",
+          "to": "24:00",
+          "pricePerKwh": 0.34
+        }
+      ],
+      "source": "https://www.kilowattindex.com/site/29383/",
+      "sourceChecked": "2026-11-29",
+      "currency": "GBP"
     }
   ]
 }
