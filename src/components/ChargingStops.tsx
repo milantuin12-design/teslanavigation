@@ -349,13 +349,14 @@ export default function ChargingStops({ stops, holidayMode = false, winterSports
                 </div>
                 {requireAccessibleStalls && (
                   (() => {
-                    const charger = stop.charger as typeof stop.charger & { wheelchairAccessible?: boolean; wheelchair_accessible?: boolean };
-                    const construction = charger.construction as (typeof charger.construction & { wheelchair_accessible?: boolean }) | undefined;
+                    const charger = stop.charger as typeof stop.charger & { wheelchairAccessible?: unknown; wheelchair_accessible?: unknown };
+                    const construction = charger.construction as (typeof charger.construction & { wheelchair_accessible?: unknown; wheelchairAccessible?: unknown }) | undefined;
+                    const isEnabled = (value: unknown) => value === true || value === 1 || (typeof value === "string" && ["true", "1", "yes"].includes(value.trim().toLowerCase()));
                     const hasAccessibleStall =
-                      construction?.wheelchairAccessible === true ||
-                      construction?.wheelchair_accessible === true ||
-                      charger.wheelchairAccessible === true ||
-                      charger.wheelchair_accessible === true;
+                      isEnabled(construction?.wheelchairAccessible) ||
+                      isEnabled(construction?.wheelchair_accessible) ||
+                      isEnabled(charger.wheelchairAccessible) ||
+                      isEnabled(charger.wheelchair_accessible);
                     return hasAccessibleStall ? (
                       <span className="absolute right-3 top-3 z-10 inline-flex items-center justify-center rounded-md border border-emerald-400/40 bg-emerald-950 px-2 py-1 text-2xl leading-none text-emerald-300 shadow-lg" title="Invalidenplek aanwezig" aria-label="Invalidenplek aanwezig">♿</span>
                     ) : null;
