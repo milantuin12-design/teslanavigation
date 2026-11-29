@@ -349,7 +349,7 @@ export default function ChargingStops({ stops, holidayMode = false, winterSports
                 </div>
                 {requireAccessibleStalls && (
                   (() => {
-                    const charger = stop.charger as Supercharger & { wheelchairAccessible?: boolean; wheelchair_accessible?: boolean };
+                    const charger = stop.charger as typeof stop.charger & { wheelchairAccessible?: boolean; wheelchair_accessible?: boolean };
                     const construction = charger.construction as (typeof charger.construction & { wheelchair_accessible?: boolean }) | undefined;
                     const hasAccessibleStall =
                       construction?.wheelchairAccessible === true ||
