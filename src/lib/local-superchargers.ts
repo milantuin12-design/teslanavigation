@@ -27,6 +27,8 @@ export type LocalRow = {
   planned_upgrade?: any; stall_states?: any[] | null; permanently_closed_at?: string | null;
   data_source?: string | null; voting?: any; hidden?: boolean | null; photos?: string[] | null;
   traffic_forecast?: TrafficForecast | null;
+  wheelchair_accessible?: boolean | null;
+  wheelchairAccessible?: boolean | null;
 };
 type Owner = { id: string; name: string; logo_url?: string | null; description?: string | null; website?: string | null; contact?: string | null; notes?: string | null };
 type Dataset = { chargers: LocalRow[]; owners?: Owner[] };
@@ -64,6 +66,13 @@ function toSupercharger(row: LocalRow, owners: Map<string, Owner>, network: Netw
   const configs = storedConfigs.length
     ? storedConfigs
     : normalizeChargerConfigs(parseChargerConfigsFromLegacy(row.stall_types, row.total_stalls, row.max_speed_kw, row.versions));
+  const rawConstruction = row.construction && typeof row.construction === "object" ? row.construction : {};
+  // Admin/D1 records have existed with both camelCase and snake_case keys.
+  // Normalize them once so route filtering and the stop-card icon use one field.
+  const wheelchairAccessible = rawConstruction.wheelchairAccessible === true ||
+    rawConstruction.wheelchair_accessible === true ||
+    row.wheelchairAccessible === true || row.wheelchair_accessible === true;
+  const construction = { ...rawConstruction, wheelchairAccessible };
   const rawStatus = row.status ?? "";
   let status: ChargerLifecycleStatus = lifecycle.includes(rawStatus as ChargerLifecycleStatus) ? rawStatus as ChargerLifecycleStatus : "operational";
   // De in Admin opgeslagen status is leidend. Een verstreken reopen_at mag een
@@ -74,7 +83,7 @@ function toSupercharger(row: LocalRow, owners: Map<string, Owner>, network: Netw
     id: row.id, name: row.name, city: row.city ?? undefined, province: row.province ?? undefined,
     country: row.country ?? undefined, totalStalls, lat: row.lat, lng: row.lng,
   }, network);
-  const stored = row.construction?.trafficForecast ?? row.traffic_forecast;
+  const stored = construction.trafficForecast ?? row.traffic_forecast;
   const trafficForecast = stored?.source === "admin" ? stored : generated;
   return {
     id: row.id, name: row.name, lat: row.lat, lng: row.lng, totalStalls,
@@ -107,8 +116,8 @@ function toSupercharger(row: LocalRow, owners: Map<string, Owner>, network: Netw
     openingHours: normalizeOpeningHours(row.opening_hours, row.opening_time, row.closing_time),
     openingTime: row.opening_time, closingTime: row.closing_time,
     trailerFriendly: !!row.trailer_friendly,
-    trailerFriendlyStalls: row.construction?.trailerFriendlyStalls != null
-      ? Math.max(0, Math.floor(Number(row.construction.trailerFriendlyStalls) || 0))
+    trailerFriendlyStalls: construction.trailerFriendlyStalls != null
+      ? Math.max(0, Math.floor(Number(construction.trailerFriendlyStalls) || 0))
       : (row.trailer_friendly ? 1 : 0),
     isAvailable: row.is_available !== false, parkingFee: !!row.parking_fee,
     parkingFeeAmount: row.parking_fee_amount ?? null, parkingFreeMinutes: row.parking_free_minutes ?? null,
@@ -117,9 +126,9 @@ function toSupercharger(row: LocalRow, owners: Map<string, Owner>, network: Netw
     priceCurrency: row.price_currency ?? "EUR", pricePerKwh: row.price_per_kwh ?? null,
     pricePerKwhPeak: row.price_per_kwh_peak ?? null, peakHours: row.peak_hours ?? null,
     priceBlocks: Array.isArray(row.price_blocks) ? row.price_blocks : null,
-    inParkingGarage: !!row.in_parking_garage, status, construction: row.construction ?? {},
+    inParkingGarage: !!row.in_parking_garage, status, construction,
     trafficForecast: trafficForecast?.source === "regional-estimate" ? { ...trafficForecast, holidayPeriods: [] } : trafficForecast,
-    siteAmenities: Array.isArray(row.construction?.siteAmenities) ? row.construction.siteAmenities.filter((v: unknown): v is string => typeof v === "string") : [],
+    siteAmenities: Array.isArray(construction.siteAmenities) ? construction.siteAmenities.filter((v: unknown): v is string => typeof v === "string") : [],
     works: row.works ?? {}, closure: row.closure ?? {}, ownerId: row.owner_id ?? null,
     ownerName: row.owner_name ?? owner?.name ?? null, ownerLogoUrl: row.owner_name ? null : owner?.logo_url ?? null,
     ownerDescription: owner?.description ?? null, ownerWebsite: owner?.website ?? null,
