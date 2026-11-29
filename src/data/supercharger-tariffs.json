@@ -34451,16 +34451,11 @@
     },
     {
       "country": "United Kingdom",
-      "countryAliases": [
-        "UK",
-        "Great Britain"
-      ],
       "match": [
         "carmarthen"
       ],
       "label": "Carmarthen – St. Catherine’s Walk Shopping Centre",
       "timezone": "Europe/London",
-      "currency": "GBP",
       "priceBlocks": [
         {
           "from": "00:00",
@@ -34488,8 +34483,9 @@
           "pricePerKwh": 0.28
         }
       ],
-      "source": "https://kilowattindex.com/site/286521/",
-      "sourceChecked": "2026-11-28"
+      "source": "https://www.kilowattindex.com/site/286521/",
+      "sourceChecked": "2026-11-29",
+      "currency": "GBP"
     },
     {
       "country": "United Kingdom",
@@ -35033,6 +35029,112 @@
         }
       ],
       "source": "https://kilowattindex.com/site/28318/",
+      "sourceChecked": "2026-11-29",
+      "currency": "GBP"
+    },
+    {
+      "country": "United Kingdom",
+      "match": [
+        "barnsley"
+      ],
+      "label": "Barnsley – Tankersley Manor Hotel",
+      "timezone": "Europe/London",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "04:00",
+          "pricePerKwh": 0.29
+        },
+        {
+          "from": "04:00",
+          "to": "08:00",
+          "pricePerKwh": 0.33
+        },
+        {
+          "from": "08:00",
+          "to": "23:00",
+          "pricePerKwh": 0.53
+        },
+        {
+          "from": "23:00",
+          "to": "24:00",
+          "pricePerKwh": 0.29
+        }
+      ],
+      "source": "https://www.kilowattindex.com/site/barnsleyuksupercharger/",
+      "sourceChecked": "2026-11-29",
+      "currency": "GBP"
+    },
+    {
+      "country": "United Kingdom",
+      "match": [
+        "doncaster ogden rd"
+      ],
+      "label": "Doncaster – EV On The Move",
+      "timezone": "Europe/London",
+      "pricePerKwh": 0.75,
+      "source": "https://www.kilowattindex.com/site/438856/",
+      "sourceChecked": "2026-11-29",
+      "currency": "GBP"
+    },
+    {
+      "country": "United Kingdom",
+      "match": [
+        "cardiff"
+      ],
+      "label": "Cardiff – Tesla Centre",
+      "timezone": "Europe/London",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "04:00",
+          "pricePerKwh": 0.23
+        },
+        {
+          "from": "04:00",
+          "to": "08:00",
+          "pricePerKwh": 0.32
+        },
+        {
+          "from": "08:00",
+          "to": "20:00",
+          "pricePerKwh": 0.5
+        },
+        {
+          "from": "20:00",
+          "to": "24:00",
+          "pricePerKwh": 0.32
+        }
+      ],
+      "source": "https://www.kilowattindex.com/site/Cardiffgbsupercharger/",
+      "sourceChecked": "2026-11-29",
+      "currency": "GBP"
+    },
+    {
+      "country": "United Kingdom",
+      "match": [
+        "cardiff gate"
+      ],
+      "label": "Cardiff Gate – Welcome Break",
+      "timezone": "Europe/London",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "08:00",
+          "pricePerKwh": 0.23
+        },
+        {
+          "from": "08:00",
+          "to": "20:00",
+          "pricePerKwh": 0.5
+        },
+        {
+          "from": "20:00",
+          "to": "24:00",
+          "pricePerKwh": 0.31
+        }
+      ],
+      "source": "https://www.kilowattindex.com/site/CardiffSupercharger/",
       "sourceChecked": "2026-11-29",
       "currency": "GBP"
     }
