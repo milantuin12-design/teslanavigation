@@ -34969,6 +34969,72 @@
       "source": "https://www.kilowattindex.com/site/29383/",
       "sourceChecked": "2026-11-29",
       "currency": "GBP"
+    },
+    {
+      "country": "United Kingdom",
+      "match": [
+        "gloucester southbound"
+      ],
+      "label": "Gloucester – Westmorland Services Southbound",
+      "timezone": "Europe/London",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "04:00",
+          "pricePerKwh": 0.2
+        },
+        {
+          "from": "04:00",
+          "to": "08:00",
+          "pricePerKwh": 0.29
+        },
+        {
+          "from": "08:00",
+          "to": "20:00",
+          "pricePerKwh": 0.55
+        },
+        {
+          "from": "20:00",
+          "to": "24:00",
+          "pricePerKwh": 0.29
+        }
+      ],
+      "source": "https://kilowattindex.com/site/32168/",
+      "sourceChecked": "2026-11-29",
+      "currency": "GBP"
+    },
+    {
+      "country": "United Kingdom",
+      "match": [
+        "gloucester northbound"
+      ],
+      "label": "Gloucester – Westmorland Services Northbound",
+      "timezone": "Europe/London",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "04:00",
+          "pricePerKwh": 0.2
+        },
+        {
+          "from": "04:00",
+          "to": "08:00",
+          "pricePerKwh": 0.28
+        },
+        {
+          "from": "08:00",
+          "to": "20:00",
+          "pricePerKwh": 0.56
+        },
+        {
+          "from": "20:00",
+          "to": "24:00",
+          "pricePerKwh": 0.28
+        }
+      ],
+      "source": "https://kilowattindex.com/site/28318/",
+      "sourceChecked": "2026-11-29",
+      "currency": "GBP"
     }
   ]
 }
