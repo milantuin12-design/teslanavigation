@@ -66,12 +66,16 @@ function toSupercharger(row: LocalRow, owners: Map<string, Owner>, network: Netw
   const configs = storedConfigs.length
     ? storedConfigs
     : normalizeChargerConfigs(parseChargerConfigsFromLegacy(row.stall_types, row.total_stalls, row.max_speed_kw, row.versions));
-  const rawConstruction = row.construction && typeof row.construction === "object" ? row.construction : {};
-  // Admin/D1 records have existed with both camelCase and snake_case keys.
-  // Normalize them once so route filtering and the stop-card icon use one field.
-  const wheelchairAccessible = rawConstruction.wheelchairAccessible === true ||
-    rawConstruction.wheelchair_accessible === true ||
-    row.wheelchairAccessible === true || row.wheelchair_accessible === true;
+  let rawConstruction: Record<string, any> = {};
+  if (row.construction && typeof row.construction === "object" && !Array.isArray(row.construction)) {
+    rawConstruction = row.construction as Record<string, any>;
+  } else if (typeof row.construction === "string") {
+    try { const parsed = JSON.parse(row.construction); if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) rawConstruction = parsed; } catch { /* malformed legacy JSON: ignore optional metadata */ }
+  }
+  // D1/admin payloads may encode booleans as JSON booleans, strings, or 1/0.
+  const isEnabled = (value: unknown) => value === true || value === 1 || (typeof value === "string" && ["true", "1", "yes"].includes(value.trim().toLowerCase()));
+  const wheelchairAccessible = isEnabled(rawConstruction.wheelchairAccessible) ||
+    isEnabled(rawConstruction.wheelchair_accessible) || isEnabled(row.wheelchairAccessible) || isEnabled(row.wheelchair_accessible);
   const construction = { ...rawConstruction, wheelchairAccessible };
   const rawStatus = row.status ?? "";
   let status: ChargerLifecycleStatus = lifecycle.includes(rawStatus as ChargerLifecycleStatus) ? rawStatus as ChargerLifecycleStatus : "operational";
