@@ -347,8 +347,19 @@ export default function ChargingStops({ stops, holidayMode = false, winterSports
                   {cheapestStopIndex === idx && knownStopCosts.length > 1 && <div className="mt-1 inline-flex rounded-md bg-emerald-500/10 px-2 py-1 text-[10px] font-semibold text-emerald-300">Goedkoopste berekende laadstop incl. parkeren</div>}
                   {eta && (() => { const chargerTemp = weather?.temperatureSegments?.length ? weather.temperatureSegments.reduce((best, point) => Math.abs(point.km - stop.distanceFromStart) < Math.abs(best.km - stop.distanceFromStart) ? point : best).tempC : weather?.tempC ?? null; const preheat = batteryPreheatMinutes(chargerTemp); return <div className="mt-1 text-[10px] text-cyan-300">❄ Accu-voorverwarming: {preheat == null ? "temperatuurverwachting niet beschikbaar; Tesla bepaalt de benodigde tijd automatisch." : `bij ongeveer ${Math.round(chargerTemp!)}°C kan Tesla circa ${preheat} min voor aankomst beginnen.`} Navigeren naar de Supercharger activeert de automatische voorverwarming.</div>; })()}
                 </div>
-                {requireAccessibleStalls && stop.charger.construction?.wheelchairAccessible === true && (
-                  <span className="absolute right-3 top-3 text-emerald-400 text-xl leading-none" title="Invalidenplek aanwezig" aria-label="Invalidenplek aanwezig">♿</span>
+                {requireAccessibleStalls && (
+                  (() => {
+                    const charger = stop.charger as Supercharger & { wheelchairAccessible?: boolean; wheelchair_accessible?: boolean };
+                    const construction = charger.construction as (typeof charger.construction & { wheelchair_accessible?: boolean }) | undefined;
+                    const hasAccessibleStall =
+                      construction?.wheelchairAccessible === true ||
+                      construction?.wheelchair_accessible === true ||
+                      charger.wheelchairAccessible === true ||
+                      charger.wheelchair_accessible === true;
+                    return hasAccessibleStall ? (
+                      <span className="absolute right-3 top-3 z-10 inline-flex items-center justify-center rounded-md border border-emerald-400/40 bg-emerald-950 px-2 py-1 text-2xl leading-none text-emerald-300 shadow-lg" title="Invalidenplek aanwezig" aria-label="Invalidenplek aanwezig">♿</span>
+                    ) : null;
+                  })()
                 )}
                 <span className="rounded-md bg-blue-600/20 px-2 py-0.5 text-[10px] font-semibold text-blue-300">Stop {idx + 1}</span>
               </div>
