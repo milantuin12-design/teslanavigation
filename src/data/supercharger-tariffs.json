@@ -6624,7 +6624,7 @@
         }
       ],
       "source": "https://www.kilowattindex.com/site/29390/",
-      "sourceChecked": "2026-11-06",
+      "sourceChecked": "2026-11-30",
       "countryAliases": [
         "UK",
         "Great Britain"
@@ -33489,8 +33489,7 @@
     {
       "country": "Sweden",
       "match": [
-        "ödeshög",
-        "odeshog"
+        "ödeshög"
       ],
       "label": "Ödeshög – Dinners",
       "timezone": "Europe/Stockholm",
@@ -33511,8 +33510,8 @@
           "pricePerKwh": 3.8
         }
       ],
-      "source": "https://www.kilowattindex.com/site/33427/",
-      "sourceChecked": "2026-11-11",
+      "source": "https://kilowattindex.com/site/33427/",
+      "sourceChecked": "2026-11-30",
       "currency": "SEK"
     },
     {
@@ -36754,6 +36753,18 @@
         }
       ],
       "source": "https://kilowattindex.com/site/59203/",
+      "sourceChecked": "2026-11-30"
+    },
+    {
+      "country": "Spain",
+      "match": [
+        "zestoa"
+      ],
+      "label": "Zestoa – Hotel Ibis Styles",
+      "timezone": "Europe/Madrid",
+      "currency": "EUR",
+      "pricePerKwh": 0.35,
+      "source": "https://www.kilowattindex.com/site/437272/",
       "sourceChecked": "2026-11-30"
     }
   ]
