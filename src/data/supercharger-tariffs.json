@@ -1,5 +1,5 @@
 {
-  "version": 6,
+  "version": 7,
   "checkedAt": "2026-11-30",
   "note": "Alleen Tesla-rijderstarieven. Tijdblokken zijn lokaal per station. Alleen exact gepubliceerde blokken of vaste tarieven; onbekende tarieven blijven leeg. Matcht alleen operationele locaties.",
   "tariffs": [
@@ -36321,6 +36321,186 @@
         }
       ],
       "source": "https://kilowattindex.com/site/Hasseltq222/",
+      "sourceChecked": "2026-11-30"
+    },
+    {
+      "country": "United Kingdom",
+      "match": [
+        "edinburgh airport"
+      ],
+      "label": "Edinburgh – Edinburgh Airport",
+      "timezone": "Europe/London",
+      "currency": "GBP",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "08:00",
+          "pricePerKwh": 0.23,
+          "timezone": "Europe/London"
+        },
+        {
+          "from": "08:00",
+          "to": "18:00",
+          "pricePerKwh": 0.5,
+          "timezone": "Europe/London"
+        },
+        {
+          "from": "18:00",
+          "to": "23:00",
+          "pricePerKwh": 0.45,
+          "timezone": "Europe/London"
+        },
+        {
+          "from": "23:00",
+          "to": "24:00",
+          "pricePerKwh": 0.23,
+          "timezone": "Europe/London"
+        }
+      ],
+      "source": "https://kilowattindex.com/site/edinburghsupercharger/",
+      "sourceChecked": "2026-11-30"
+    },
+    {
+      "country": "United Kingdom",
+      "match": [
+        "edinburgh tesla centre"
+      ],
+      "label": "Edinburgh – Tesla Centre",
+      "timezone": "Europe/London",
+      "currency": "GBP",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "08:00",
+          "pricePerKwh": 0.21,
+          "timezone": "Europe/London"
+        },
+        {
+          "from": "08:00",
+          "to": "19:00",
+          "pricePerKwh": 0.54,
+          "timezone": "Europe/London"
+        },
+        {
+          "from": "19:00",
+          "to": "24:00",
+          "pricePerKwh": 0.35,
+          "timezone": "Europe/London"
+        }
+      ],
+      "source": "https://kilowattindex.com/site/edinburghnewbridge/",
+      "sourceChecked": "2026-11-30"
+    },
+    {
+      "country": "United Kingdom",
+      "match": [
+        "leicester fosse park"
+      ],
+      "label": "Leicester – Fosse Park",
+      "timezone": "Europe/London",
+      "currency": "GBP",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "08:00",
+          "pricePerKwh": 0.26,
+          "timezone": "Europe/London"
+        },
+        {
+          "from": "08:00",
+          "to": "19:00",
+          "pricePerKwh": 0.57,
+          "timezone": "Europe/London"
+        },
+        {
+          "from": "19:00",
+          "to": "23:00",
+          "pricePerKwh": 0.51,
+          "timezone": "Europe/London"
+        },
+        {
+          "from": "23:00",
+          "to": "24:00",
+          "pricePerKwh": 0.26,
+          "timezone": "Europe/London"
+        }
+      ],
+      "source": "https://www.kilowattindex.com/site/leicesteruksupercharger/",
+      "sourceChecked": "2026-11-30"
+    },
+    {
+      "country": "United Kingdom",
+      "match": [
+        "cambridge tesla centre"
+      ],
+      "label": "Cambridge – Tesla Centre",
+      "timezone": "Europe/London",
+      "currency": "GBP",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "08:00",
+          "pricePerKwh": 0.23,
+          "timezone": "Europe/London"
+        },
+        {
+          "from": "08:00",
+          "to": "18:00",
+          "pricePerKwh": 0.54,
+          "timezone": "Europe/London"
+        },
+        {
+          "from": "18:00",
+          "to": "22:00",
+          "pricePerKwh": 0.41,
+          "timezone": "Europe/London"
+        },
+        {
+          "from": "22:00",
+          "to": "24:00",
+          "pricePerKwh": 0.23,
+          "timezone": "Europe/London"
+        }
+      ],
+      "source": "https://kilowattindex.com/site/14840/",
+      "sourceChecked": "2026-11-30"
+    },
+    {
+      "country": "Belgium",
+      "match": [
+        "liege cora rocourt",
+        "liège cora rocourt"
+      ],
+      "label": "Liège – Cora Rocourt",
+      "timezone": "Europe/Brussels",
+      "currency": "EUR",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "04:00",
+          "pricePerKwh": 0.23,
+          "timezone": "Europe/Brussels"
+        },
+        {
+          "from": "04:00",
+          "to": "09:00",
+          "pricePerKwh": 0.32,
+          "timezone": "Europe/Brussels"
+        },
+        {
+          "from": "09:00",
+          "to": "20:00",
+          "pricePerKwh": 0.61,
+          "timezone": "Europe/Brussels"
+        },
+        {
+          "from": "20:00",
+          "to": "24:00",
+          "pricePerKwh": 0.32,
+          "timezone": "Europe/Brussels"
+        }
+      ],
+      "source": "https://kilowattindex.com/site/liegesupercharger/",
       "sourceChecked": "2026-11-30"
     }
   ]
