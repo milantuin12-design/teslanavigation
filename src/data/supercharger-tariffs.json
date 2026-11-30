@@ -4261,7 +4261,7 @@
         {
           "from": "00:00",
           "to": "09:00",
-          "pricePerKwh": 0.21
+          "pricePerKwh": 0.2
         },
         {
           "from": "09:00",
@@ -4271,7 +4271,7 @@
         {
           "from": "13:00",
           "to": "19:00",
-          "pricePerKwh": 0.41
+          "pricePerKwh": 0.43
         },
         {
           "from": "19:00",
@@ -4281,11 +4281,11 @@
         {
           "from": "23:00",
           "to": "24:00",
-          "pricePerKwh": 0.21
+          "pricePerKwh": 0.2
         }
       ],
-      "source": "https://www.kilowattindex.com/site/BarcelonaUrbanessupercharger/",
-      "sourceChecked": "2026-11-06",
+      "source": "https://kilowattindex.com/site/BarcelonaUrbanessupercharger/",
+      "sourceChecked": "2026-11-30",
       "currency": "EUR"
     },
     {
@@ -34175,8 +34175,8 @@
           "pricePerKwh": 4.4
         }
       ],
-      "source": "https://www.kilowattindex.com/site/aurlandsupercharger/",
-      "sourceChecked": "2026-11-11",
+      "source": "https://kilowattindex.com/site/aurlandsupercharger/",
+      "sourceChecked": "2026-11-30",
       "currency": "NOK"
     },
     {
