@@ -41274,6 +41274,72 @@
       "sourceChecked": "2026-11-30",
       "currency": "GBP",
       "note": "All-driver tariff; no separate Tesla price published"
+    },
+    {
+      "country": "Poland",
+      "match": [
+        "warszawa aleja krakowska"
+      ],
+      "label": "Warszawa – Okęcie Park",
+      "timezone": "Europe/Warsaw",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "04:00",
+          "pricePerKwh": 1.3
+        },
+        {
+          "from": "04:00",
+          "to": "08:00",
+          "pricePerKwh": 1.2
+        },
+        {
+          "from": "08:00",
+          "to": "12:00",
+          "pricePerKwh": 1.7
+        },
+        {
+          "from": "12:00",
+          "to": "23:00",
+          "pricePerKwh": 2.2
+        },
+        {
+          "from": "23:00",
+          "to": "24:00",
+          "pricePerKwh": 1.3
+        }
+      ],
+      "source": "https://www.kilowattindex.com/site/59358/",
+      "sourceChecked": "2026-11-30",
+      "currency": "PLN"
+    },
+    {
+      "country": "Poland",
+      "match": [
+        "wrocław"
+      ],
+      "label": "Wrocław – Auchan",
+      "timezone": "Europe/Warsaw",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "08:00",
+          "pricePerKwh": 1.2
+        },
+        {
+          "from": "08:00",
+          "to": "23:00",
+          "pricePerKwh": 2.1
+        },
+        {
+          "from": "23:00",
+          "to": "24:00",
+          "pricePerKwh": 1.2
+        }
+      ],
+      "source": "https://kilowattindex.com/site/33676/",
+      "sourceChecked": "2026-11-30",
+      "currency": "PLN"
     }
   ]
 }
