@@ -1,7 +1,7 @@
 {
   "version": 9,
   "checkedAt": "2026-11-30",
-  "note": "Alleen Tesla-rijderstarieven. Tijdblokken zijn lokaal per station. Alleen exact gepubliceerde blokken of vaste tarieven; onbekende tarieven blijven leeg. Matcht alleen operationele locaties.",
+  "note": "Alleen Tesla-rijderstarieven. Tijdblokken zijn lokaal per station. Alleen exact gepubliceerde blokken of vaste tarieven; onbekende tarieven blijven leeg. Matcht alleen operationele locaties. Tarieven uit lijst Geplakte tekst(4).txt worden stapsgewijs aangevuld.",
   "tariffs": [
     {
       "country": "Finland",
@@ -17027,9 +17027,9 @@
       ],
       "label": "Asten – Frunpark Asten",
       "timezone": "Europe/Vienna",
-      "pricePerKwh": 0.35,
-      "source": "https://www.kilowattindex.com/site/asten/",
-      "sourceChecked": "2026-11-06",
+      "pricePerKwh": 0.36,
+      "source": "https://www.kilowattindex.com/site/astensupercharger/",
+      "sourceChecked": "2026-11-30",
       "currency": "EUR"
     },
     {
@@ -36767,6 +36767,199 @@
       "source": "https://www.kilowattindex.com/site/331947/",
       "sourceChecked": "2026-11-30",
       "pricePerKwh": 0.34
+    },
+    {
+      "country": "United Kingdom",
+      "match": [
+        "lincoln lincolnshire show ground"
+      ],
+      "label": "Lincoln – Lincolnshire Showground",
+      "timezone": "Europe/London",
+      "pricePerKwh": 0.55,
+      "source": "https://www.kilowattindex.com/site/455258/",
+      "sourceChecked": "2026-11-30",
+      "currency": "GBP"
+    },
+    {
+      "country": "Serbia",
+      "match": [
+        "aleksinac"
+      ],
+      "label": "Aleksinac – Bosphorus Hotel",
+      "timezone": "Europe/Belgrade",
+      "pricePerKwh": 0,
+      "source": "https://www.kilowattindex.com/site/aleksinacsupercharger/",
+      "sourceChecked": "2026-11-30",
+      "currency": "RSD",
+      "note": "Tijdelijk gratis volgens Kilowatt Index"
+    },
+    {
+      "country": "Norway",
+      "match": [
+        "åmot"
+      ],
+      "label": "Åmot – Heimat Vinje",
+      "timezone": "Europe/Oslo",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "16:00",
+          "pricePerKwh": 4.4
+        },
+        {
+          "from": "16:00",
+          "to": "20:00",
+          "pricePerKwh": 4.5
+        },
+        {
+          "from": "20:00",
+          "to": "24:00",
+          "pricePerKwh": 4.4
+        }
+      ],
+      "source": "https://kilowattindex.com/site/amotsupercharger/",
+      "sourceChecked": "2026-11-30",
+      "currency": "NOK"
+    },
+    {
+      "country": "Sweden",
+      "match": [
+        "åsarna"
+      ],
+      "label": "Åsarna – Åsarna Skicenter",
+      "timezone": "Europe/Stockholm",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "16:00",
+          "pricePerKwh": 3.8
+        },
+        {
+          "from": "16:00",
+          "to": "20:00",
+          "pricePerKwh": 4
+        },
+        {
+          "from": "20:00",
+          "to": "24:00",
+          "pricePerKwh": 3.8
+        }
+      ],
+      "source": "https://kilowattindex.com/site/AsarnaSupercharger/",
+      "sourceChecked": "2026-11-30",
+      "currency": "SEK"
+    },
+    {
+      "country": "Spain",
+      "match": [
+        "atalaya del cañavate"
+      ],
+      "label": "Atalaya del Cañavate – Área 175",
+      "timezone": "Europe/Madrid",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "18:00",
+          "pricePerKwh": 0.36
+        },
+        {
+          "from": "18:00",
+          "to": "22:00",
+          "pricePerKwh": 0.38
+        },
+        {
+          "from": "22:00",
+          "to": "24:00",
+          "pricePerKwh": 0.36
+        }
+      ],
+      "source": "https://kilowattindex.com/site/atalayadelcanavatesupercharger/",
+      "sourceChecked": "2026-11-30",
+      "currency": "EUR"
+    },
+    {
+      "country": "Spain",
+      "match": [
+        "benavente"
+      ],
+      "label": "Benavente – Texas Grill",
+      "timezone": "Europe/Madrid",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "18:00",
+          "pricePerKwh": 0.36
+        },
+        {
+          "from": "18:00",
+          "to": "22:00",
+          "pricePerKwh": 0.37
+        },
+        {
+          "from": "22:00",
+          "to": "24:00",
+          "pricePerKwh": 0.36
+        }
+      ],
+      "source": "https://kilowattindex.com/site/benaventesupercharger/",
+      "sourceChecked": "2026-11-30",
+      "currency": "EUR"
+    },
+    {
+      "country": "Sweden",
+      "match": [
+        "björkliden"
+      ],
+      "label": "Björkliden – Hotell Fjället",
+      "timezone": "Europe/Stockholm",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "16:00",
+          "pricePerKwh": 3.7
+        },
+        {
+          "from": "16:00",
+          "to": "20:00",
+          "pricePerKwh": 3.9
+        },
+        {
+          "from": "20:00",
+          "to": "24:00",
+          "pricePerKwh": 3.7
+        }
+      ],
+      "source": "https://www.kilowattindex.com/site/bjorklidensupercharger/",
+      "sourceChecked": "2026-11-30",
+      "currency": "SEK"
+    },
+    {
+      "country": "Ireland",
+      "match": [
+        "birdhill"
+      ],
+      "label": "Birdhill – Applegreen Services (Coolderry)",
+      "timezone": "Europe/Dublin",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "09:00",
+          "pricePerKwh": 0.32
+        },
+        {
+          "from": "09:00",
+          "to": "21:00",
+          "pricePerKwh": 0.6
+        },
+        {
+          "from": "21:00",
+          "to": "24:00",
+          "pricePerKwh": 0.32
+        }
+      ],
+      "source": "https://kilowattindex.com/site/birdhillsupercharger/",
+      "sourceChecked": "2026-11-30",
+      "currency": "EUR"
     }
   ]
 }
