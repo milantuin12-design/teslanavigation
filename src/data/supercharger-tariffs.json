@@ -38123,6 +38123,115 @@
       "source": "https://kilowattindex.com/site/34093/",
       "sourceChecked": "2026-11-30",
       "currency": "NOK"
+    },
+    {
+      "country": "Norway",
+      "match": [
+        "førde"
+      ],
+      "label": "Førde – Extra",
+      "timezone": "Europe/Oslo",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "04:00",
+          "pricePerKwh": 2.2
+        },
+        {
+          "from": "04:00",
+          "to": "08:00",
+          "pricePerKwh": 2.8
+        },
+        {
+          "from": "08:00",
+          "to": "12:00",
+          "pricePerKwh": 4.6
+        },
+        {
+          "from": "12:00",
+          "to": "17:00",
+          "pricePerKwh": 5.2
+        },
+        {
+          "from": "17:00",
+          "to": "22:00",
+          "pricePerKwh": 4.6
+        },
+        {
+          "from": "22:00",
+          "to": "24:00",
+          "pricePerKwh": 2.2
+        }
+      ],
+      "source": "https://kilowattindex.com/site/30092/",
+      "sourceChecked": "2026-11-30",
+      "currency": "NOK"
+    },
+    {
+      "country": "United Kingdom",
+      "match": [
+        "fort william"
+      ],
+      "label": "Fort William – Fort William",
+      "timezone": "Europe/London",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "16:00",
+          "pricePerKwh": 0.51
+        },
+        {
+          "from": "16:00",
+          "to": "20:00",
+          "pricePerKwh": 0.62
+        },
+        {
+          "from": "20:00",
+          "to": "24:00",
+          "pricePerKwh": 0.51
+        }
+      ],
+      "source": "https://www.kilowattindex.com/site/fortwilliamuksupercharger/",
+      "sourceChecked": "2026-11-30",
+      "currency": "GBP"
+    },
+    {
+      "country": "Norway",
+      "match": [
+        "fredrikstad"
+      ],
+      "label": "Fredrikstad – Apenesfjellet Parkeringshus",
+      "timezone": "Europe/Oslo",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "04:00",
+          "pricePerKwh": 3
+        },
+        {
+          "from": "04:00",
+          "to": "08:00",
+          "pricePerKwh": 1.8
+        },
+        {
+          "from": "08:00",
+          "to": "12:00",
+          "pricePerKwh": 3.8
+        },
+        {
+          "from": "12:00",
+          "to": "22:00",
+          "pricePerKwh": 5
+        },
+        {
+          "from": "22:00",
+          "to": "24:00",
+          "pricePerKwh": 3
+        }
+      ],
+      "source": "https://kilowattindex.com/site/453006/",
+      "sourceChecked": "2026-11-30",
+      "currency": "NOK"
     }
   ]
 }
