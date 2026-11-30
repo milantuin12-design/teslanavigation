@@ -37512,6 +37512,84 @@
       "sourceChecked": "2026-11-30",
       "currency": "GBP",
       "note": "Locatienaam in aangeleverde lijst gespeld als Chelmford; bronlocatie Chelmsford Tesla Centre heeft 8 stalls tot 250 kW."
+    },
+    {
+      "country": "Switzerland",
+      "match": [
+        "crissier"
+      ],
+      "label": "Crissier – Centre Commercial Migros",
+      "timezone": "Europe/Zurich",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "08:00",
+          "pricePerKwh": 0.3
+        },
+        {
+          "from": "08:00",
+          "to": "12:00",
+          "pricePerKwh": 0.52
+        },
+        {
+          "from": "12:00",
+          "to": "19:00",
+          "pricePerKwh": 0.66
+        },
+        {
+          "from": "19:00",
+          "to": "23:00",
+          "pricePerKwh": 0.46
+        },
+        {
+          "from": "23:00",
+          "to": "24:00",
+          "pricePerKwh": 0.3
+        }
+      ],
+      "source": "https://kilowattindex.com/site/29848/",
+      "sourceChecked": "2026-11-30",
+      "currency": "CHF"
+    },
+    {
+      "country": "United Kingdom",
+      "match": [
+        "colchester"
+      ],
+      "label": "Colchester – Delta Hotels",
+      "timezone": "Europe/London",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "04:00",
+          "pricePerKwh": 0.24
+        },
+        {
+          "from": "04:00",
+          "to": "22:00",
+          "pricePerKwh": 0.48
+        },
+        {
+          "from": "22:00",
+          "to": "24:00",
+          "pricePerKwh": 0.24
+        }
+      ],
+      "source": "https://kilowattindex.com/site/Colchestersupercharger/",
+      "sourceChecked": "2026-11-30",
+      "currency": "GBP"
+    },
+    {
+      "country": "United Kingdom",
+      "match": [
+        "colne"
+      ],
+      "label": "Colne – EV On The Move",
+      "timezone": "Europe/London",
+      "pricePerKwh": 0.69,
+      "source": "https://kilowattindex.com/site/450962/",
+      "sourceChecked": "2026-11-30",
+      "currency": "GBP"
     }
   ]
 }
