@@ -17101,11 +17101,6 @@
       "priceBlocks": [
         {
           "from": "00:00",
-          "to": "04:00",
-          "pricePerKwh": 0.45
-        },
-        {
-          "from": "04:00",
           "to": "08:00",
           "pricePerKwh": 0.45
         },
@@ -17125,8 +17120,8 @@
           "pricePerKwh": 0.45
         }
       ],
-      "source": "https://www.tesla.com/nl_be/findus/list/superchargers/Belgium",
-      "sourceChecked": "2026-11-06"
+      "source": "https://kilowattindex.com/site/arlonsupercharger/",
+      "sourceChecked": "2026-11-30"
     },
     {
       "country": "Belgium",
@@ -36593,7 +36588,6 @@
     {
       "country": "Türkiye",
       "match": [
-        "ankara ankamall",
         "ankara"
       ],
       "label": "Ankara – ANKAmall",
@@ -36608,7 +36602,8 @@
         }
       ],
       "source": "https://www.kilowattindex.com/site/ankarasupercharger/",
-      "sourceChecked": "2026-11-30"
+      "sourceChecked": "2026-11-30",
+      "pricePerKwh": 10.4
     },
     {
       "country": "Türkiye",
@@ -41645,6 +41640,34 @@
       "source": "https://kilowattindex.com/site/20812/",
       "sourceChecked": "2026-11-30",
       "currency": "EUR"
+    },
+    {
+      "country": "Norway",
+      "match": [
+        "arna"
+      ],
+      "label": "Indre Arna – Øyrane Torg",
+      "timezone": "Europe/Oslo",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "10:00",
+          "pricePerKwh": 2
+        },
+        {
+          "from": "10:00",
+          "to": "21:00",
+          "pricePerKwh": 4.6
+        },
+        {
+          "from": "21:00",
+          "to": "24:00",
+          "pricePerKwh": 2
+        }
+      ],
+      "source": "https://kilowattindex.com/site/asanearnasupercharger/",
+      "sourceChecked": "2026-11-30",
+      "currency": "NOK"
     }
   ]
 }
