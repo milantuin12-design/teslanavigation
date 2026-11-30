@@ -19497,7 +19497,7 @@
       "match": [
         "bayonne"
       ],
-      "label": "Bayonne",
+      "label": "Bayonne – Hotel Loreak",
       "timezone": "Europe/Paris",
       "priceBlocks": [
         {
@@ -19516,8 +19516,8 @@
           "pricePerKwh": 0.34
         }
       ],
-      "source": "https://www.kilowattindex.com/site/bayonnesupercharger/",
-      "sourceChecked": "2026-11-06",
+      "source": "https://kilowattindex.com/site/bayonnesupercharger/",
+      "sourceChecked": "2026-11-30",
       "currency": "EUR"
     },
     {
@@ -37054,7 +37054,7 @@
       "source": "https://kilowattindex.com/site/belgradeavasupercharger/",
       "sourceChecked": "2026-11-30",
       "currency": "RSD",
-      "note": "Tijdelijk gratis volgens Kilowatt Index"
+      "note": "Gratis (tijdelijk) voor Tesla-rijders"
     },
     {
       "country": "Slovakia",
