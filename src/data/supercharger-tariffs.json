@@ -40034,6 +40034,124 @@
       "source": "https://kilowattindex.com/site/333941/",
       "sourceChecked": "2026-11-30",
       "currency": "SEK"
+    },
+    {
+      "country": "Sweden",
+      "match": [
+        "övertorneå"
+      ],
+      "label": "Övertorneå – ICA Supermarket",
+      "timezone": "Europe/Stockholm",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "16:00",
+          "pricePerKwh": 3.8
+        },
+        {
+          "from": "16:00",
+          "to": "20:00",
+          "pricePerKwh": 4
+        },
+        {
+          "from": "20:00",
+          "to": "24:00",
+          "pricePerKwh": 3.8
+        }
+      ],
+      "source": "https://kilowattindex.com/site/overtorneasupercharger/",
+      "sourceChecked": "2026-11-30",
+      "currency": "SEK"
+    },
+    {
+      "country": "Norway",
+      "match": [
+        "oslo bogstadveien"
+      ],
+      "label": "Oslo – Bogstadveien 1 P-Hus",
+      "timezone": "Europe/Oslo",
+      "pricePerKwh": 2.8,
+      "source": "https://kilowattindex.com/site/301057/",
+      "sourceChecked": "2026-11-30",
+      "currency": "NOK"
+    },
+    {
+      "country": "Norway",
+      "match": [
+        "oslo sentrum p-hus"
+      ],
+      "label": "Oslo – Sentrum P-hus",
+      "timezone": "Europe/Oslo",
+      "pricePerKwh": 3.2,
+      "source": "https://www.kilowattindex.com/site/OsloCentralSentrumPhusnosupercharger/",
+      "sourceChecked": "2026-11-30",
+      "currency": "NOK"
+    },
+    {
+      "country": "Norway",
+      "match": [
+        "porsgrunn telemarksporten"
+      ],
+      "label": "Porsgrunn – Telemarksporten",
+      "timezone": "Europe/Oslo",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "10:00",
+          "pricePerKwh": 1.8
+        },
+        {
+          "from": "10:00",
+          "to": "20:00",
+          "pricePerKwh": 5
+        },
+        {
+          "from": "20:00",
+          "to": "24:00",
+          "pricePerKwh": 3.9
+        }
+      ],
+      "source": "https://kilowattindex.com/site/porsgrunntelemarksportensupercharger/",
+      "sourceChecked": "2026-11-30",
+      "currency": "NOK"
+    },
+    {
+      "country": "United Kingdom",
+      "match": [
+        "perth"
+      ],
+      "label": "Perth – Broxden Park and Ride",
+      "timezone": "Europe/London",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "08:00",
+          "pricePerKwh": 0.24
+        },
+        {
+          "from": "08:00",
+          "to": "12:00",
+          "pricePerKwh": 0.5
+        },
+        {
+          "from": "12:00",
+          "to": "18:00",
+          "pricePerKwh": 0.59
+        },
+        {
+          "from": "18:00",
+          "to": "22:00",
+          "pricePerKwh": 0.5
+        },
+        {
+          "from": "22:00",
+          "to": "24:00",
+          "pricePerKwh": 0.24
+        }
+      ],
+      "source": "https://kilowattindex.com/site/perthshiresupercharger/",
+      "sourceChecked": "2026-11-30",
+      "currency": "GBP"
     }
   ]
 }
