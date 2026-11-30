@@ -40975,6 +40975,114 @@
       "source": "https://kilowattindex.com/site/30042/",
       "sourceChecked": "2026-11-30",
       "currency": "EUR"
+    },
+    {
+      "country": "Norway",
+      "match": [
+        "vøringsfossen eidfjord"
+      ],
+      "label": "Vøringsfossen – Eidfjord",
+      "timezone": "Europe/Oslo",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "16:00",
+          "pricePerKwh": 4.4
+        },
+        {
+          "from": "16:00",
+          "to": "20:00",
+          "pricePerKwh": 4.8
+        },
+        {
+          "from": "20:00",
+          "to": "24:00",
+          "pricePerKwh": 4.4
+        }
+      ],
+      "source": "https://kilowattindex.com/site/33001/",
+      "sourceChecked": "2026-11-30",
+      "currency": "NOK"
+    },
+    {
+      "country": "Spain",
+      "match": [
+        "villaquirán de los infantes"
+      ],
+      "label": "Villaquirán de los Infantes – Cepsa",
+      "timezone": "Europe/Madrid",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "18:00",
+          "pricePerKwh": 0.34
+        },
+        {
+          "from": "18:00",
+          "to": "22:00",
+          "pricePerKwh": 0.37
+        },
+        {
+          "from": "22:00",
+          "to": "24:00",
+          "pricePerKwh": 0.34
+        }
+      ],
+      "source": "https://www.kilowattindex.com/site/29918/",
+      "sourceChecked": "2026-11-30",
+      "currency": "EUR"
+    },
+    {
+      "country": "Spain",
+      "match": [
+        "villar de chinchilla"
+      ],
+      "label": "Villar de Chinchilla – Restaurante Victoria II",
+      "timezone": "Europe/Madrid",
+      "pricePerKwh": 0.36,
+      "source": "https://kilowattindex.com/site/445660/",
+      "sourceChecked": "2026-11-30",
+      "currency": "EUR"
+    },
+    {
+      "country": "Spain",
+      "match": [
+        "vitoria"
+      ],
+      "label": "Vitoria-Gasteiz – Centro Intermodal de Transporte",
+      "timezone": "Europe/Madrid",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "18:00",
+          "pricePerKwh": 0.36
+        },
+        {
+          "from": "18:00",
+          "to": "22:00",
+          "pricePerKwh": 0.37
+        },
+        {
+          "from": "22:00",
+          "to": "24:00",
+          "pricePerKwh": 0.36
+        }
+      ],
+      "source": "https://kilowattindex.com/site/29851/",
+      "sourceChecked": "2026-11-30",
+      "currency": "EUR"
+    },
+    {
+      "country": "Austria",
+      "match": [
+        "villach west"
+      ],
+      "label": "Villach – Fachmarktzentrum",
+      "timezone": "Europe/Vienna",
+      "pricePerKwh": 0.37,
+      "source": "https://www.kilowattindex.com/site/436258/",
+      "sourceChecked": "2026-11-30",
+      "currency": "EUR"
     }
   ]
 }
