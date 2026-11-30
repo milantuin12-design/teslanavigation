@@ -14,7 +14,7 @@
         {
           "from": "00:00",
           "to": "10:00",
-          "pricePerKwh": 0.2
+          "pricePerKwh": 0.19
         },
         {
           "from": "10:00",
@@ -24,11 +24,11 @@
         {
           "from": "21:00",
           "to": "24:00",
-          "pricePerKwh": 0.2
+          "pricePerKwh": 0.19
         }
       ],
       "source": "https://kilowattindex.com/site/32930/",
-      "sourceChecked": "2026-11-06",
+      "sourceChecked": "2026-11-26",
       "currency": "EUR"
     },
     {
@@ -11080,7 +11080,7 @@
       "timezone": "Europe/Amsterdam",
       "currency": "EUR",
       "source": "https://www.kilowattindex.com/site/28779/",
-      "sourceChecked": "2026-11-11",
+      "sourceChecked": "2026-11-26",
       "priceBlocks": [
         {
           "from": "00:00",
@@ -36673,6 +36673,43 @@
       ],
       "source": "https://www.kilowattindex.com/site/11799/",
       "sourceChecked": "2026-11-30"
+    },
+    {
+      "country": "United Kingdom",
+      "match": [
+        "welshpool"
+      ],
+      "label": "Welshpool – Costa Coffee",
+      "timezone": "Europe/London",
+      "currency": "GBP",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "04:00",
+          "pricePerKwh": 0.2
+        },
+        {
+          "from": "04:00",
+          "to": "08:00",
+          "pricePerKwh": 0.2
+        },
+        {
+          "from": "08:00",
+          "to": "20:00",
+          "pricePerKwh": 0.5
+        },
+        {
+          "from": "20:00",
+          "to": "24:00",
+          "pricePerKwh": 0.26
+        }
+      ],
+      "source": "https://www.tesla.com/findus/location/supercharger/33486",
+      "sourceChecked": "2026-11-30",
+      "countryAliases": [
+        "UK",
+        "Great Britain"
+      ]
     }
   ]
 }
