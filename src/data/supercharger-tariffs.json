@@ -1,5 +1,5 @@
 {
-  "version": 12,
+  "version": 13,
   "checkedAt": "2026-11-30",
   "note": "Alleen Tesla-rijderstarieven. Tijdblokken zijn lokaal per station. Flat tarieven als dagtarief; minuutprijzen zijn bewust niet opgenomen.",
   "tariffs": [
@@ -42649,6 +42649,46 @@
       "source": "https://kilowattindex.com/",
       "sourceChecked": "2026-11-30",
       "currency": "EUR"
+    },
+    {
+      "country": "Spain",
+      "match": [
+        "puebla de sanabria asador montelueno"
+      ],
+      "label": "Puebla de Sanabria – Asador Montelueño",
+      "timezone": "Europe/Madrid",
+      "currency": "EUR",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "18:00",
+          "pricePerKwh": 0.36
+        },
+        {
+          "from": "18:00",
+          "to": "22:00",
+          "pricePerKwh": 0.4
+        },
+        {
+          "from": "22:00",
+          "to": "24:00",
+          "pricePerKwh": 0.36
+        }
+      ],
+      "source": "https://kilowattindex.com/site/6670/",
+      "sourceChecked": "2026-11-30"
+    },
+    {
+      "country": "Spain",
+      "match": [
+        "trujillo restaurante cafeteria el cruce"
+      ],
+      "label": "Trujillo – Restaurante Cafetería El Cruce",
+      "timezone": "Europe/Madrid",
+      "currency": "EUR",
+      "pricePerKwh": 0.35,
+      "source": "https://kilowattindex.com/site/406756/",
+      "sourceChecked": "2026-11-30"
     }
   ]
 }
