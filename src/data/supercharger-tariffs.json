@@ -41476,6 +41476,35 @@
       "source": "https://kilowattindex.com/site/4005476/",
       "sourceChecked": "2026-11-30",
       "currency": "NOK"
+    },
+    {
+      "country": "Austria",
+      "match": [
+        "villach"
+      ],
+      "label": "Villach – Racer's Café",
+      "timezone": "Europe/Vienna",
+      "priceBlocks": [
+        {
+          "type": "power",
+          "from": "00:00",
+          "to": "24:00",
+          "minKw": 0,
+          "maxKw": 60,
+          "pricePerMinute": 0.25
+        },
+        {
+          "type": "power",
+          "from": "00:00",
+          "to": "24:00",
+          "minKw": 60,
+          "maxKw": null,
+          "pricePerMinute": 0.48
+        }
+      ],
+      "source": "https://www.kilowattindex.com/site/villachsupercharger/",
+      "sourceChecked": "2026-11-30",
+      "currency": "EUR"
     }
   ]
 }
