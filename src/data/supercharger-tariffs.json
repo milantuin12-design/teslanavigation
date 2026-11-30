@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "checkedAt": "2026-11-30",
   "note": "Alleen Tesla-rijderstarieven. Tijdblokken zijn lokaal per station. Alleen exact gepubliceerde blokken of vaste tarieven; onbekende tarieven blijven leeg. Matcht alleen operationele locaties.",
   "tariffs": [
@@ -35242,6 +35242,724 @@
       "source": "https://kargit.uk/rapid-chargers/portlethen",
       "sourceChecked": "2026-11-30",
       "currency": "GBP"
+    },
+    {
+      "country": "Iceland",
+      "match": [
+        "akureyri norðurtorg",
+        "akureyri nordurtorg"
+      ],
+      "label": "Akureyri – Norđurtorg",
+      "timezone": "Atlantic/Reykjavik",
+      "currency": "ISK",
+      "priceBlocks": [
+        {
+          "from": "23:00",
+          "to": "10:00",
+          "pricePerKwh": 32,
+          "timezone": "Atlantic/Reykjavik"
+        },
+        {
+          "from": "10:00",
+          "to": "18:00",
+          "pricePerKwh": 70,
+          "timezone": "Atlantic/Reykjavik"
+        },
+        {
+          "from": "18:00",
+          "to": "23:00",
+          "pricePerKwh": 42,
+          "timezone": "Atlantic/Reykjavik"
+        }
+      ],
+      "source": "Kilowatt Index / Kargit location tariff",
+      "sourceChecked": "2026-11-30"
+    },
+    {
+      "country": "Iceland",
+      "match": [
+        "akureyri leiruvegur"
+      ],
+      "label": "Akureyri – Leiruvegur",
+      "timezone": "Atlantic/Reykjavik",
+      "currency": "ISK",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "10:00",
+          "pricePerKwh": 28,
+          "timezone": "Atlantic/Reykjavik"
+        },
+        {
+          "from": "10:00",
+          "to": "18:00",
+          "pricePerKwh": 67,
+          "timezone": "Atlantic/Reykjavik"
+        },
+        {
+          "from": "18:00",
+          "to": "23:00",
+          "pricePerKwh": 41,
+          "timezone": "Atlantic/Reykjavik"
+        },
+        {
+          "from": "23:00",
+          "to": "24:00",
+          "pricePerKwh": 28,
+          "timezone": "Atlantic/Reykjavik"
+        }
+      ],
+      "source": "Kilowatt Index / Kargit location tariff",
+      "sourceChecked": "2026-11-30"
+    },
+    {
+      "country": "Norway",
+      "match": [
+        "ål",
+        "al"
+      ],
+      "label": "Ål",
+      "timezone": "Europe/Oslo",
+      "currency": "NOK",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "16:00",
+          "pricePerKwh": 4.4,
+          "timezone": "Europe/Oslo"
+        },
+        {
+          "from": "16:00",
+          "to": "20:00",
+          "pricePerKwh": 4.8,
+          "timezone": "Europe/Oslo"
+        },
+        {
+          "from": "20:00",
+          "to": "24:00",
+          "pricePerKwh": 4.4,
+          "timezone": "Europe/Oslo"
+        }
+      ],
+      "source": "Kilowatt Index / Kargit location tariff",
+      "sourceChecked": "2026-11-30"
+    },
+    {
+      "country": "Norway",
+      "match": [
+        "åndalsnes",
+        "andalsnes"
+      ],
+      "label": "Åndalsnes",
+      "timezone": "Europe/Oslo",
+      "currency": "NOK",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "08:00",
+          "pricePerKwh": 4.3,
+          "timezone": "Europe/Oslo"
+        },
+        {
+          "from": "08:00",
+          "to": "12:00",
+          "pricePerKwh": 4.4,
+          "timezone": "Europe/Oslo"
+        },
+        {
+          "from": "12:00",
+          "to": "20:00",
+          "pricePerKwh": 4.9,
+          "timezone": "Europe/Oslo"
+        },
+        {
+          "from": "20:00",
+          "to": "24:00",
+          "pricePerKwh": 4.3,
+          "timezone": "Europe/Oslo"
+        }
+      ],
+      "source": "Kilowatt Index / Kargit location tariff",
+      "sourceChecked": "2026-11-30"
+    },
+    {
+      "country": "Norway",
+      "match": [
+        "eidfjord"
+      ],
+      "label": "Eidfjord",
+      "timezone": "Europe/Oslo",
+      "currency": "NOK",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "16:00",
+          "pricePerKwh": 4.4,
+          "timezone": "Europe/Oslo"
+        },
+        {
+          "from": "16:00",
+          "to": "20:00",
+          "pricePerKwh": 4.8,
+          "timezone": "Europe/Oslo"
+        },
+        {
+          "from": "20:00",
+          "to": "24:00",
+          "pricePerKwh": 4.4,
+          "timezone": "Europe/Oslo"
+        }
+      ],
+      "source": "Kilowatt Index / Kargit location tariff",
+      "sourceChecked": "2026-11-30"
+    },
+    {
+      "country": "Spain",
+      "match": [
+        "albacete"
+      ],
+      "label": "Albacete",
+      "timezone": "Europe/Madrid",
+      "currency": "EUR",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "18:00",
+          "pricePerKwh": 0.36,
+          "timezone": "Europe/Madrid"
+        },
+        {
+          "from": "18:00",
+          "to": "22:00",
+          "pricePerKwh": 0.38,
+          "timezone": "Europe/Madrid"
+        },
+        {
+          "from": "22:00",
+          "to": "24:00",
+          "pricePerKwh": 0.36,
+          "timezone": "Europe/Madrid"
+        }
+      ],
+      "source": "Kilowatt Index / Kargit location tariff",
+      "sourceChecked": "2026-11-30"
+    },
+    {
+      "country": "Spain",
+      "match": [
+        "almaraz"
+      ],
+      "label": "Almaraz",
+      "timezone": "Europe/Madrid",
+      "currency": "EUR",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "18:00",
+          "pricePerKwh": 0.36,
+          "timezone": "Europe/Madrid"
+        },
+        {
+          "from": "18:00",
+          "to": "22:00",
+          "pricePerKwh": 0.38,
+          "timezone": "Europe/Madrid"
+        },
+        {
+          "from": "22:00",
+          "to": "24:00",
+          "pricePerKwh": 0.36,
+          "timezone": "Europe/Madrid"
+        }
+      ],
+      "source": "Kilowatt Index / Kargit location tariff",
+      "sourceChecked": "2026-11-30"
+    },
+    {
+      "country": "Spain",
+      "match": [
+        "bembibre"
+      ],
+      "label": "Bembibre",
+      "timezone": "Europe/Madrid",
+      "currency": "EUR",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "18:00",
+          "pricePerKwh": 0.36,
+          "timezone": "Europe/Madrid"
+        },
+        {
+          "from": "18:00",
+          "to": "22:00",
+          "pricePerKwh": 0.4,
+          "timezone": "Europe/Madrid"
+        },
+        {
+          "from": "22:00",
+          "to": "24:00",
+          "pricePerKwh": 0.36,
+          "timezone": "Europe/Madrid"
+        }
+      ],
+      "source": "Kilowatt Index / Kargit location tariff",
+      "sourceChecked": "2026-11-30"
+    },
+    {
+      "country": "Spain",
+      "match": [
+        "béjar",
+        "bejar"
+      ],
+      "label": "Béjar",
+      "timezone": "Europe/Madrid",
+      "currency": "EUR",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "18:00",
+          "pricePerKwh": 0.36,
+          "timezone": "Europe/Madrid"
+        },
+        {
+          "from": "18:00",
+          "to": "22:00",
+          "pricePerKwh": 0.4,
+          "timezone": "Europe/Madrid"
+        },
+        {
+          "from": "22:00",
+          "to": "24:00",
+          "pricePerKwh": 0.36,
+          "timezone": "Europe/Madrid"
+        }
+      ],
+      "source": "Kilowatt Index / Kargit location tariff",
+      "sourceChecked": "2026-11-30"
+    },
+    {
+      "country": "Spain",
+      "match": [
+        "cordoba"
+      ],
+      "label": "Córdoba",
+      "timezone": "Europe/Madrid",
+      "currency": "EUR",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "04:00",
+          "pricePerKwh": 0.35,
+          "timezone": "Europe/Madrid"
+        },
+        {
+          "from": "04:00",
+          "to": "08:00",
+          "pricePerKwh": 0.28,
+          "timezone": "Europe/Madrid"
+        },
+        {
+          "from": "08:00",
+          "to": "21:00",
+          "pricePerKwh": 0.4,
+          "timezone": "Europe/Madrid"
+        },
+        {
+          "from": "21:00",
+          "to": "24:00",
+          "pricePerKwh": 0.35,
+          "timezone": "Europe/Madrid"
+        }
+      ],
+      "source": "Kilowatt Index / Kargit location tariff",
+      "sourceChecked": "2026-11-30"
+    },
+    {
+      "country": "Spain",
+      "match": [
+        "el ejido"
+      ],
+      "label": "El Ejido",
+      "timezone": "Europe/Madrid",
+      "currency": "EUR",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "10:00",
+          "pricePerKwh": 0.38,
+          "timezone": "Europe/Madrid"
+        },
+        {
+          "from": "10:00",
+          "to": "21:00",
+          "pricePerKwh": 0.42,
+          "timezone": "Europe/Madrid"
+        },
+        {
+          "from": "21:00",
+          "to": "24:00",
+          "pricePerKwh": 0.38,
+          "timezone": "Europe/Madrid"
+        }
+      ],
+      "source": "Kilowatt Index / Kargit location tariff",
+      "sourceChecked": "2026-11-30"
+    },
+    {
+      "country": "Spain",
+      "match": [
+        "guarroman"
+      ],
+      "label": "Guarromán",
+      "timezone": "Europe/Madrid",
+      "currency": "EUR",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "18:00",
+          "pricePerKwh": 0.36,
+          "timezone": "Europe/Madrid"
+        },
+        {
+          "from": "18:00",
+          "to": "22:00",
+          "pricePerKwh": 0.38,
+          "timezone": "Europe/Madrid"
+        },
+        {
+          "from": "22:00",
+          "to": "24:00",
+          "pricePerKwh": 0.36,
+          "timezone": "Europe/Madrid"
+        }
+      ],
+      "source": "Kilowatt Index / Kargit location tariff",
+      "sourceChecked": "2026-11-30"
+    },
+    {
+      "country": "Switzerland",
+      "match": [
+        "arbedo castione"
+      ],
+      "label": "Arbedo-Castione",
+      "timezone": "Europe/Zurich",
+      "currency": "CHF",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "16:00",
+          "pricePerKwh": 0.5,
+          "timezone": "Europe/Zurich"
+        },
+        {
+          "from": "16:00",
+          "to": "20:00",
+          "pricePerKwh": 0.61,
+          "timezone": "Europe/Zurich"
+        },
+        {
+          "from": "20:00",
+          "to": "24:00",
+          "pricePerKwh": 0.5,
+          "timezone": "Europe/Zurich"
+        }
+      ],
+      "source": "Kilowatt Index / Kargit location tariff",
+      "sourceChecked": "2026-11-30"
+    },
+    {
+      "country": "Switzerland",
+      "match": [
+        "bulle"
+      ],
+      "label": "Bulle",
+      "timezone": "Europe/Zurich",
+      "currency": "CHF",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "04:00",
+          "pricePerKwh": 0.3,
+          "timezone": "Europe/Zurich"
+        },
+        {
+          "from": "04:00",
+          "to": "10:00",
+          "pricePerKwh": 0.36,
+          "timezone": "Europe/Zurich"
+        },
+        {
+          "from": "10:00",
+          "to": "24:00",
+          "pricePerKwh": 0.47,
+          "timezone": "Europe/Zurich"
+        }
+      ],
+      "source": "Kilowatt Index / Kargit location tariff",
+      "sourceChecked": "2026-11-30"
+    },
+    {
+      "country": "Switzerland",
+      "match": [
+        "bussigny"
+      ],
+      "label": "Bussigny",
+      "timezone": "Europe/Zurich",
+      "currency": "CHF",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "04:00",
+          "pricePerKwh": 0.29,
+          "timezone": "Europe/Zurich"
+        },
+        {
+          "from": "04:00",
+          "to": "09:00",
+          "pricePerKwh": 0.37,
+          "timezone": "Europe/Zurich"
+        },
+        {
+          "from": "09:00",
+          "to": "20:00",
+          "pricePerKwh": 0.6,
+          "timezone": "Europe/Zurich"
+        },
+        {
+          "from": "20:00",
+          "to": "24:00",
+          "pricePerKwh": 0.43,
+          "timezone": "Europe/Zurich"
+        }
+      ],
+      "source": "Kilowatt Index / Kargit location tariff",
+      "sourceChecked": "2026-11-30"
+    },
+    {
+      "country": "Switzerland",
+      "match": [
+        "kemptthal"
+      ],
+      "label": "Kemptthal",
+      "timezone": "Europe/Zurich",
+      "currency": "CHF",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "08:00",
+          "pricePerKwh": 0.3,
+          "timezone": "Europe/Zurich"
+        },
+        {
+          "from": "08:00",
+          "to": "12:00",
+          "pricePerKwh": 0.5,
+          "timezone": "Europe/Zurich"
+        },
+        {
+          "from": "12:00",
+          "to": "20:00",
+          "pricePerKwh": 0.61,
+          "timezone": "Europe/Zurich"
+        },
+        {
+          "from": "20:00",
+          "to": "24:00",
+          "pricePerKwh": 0.5,
+          "timezone": "Europe/Zurich"
+        }
+      ],
+      "source": "Kilowatt Index / Kargit location tariff",
+      "sourceChecked": "2026-11-30"
+    },
+    {
+      "country": "France",
+      "match": [
+        "besancon chateaufarine",
+        "besançon châteaufarine"
+      ],
+      "label": "Besançon – Châteaufarine",
+      "timezone": "Europe/Paris",
+      "currency": "EUR",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "09:00",
+          "pricePerKwh": 0.16,
+          "timezone": "Europe/Paris"
+        },
+        {
+          "from": "09:00",
+          "to": "20:00",
+          "pricePerKwh": 0.42,
+          "timezone": "Europe/Paris"
+        },
+        {
+          "from": "20:00",
+          "to": "24:00",
+          "pricePerKwh": 0.2,
+          "timezone": "Europe/Paris"
+        }
+      ],
+      "source": "Kilowatt Index / Kargit location tariff",
+      "sourceChecked": "2026-11-30"
+    },
+    {
+      "country": "France",
+      "match": [
+        "chilly mazarin"
+      ],
+      "label": "Chilly-Mazarin",
+      "timezone": "Europe/Paris",
+      "currency": "EUR",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "09:00",
+          "pricePerKwh": 0.25,
+          "timezone": "Europe/Paris"
+        },
+        {
+          "from": "09:00",
+          "to": "20:00",
+          "pricePerKwh": 0.38,
+          "timezone": "Europe/Paris"
+        },
+        {
+          "from": "20:00",
+          "to": "24:00",
+          "pricePerKwh": 0.31,
+          "timezone": "Europe/Paris"
+        }
+      ],
+      "source": "Kilowatt Index / Kargit location tariff",
+      "sourceChecked": "2026-11-30"
+    },
+    {
+      "country": "France",
+      "match": [
+        "coignieres",
+        "coignières"
+      ],
+      "label": "Coignières",
+      "timezone": "Europe/Paris",
+      "currency": "EUR",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "09:00",
+          "pricePerKwh": 0.31,
+          "timezone": "Europe/Paris"
+        },
+        {
+          "from": "09:00",
+          "to": "20:00",
+          "pricePerKwh": 0.42,
+          "timezone": "Europe/Paris"
+        },
+        {
+          "from": "20:00",
+          "to": "24:00",
+          "pricePerKwh": 0.31,
+          "timezone": "Europe/Paris"
+        }
+      ],
+      "source": "Kilowatt Index / Kargit location tariff",
+      "sourceChecked": "2026-11-30"
+    },
+    {
+      "country": "Sweden",
+      "match": [
+        "arvidsjaur"
+      ],
+      "label": "Arvidsjaur",
+      "timezone": "Europe/Stockholm",
+      "currency": "SEK",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "16:00",
+          "pricePerKwh": 3.8,
+          "timezone": "Europe/Stockholm"
+        },
+        {
+          "from": "16:00",
+          "to": "20:00",
+          "pricePerKwh": 4,
+          "timezone": "Europe/Stockholm"
+        },
+        {
+          "from": "20:00",
+          "to": "24:00",
+          "pricePerKwh": 3.8,
+          "timezone": "Europe/Stockholm"
+        }
+      ],
+      "source": "Kilowatt Index / Kargit location tariff",
+      "sourceChecked": "2026-11-30"
+    },
+    {
+      "country": "Greece",
+      "match": [
+        "atalanti east"
+      ],
+      "label": "Atalanti East",
+      "timezone": "Europe/Athens",
+      "currency": "EUR",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "16:00",
+          "pricePerKwh": 0.46,
+          "timezone": "Europe/Athens"
+        },
+        {
+          "from": "16:00",
+          "to": "20:00",
+          "pricePerKwh": 0.5,
+          "timezone": "Europe/Athens"
+        },
+        {
+          "from": "20:00",
+          "to": "24:00",
+          "pricePerKwh": 0.46,
+          "timezone": "Europe/Athens"
+        }
+      ],
+      "source": "Kilowatt Index / Kargit location tariff",
+      "sourceChecked": "2026-11-30"
+    },
+    {
+      "country": "Greece",
+      "match": [
+        "athens"
+      ],
+      "label": "Athens",
+      "timezone": "Europe/Athens",
+      "currency": "EUR",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "10:00",
+          "pricePerKwh": 0.25,
+          "timezone": "Europe/Athens"
+        },
+        {
+          "from": "10:00",
+          "to": "20:00",
+          "pricePerKwh": 0.52,
+          "timezone": "Europe/Athens"
+        },
+        {
+          "from": "20:00",
+          "to": "24:00",
+          "pricePerKwh": 0.45,
+          "timezone": "Europe/Athens"
+        }
+      ],
+      "source": "Kilowatt Index / Kargit location tariff",
+      "sourceChecked": "2026-11-30"
     }
   ]
 }
