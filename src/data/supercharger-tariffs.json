@@ -35191,28 +35191,34 @@
     {
       "country": "United Kingdom",
       "match": [
-        "camborne"
+        "camborne",
+        "redruth nimbus"
       ],
-      "label": "Camborne",
+      "label": "Camborne – Redruth (Nimbus Kitchen)",
       "timezone": "Europe/London",
       "priceBlocks": [
         {
           "from": "00:00",
           "to": "08:00",
-          "pricePerKwh": 0.39
+          "pricePerKwh": 0.29
         },
         {
           "from": "08:00",
+          "to": "18:00",
+          "pricePerKwh": 0.53
+        },
+        {
+          "from": "18:00",
           "to": "22:00",
-          "pricePerKwh": 0.66
+          "pricePerKwh": 0.46
         },
         {
           "from": "22:00",
           "to": "24:00",
-          "pricePerKwh": 0.39
+          "pricePerKwh": 0.29
         }
       ],
-      "source": "https://kargit.uk/charger/tesla-supercharger-tesla-supercharger-camborne-uk-camborne-GB%3Agb_tesla%3Acambornesupercharger",
+      "source": "https://kilowattindex.com/site/cambornesupercharger/",
       "sourceChecked": "2026-11-30",
       "currency": "GBP"
     },
@@ -36230,21 +36236,14 @@
     {
       "country": "United Kingdom",
       "match": [
-        "chepstow newhouse"
+        "chepstow junction 2"
       ],
-      "label": "Chepstow – Newhouse",
+      "label": "Chepstow – Junction 2 M48",
       "timezone": "Europe/London",
       "currency": "GBP",
-      "priceBlocks": [
-        {
-          "from": "00:00",
-          "to": "24:00",
-          "pricePerKwh": 0.55,
-          "timezone": "Europe/London"
-        }
-      ],
-      "source": "Tesla driver tariff previously researched; flat rate pending recheck",
-      "sourceChecked": "2026-11-30"
+      "source": "https://www.kilowattindex.com/site/500806/",
+      "sourceChecked": "2026-11-30",
+      "pricePerKwh": 0.55
     },
     {
       "country": "Belgium",
