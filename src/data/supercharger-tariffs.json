@@ -37590,6 +37590,184 @@
       "source": "https://kilowattindex.com/site/450962/",
       "sourceChecked": "2026-11-30",
       "currency": "GBP"
+    },
+    {
+      "country": "Germany",
+      "match": [
+        "dasing"
+      ],
+      "label": "Dasing – Bauernmarkt Dasing",
+      "timezone": "Europe/Berlin",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "04:00",
+          "pricePerKwh": 0.24
+        },
+        {
+          "from": "04:00",
+          "to": "09:00",
+          "pricePerKwh": 0.35
+        },
+        {
+          "from": "09:00",
+          "to": "19:00",
+          "pricePerKwh": 0.45
+        },
+        {
+          "from": "19:00",
+          "to": "23:00",
+          "pricePerKwh": 0.4
+        },
+        {
+          "from": "23:00",
+          "to": "24:00",
+          "pricePerKwh": 0.24
+        }
+      ],
+      "source": "https://kilowattindex.com/site/bauernmarktsupercharger/",
+      "sourceChecked": "2026-11-30",
+      "currency": "EUR"
+    },
+    {
+      "country": "Sweden",
+      "match": [
+        "dorotea"
+      ],
+      "label": "Dorotea – Centrum",
+      "timezone": "Europe/Stockholm",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "16:00",
+          "pricePerKwh": 3.8
+        },
+        {
+          "from": "16:00",
+          "to": "20:00",
+          "pricePerKwh": 4
+        },
+        {
+          "from": "20:00",
+          "to": "24:00",
+          "pricePerKwh": 3.8
+        }
+      ],
+      "source": "https://kilowattindex.com/site/Doroteasesupercharger/",
+      "sourceChecked": "2026-11-30",
+      "currency": "SEK"
+    },
+    {
+      "country": "United Kingdom",
+      "match": [
+        "dover"
+      ],
+      "label": "Dover – St James Retail and Leisure Park",
+      "timezone": "Europe/London",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "08:00",
+          "pricePerKwh": 0.29
+        },
+        {
+          "from": "08:00",
+          "to": "22:00",
+          "pricePerKwh": 0.51
+        },
+        {
+          "from": "22:00",
+          "to": "24:00",
+          "pricePerKwh": 0.29
+        }
+      ],
+      "source": "https://kilowattindex.com/site/30315/",
+      "sourceChecked": "2026-11-30",
+      "currency": "GBP"
+    },
+    {
+      "country": "Switzerland",
+      "match": [
+        "dietikon"
+      ],
+      "label": "Dietikon – Tesla Lounge",
+      "timezone": "Europe/Zurich",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "08:00",
+          "pricePerKwh": 0.31
+        },
+        {
+          "from": "08:00",
+          "to": "20:00",
+          "pricePerKwh": 0.57
+        },
+        {
+          "from": "20:00",
+          "to": "24:00",
+          "pricePerKwh": 0.51
+        }
+      ],
+      "source": "https://www.kilowattindex.com/site/Dietikon-SelfServeDemoDrive/",
+      "sourceChecked": "2026-11-30",
+      "currency": "CHF"
+    },
+    {
+      "country": "Germany",
+      "match": [
+        "eching"
+      ],
+      "label": "Eching – McDonald's",
+      "timezone": "Europe/Berlin",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "08:00",
+          "pricePerKwh": 0.26
+        },
+        {
+          "from": "08:00",
+          "to": "23:00",
+          "pricePerKwh": 0.46
+        },
+        {
+          "from": "23:00",
+          "to": "24:00",
+          "pricePerKwh": 0.26
+        }
+      ],
+      "source": "https://kilowattindex.com/site/echingsupercharger/",
+      "sourceChecked": "2026-11-30",
+      "currency": "EUR"
+    },
+    {
+      "country": "United Kingdom",
+      "match": [
+        "edinburgh newbridge"
+      ],
+      "label": "Edinburgh – Tesla Centre (Newbridge)",
+      "timezone": "Europe/London",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "08:00",
+          "pricePerKwh": 0.21
+        },
+        {
+          "from": "08:00",
+          "to": "19:00",
+          "pricePerKwh": 0.54
+        },
+        {
+          "from": "19:00",
+          "to": "24:00",
+          "pricePerKwh": 0.35
+        }
+      ],
+      "source": "https://kilowattindex.com/site/edinburghnewbridge/",
+      "sourceChecked": "2026-11-30",
+      "currency": "GBP"
     }
   ]
 }
