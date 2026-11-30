@@ -1,5 +1,5 @@
 {
-  "version": 3,
+  "version": 4,
   "checkedAt": "2026-11-30",
   "note": "Alleen Tesla-rijderstarieven. Tijdblokken zijn lokaal per station. Alleen exact gepubliceerde blokken of vaste tarieven; onbekende tarieven blijven leeg. Matcht alleen operationele locaties.",
   "tariffs": [
@@ -36188,6 +36188,102 @@
         }
       ],
       "source": "Sparstrecke location tariff",
+      "sourceChecked": "2026-11-30"
+    },
+    {
+      "country": "United Kingdom",
+      "match": [
+        "chepstow newhouse"
+      ],
+      "label": "Chepstow – Newhouse",
+      "timezone": "Europe/London",
+      "currency": "GBP",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "24:00",
+          "pricePerKwh": 0.55,
+          "timezone": "Europe/London"
+        }
+      ],
+      "source": "Tesla driver tariff previously researched; flat rate pending recheck",
+      "sourceChecked": "2026-11-30"
+    },
+    {
+      "country": "Belgium",
+      "match": [
+        "antwerp"
+      ],
+      "label": "Antwerp",
+      "timezone": "Europe/Brussels",
+      "currency": "EUR",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "24:00",
+          "pricePerKwh": 0.75,
+          "timezone": "Europe/Brussels"
+        }
+      ],
+      "source": "Tesla driver tariff previously researched; flat rate pending recheck",
+      "sourceChecked": "2026-11-30"
+    },
+    {
+      "country": "Italy",
+      "match": [
+        "boara pisani"
+      ],
+      "label": "Boara Pisani",
+      "timezone": "Europe/Rome",
+      "currency": "EUR",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "24:00",
+          "pricePerKwh": 0.43,
+          "timezone": "Europe/Rome"
+        }
+      ],
+      "source": "Tesla driver tariff previously researched; flat rate pending recheck",
+      "sourceChecked": "2026-11-30"
+    },
+    {
+      "country": "France",
+      "match": [
+        "blois"
+      ],
+      "label": "Blois",
+      "timezone": "Europe/Paris",
+      "currency": "EUR",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "24:00",
+          "pricePerKwh": 0.35,
+          "timezone": "Europe/Paris"
+        }
+      ],
+      "source": "Tesla driver tariff previously researched; flat rate pending recheck",
+      "sourceChecked": "2026-11-30"
+    },
+    {
+      "country": "Germany",
+      "match": [
+        "furth",
+        "fürth"
+      ],
+      "label": "Fürth",
+      "timezone": "Europe/Berlin",
+      "currency": "EUR",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "24:00",
+          "pricePerKwh": 0.46,
+          "timezone": "Europe/Berlin"
+        }
+      ],
+      "source": "Tesla driver tariff previously researched; flat rate pending recheck",
       "sourceChecked": "2026-11-30"
     }
   ]
