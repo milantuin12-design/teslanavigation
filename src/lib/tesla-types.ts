@@ -193,6 +193,8 @@ export interface PriceBlock {
   type?: "kwh" | "power";
   /** Bijv. "ma-vr", "weekend", "dagelijks". */
   days?: string;
+  /** IANA timezone of the Supercharger; tariff blocks are evaluated in station-local time. */
+  timezone?: string;
   /** "HH:MM" */
   from?: string;
   /** "HH:MM" */
