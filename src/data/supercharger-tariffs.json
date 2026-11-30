@@ -37179,6 +37179,161 @@
       "source": "https://www.kilowattindex.com/site/298755/",
       "sourceChecked": "2026-11-30",
       "currency": "EUR"
+    },
+    {
+      "country": "Norway",
+      "match": [
+        "brekkvasselv"
+      ],
+      "label": "Brekkvasselv – Joker (Namsskogan)",
+      "timezone": "Europe/Oslo",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "16:00",
+          "pricePerKwh": 4.4
+        },
+        {
+          "from": "16:00",
+          "to": "20:00",
+          "pricePerKwh": 4.7
+        },
+        {
+          "from": "20:00",
+          "to": "24:00",
+          "pricePerKwh": 4.4
+        }
+      ],
+      "source": "https://kilowattindex.com/site/brekkvasselvsupercharger/",
+      "sourceChecked": "2026-11-30",
+      "currency": "NOK"
+    },
+    {
+      "country": "Germany",
+      "match": [
+        "brunnthal"
+      ],
+      "label": "Brunnthal – Marken-Outlet",
+      "timezone": "Europe/Berlin",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "08:00",
+          "pricePerKwh": 0.25
+        },
+        {
+          "from": "08:00",
+          "to": "20:00",
+          "pricePerKwh": 0.47
+        },
+        {
+          "from": "20:00",
+          "to": "24:00",
+          "pricePerKwh": 0.33
+        }
+      ],
+      "source": "https://kilowattindex.com/site/Brunnthaldesupercharger/",
+      "sourceChecked": "2026-11-30",
+      "currency": "EUR"
+    },
+    {
+      "country": "Romania",
+      "match": [
+        "bucharest"
+      ],
+      "label": "Bucharest – Promenada Bucuresti",
+      "timezone": "Europe/Bucharest",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "08:00",
+          "pricePerKwh": 1.25
+        },
+        {
+          "from": "08:00",
+          "to": "12:00",
+          "pricePerKwh": 1.59
+        },
+        {
+          "from": "12:00",
+          "to": "22:00",
+          "pricePerKwh": 2.02
+        },
+        {
+          "from": "22:00",
+          "to": "24:00",
+          "pricePerKwh": 1.25
+        }
+      ],
+      "source": "https://www.kilowattindex.com/site/bucharestsupercharger/",
+      "sourceChecked": "2026-11-30",
+      "currency": "RON"
+    },
+    {
+      "country": "United Kingdom",
+      "match": [
+        "bridgend"
+      ],
+      "label": "Bridgend – Designer Outlet",
+      "timezone": "Europe/London",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "08:00",
+          "pricePerKwh": 0.24
+        },
+        {
+          "from": "08:00",
+          "to": "18:00",
+          "pricePerKwh": 0.53
+        },
+        {
+          "from": "18:00",
+          "to": "22:00",
+          "pricePerKwh": 0.44
+        },
+        {
+          "from": "22:00",
+          "to": "24:00",
+          "pricePerKwh": 0.24
+        }
+      ],
+      "source": "https://kilowattindex.com/site/407770/",
+      "sourceChecked": "2026-11-30",
+      "currency": "GBP"
+    },
+    {
+      "country": "United Kingdom",
+      "match": [
+        "bristol eastgate"
+      ],
+      "label": "Bristol – Eastgate Retail Park",
+      "timezone": "Europe/London",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "04:00",
+          "pricePerKwh": 0.21
+        },
+        {
+          "from": "04:00",
+          "to": "08:00",
+          "pricePerKwh": 0.28
+        },
+        {
+          "from": "08:00",
+          "to": "20:00",
+          "pricePerKwh": 0.51
+        },
+        {
+          "from": "20:00",
+          "to": "24:00",
+          "pricePerKwh": 0.36
+        }
+      ],
+      "source": "https://kilowattindex.com/site/302277/",
+      "sourceChecked": "2026-11-30",
+      "currency": "GBP"
     }
   ]
 }
