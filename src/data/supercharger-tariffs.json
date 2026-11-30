@@ -36960,6 +36960,80 @@
       "source": "https://kilowattindex.com/site/birdhillsupercharger/",
       "sourceChecked": "2026-11-30",
       "currency": "EUR"
+    },
+    {
+      "country": "United Kingdom",
+      "match": [
+        "belfast"
+      ],
+      "label": "Belfast – Tesla Centre",
+      "timezone": "Europe/London",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "09:00",
+          "pricePerKwh": 0.29
+        },
+        {
+          "from": "09:00",
+          "to": "17:00",
+          "pricePerKwh": 0.53
+        },
+        {
+          "from": "17:00",
+          "to": "23:00",
+          "pricePerKwh": 0.46
+        },
+        {
+          "from": "23:00",
+          "to": "24:00",
+          "pricePerKwh": 0.29
+        }
+      ],
+      "source": "https://kilowattindex.com/site/437921/",
+      "sourceChecked": "2026-11-30",
+      "currency": "GBP"
+    },
+    {
+      "country": "United Kingdom",
+      "match": [
+        "basingstoke"
+      ],
+      "label": "Basingstoke – Apollo Hotel",
+      "timezone": "Europe/London",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "08:00",
+          "pricePerKwh": 0.25
+        },
+        {
+          "from": "08:00",
+          "to": "22:00",
+          "pricePerKwh": 0.5
+        },
+        {
+          "from": "22:00",
+          "to": "24:00",
+          "pricePerKwh": 0.25
+        }
+      ],
+      "source": "https://kilowattindex.com/site/13282/",
+      "sourceChecked": "2026-11-30",
+      "currency": "GBP"
+    },
+    {
+      "country": "Serbia",
+      "match": [
+        "belgrade"
+      ],
+      "label": "Belgrade – IKEA",
+      "timezone": "Europe/Belgrade",
+      "pricePerKwh": 0,
+      "source": "https://kilowattindex.com/site/belgradeavasupercharger/",
+      "sourceChecked": "2026-11-30",
+      "currency": "RSD",
+      "note": "Tijdelijk gratis volgens Kilowatt Index"
     }
   ]
 }
