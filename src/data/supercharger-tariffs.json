@@ -1,5 +1,5 @@
 {
-  "version": 15,
+  "version": 16,
   "checkedAt": "2026-11-30",
   "note": "Alleen Tesla-rijderstarieven. Tijdblokken zijn lokaal per station. Flat tarieven als dagtarief; minuutprijzen zijn bewust niet opgenomen.",
   "tariffs": [
@@ -42846,6 +42846,95 @@
         }
       ],
       "source": "https://kilowattindex.com/site/447714/",
+      "sourceChecked": "2026-11-30"
+    },
+    {
+      "country": "United Kingdom",
+      "match": [
+        "faversham macknade food hall"
+      ],
+      "label": "Faversham – Macknade Food Hall",
+      "timezone": "Europe/London",
+      "currency": "GBP",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "09:00",
+          "pricePerKwh": 0.31
+        },
+        {
+          "from": "09:00",
+          "to": "19:00",
+          "pricePerKwh": 0.53
+        },
+        {
+          "from": "19:00",
+          "to": "23:00",
+          "pricePerKwh": 0.35
+        },
+        {
+          "from": "23:00",
+          "to": "24:00",
+          "pricePerKwh": 0.31
+        }
+      ],
+      "source": "https://kilowattindex.com/site/26510/",
+      "sourceChecked": "2026-11-30"
+    },
+    {
+      "country": "Switzerland",
+      "match": [
+        "lully restoroute rose de la broye"
+      ],
+      "label": "Lully – Restoroute Rose de la Broye",
+      "timezone": "Europe/Zurich",
+      "currency": "CHF",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "10:00",
+          "pricePerKwh": 0.33
+        },
+        {
+          "from": "10:00",
+          "to": "22:00",
+          "pricePerKwh": 0.63
+        },
+        {
+          "from": "22:00",
+          "to": "24:00",
+          "pricePerKwh": 0.33
+        }
+      ],
+      "source": "https://www.kilowattindex.com/site/lullysupercharger/",
+      "sourceChecked": "2026-11-30"
+    },
+    {
+      "country": "Norway",
+      "match": [
+        "seljord sjormen kro"
+      ],
+      "label": "Seljord – Sjøormen Kro",
+      "timezone": "Europe/Oslo",
+      "currency": "NOK",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "16:00",
+          "pricePerKwh": 4.4
+        },
+        {
+          "from": "16:00",
+          "to": "20:00",
+          "pricePerKwh": 4.8
+        },
+        {
+          "from": "20:00",
+          "to": "24:00",
+          "pricePerKwh": 4.4
+        }
+      ],
+      "source": "https://kilowattindex.com/site/seljordsuperchargerq122/",
       "sourceChecked": "2026-11-30"
     }
   ]
