@@ -27808,9 +27808,7 @@
     {
       "country": "Germany",
       "match": [
-        "wittstock",
-        "wittstock dosse",
-        "sb tankstelle"
+        "wittstock dosse"
       ],
       "label": "Wittstock/Dosse – SB Tankstelle",
       "timezone": "Europe/Berlin",
@@ -27831,8 +27829,8 @@
           "pricePerKwh": 0.3
         }
       ],
-      "source": "https://www.kilowattindex.com/site/29549/",
-      "sourceChecked": "2026-11-08",
+      "source": "https://kilowattindex.com/site/29549/",
+      "sourceChecked": "2026-11-30",
       "currency": "EUR"
     },
     {
@@ -36758,6 +36756,18 @@
       "pricePerKwh": 0.35,
       "source": "https://www.kilowattindex.com/site/437272/",
       "sourceChecked": "2026-11-30"
+    },
+    {
+      "country": "France",
+      "match": [
+        "villedieu-les-poêles"
+      ],
+      "label": "Villedieu-les-Poêles-Rouffigny – Intermarché",
+      "timezone": "Europe/Paris",
+      "currency": "EUR",
+      "source": "https://www.kilowattindex.com/site/331947/",
+      "sourceChecked": "2026-11-30",
+      "pricePerKwh": 0.34
     }
   ]
 }
