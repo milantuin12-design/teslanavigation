@@ -1,5 +1,5 @@
 {
-  "version": 16,
+  "version": 17,
   "checkedAt": "2026-11-30",
   "note": "Alleen Tesla-rijderstarieven. Tijdblokken zijn lokaal per station. Flat tarieven als dagtarief; minuutprijzen zijn bewust niet opgenomen.",
   "tariffs": [
@@ -1604,8 +1604,8 @@
           "pricePerKwh": 0.26
         }
       ],
-      "source": "https://www.kilowattindex.com/site/33969/",
-      "sourceChecked": "2026-11-06",
+      "source": "https://kilowattindex.com/site/33969/",
+      "sourceChecked": "2026-11-30",
       "currency": "EUR"
     },
     {
@@ -9623,7 +9623,7 @@
           "pricePerKwh": 32
         }
       ],
-      "source": "https://www.kilowattindex.com/",
+      "source": "https://kilowattindex.com/site/akureyrisupercharger/",
       "sourceChecked": "2026-11-30"
     },
     {
@@ -14238,7 +14238,7 @@
           "pricePerKwh": 0.56
         }
       ],
-      "source": "https://www.kilowattindex.com/",
+      "source": "https://kilowattindex.com/site/302257/",
       "sourceChecked": "2026-11-30"
     },
     {
@@ -16523,26 +16523,26 @@
         {
           "from": "00:00",
           "to": "04:00",
-          "pricePerKwh": 0.2
+          "pricePerKwh": 0.21
         },
         {
           "from": "04:00",
           "to": "09:00",
-          "pricePerKwh": 0.26
+          "pricePerKwh": 0.28
         },
         {
           "from": "09:00",
           "to": "19:00",
-          "pricePerKwh": 0.48
+          "pricePerKwh": 0.51
         },
         {
           "from": "19:00",
           "to": "24:00",
-          "pricePerKwh": 0.36
+          "pricePerKwh": 0.35
         }
       ],
       "source": "https://kilowattindex.com/site/1039/",
-      "sourceChecked": "2026-11-06"
+      "sourceChecked": "2026-11-30"
     },
     {
       "country": "United Kingdom",
@@ -41803,15 +41803,20 @@
         {
           "from": "00:00",
           "to": "04:00",
-          "pricePerKwh": 0.3
+          "pricePerKwh": 0.31
         },
         {
           "from": "04:00",
+          "to": "09:00",
+          "pricePerKwh": 0.44
+        },
+        {
+          "from": "09:00",
           "to": "24:00",
-          "pricePerKwh": 0.47
+          "pricePerKwh": 0.49
         }
       ],
-      "source": "https://kilowattindex.com/",
+      "source": "https://kilowattindex.com/site/30095/",
       "sourceChecked": "2026-11-30",
       "currency": "GBP"
     },
@@ -42935,6 +42940,90 @@
         }
       ],
       "source": "https://kilowattindex.com/site/seljordsuperchargerq122/",
+      "sourceChecked": "2026-11-30"
+    },
+    {
+      "country": "United Kingdom",
+      "match": [
+        "burnley barracks"
+      ],
+      "label": "Burnley – Barracks",
+      "timezone": "Europe/London",
+      "currency": "GBP",
+      "pricePerKwh": 0.72,
+      "source": "https://kilowattindex.com/site/460090/",
+      "sourceChecked": "2026-11-30"
+    },
+    {
+      "country": "United Kingdom",
+      "match": [
+        "blackburn frontier"
+      ],
+      "label": "Blackburn – Frontier Avenue",
+      "timezone": "Europe/London",
+      "currency": "GBP",
+      "pricePerKwh": 0.72,
+      "source": "https://kilowattindex.com/site/466355/",
+      "sourceChecked": "2026-11-30"
+    },
+    {
+      "country": "United Kingdom",
+      "match": [
+        "chorley matrix"
+      ],
+      "label": "Chorley – Matrix Way",
+      "timezone": "Europe/London",
+      "currency": "GBP",
+      "pricePerKwh": 0.75,
+      "source": "https://kilowattindex.com/site/438953/",
+      "sourceChecked": "2026-11-30"
+    },
+    {
+      "country": "Türkiye",
+      "match": [
+        "aydin shell"
+      ],
+      "label": "Aydin – Shell",
+      "timezone": "Europe/Istanbul",
+      "currency": "TRY",
+      "pricePerKwh": 10.4,
+      "source": "https://kilowattindex.com/country/tr/aydin/",
+      "sourceChecked": "2026-11-30"
+    },
+    {
+      "country": "United Kingdom",
+      "match": [
+        "billingshurst"
+      ],
+      "label": "Billingshurst – EV On The Move",
+      "timezone": "Europe/London",
+      "currency": "GBP",
+      "pricePerKwh": 0.77,
+      "source": "https://kilowattindex.com/country/gb/england/",
+      "sourceChecked": "2026-11-30"
+    },
+    {
+      "country": "United Kingdom",
+      "match": [
+        "barnstaple"
+      ],
+      "label": "Barnstaple – EV On The Move",
+      "timezone": "Europe/London",
+      "currency": "GBP",
+      "pricePerKwh": 0.77,
+      "source": "https://kilowattindex.com/country/gb/",
+      "sourceChecked": "2026-11-30"
+    },
+    {
+      "country": "United Kingdom",
+      "match": [
+        "cleckheaton"
+      ],
+      "label": "Cleckheaton – EV On The Move",
+      "timezone": "Europe/London",
+      "currency": "GBP",
+      "pricePerKwh": 0.77,
+      "source": "https://kilowattindex.com/country/gb/",
       "sourceChecked": "2026-11-30"
     }
   ]
