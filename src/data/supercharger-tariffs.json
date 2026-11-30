@@ -1,5 +1,5 @@
 {
-  "version": 11,
+  "version": 12,
   "checkedAt": "2026-11-30",
   "note": "Alleen Tesla-rijderstarieven. Tijdblokken zijn lokaal per station. Flat tarieven als dagtarief; minuutprijzen zijn bewust niet opgenomen.",
   "tariffs": [
@@ -29259,27 +29259,22 @@
       "priceBlocks": [
         {
           "from": "00:00",
-          "to": "04:00",
-          "pricePerKwh": 0.27
-        },
-        {
-          "from": "04:00",
           "to": "08:00",
-          "pricePerKwh": 0.27
+          "pricePerKwh": 0.25
         },
         {
           "from": "08:00",
           "to": "20:00",
-          "pricePerKwh": 0.45
+          "pricePerKwh": 0.47
         },
         {
           "from": "20:00",
           "to": "24:00",
-          "pricePerKwh": 0.34
+          "pricePerKwh": 0.33
         }
       ],
-      "source": "https://www.kilowattindex.com/site/Brunnthaldesupercharger/",
-      "sourceChecked": "2026-11-09",
+      "source": "https://kilowattindex.com/site/Brunnthaldesupercharger/",
+      "sourceChecked": "2026-11-30",
       "currency": "EUR"
     },
     {
