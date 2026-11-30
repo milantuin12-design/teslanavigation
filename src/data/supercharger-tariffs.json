@@ -40738,6 +40738,119 @@
       "source": "https://kilowattindex.com/site/burtonwoodsupercharger/",
       "sourceChecked": "2026-11-30",
       "currency": "GBP"
+    },
+    {
+      "country": "Sweden",
+      "match": [
+        "uddevalla"
+      ],
+      "label": "Uddevalla – Max Burgers",
+      "timezone": "Europe/Stockholm",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "10:00",
+          "pricePerKwh": 2.9
+        },
+        {
+          "from": "10:00",
+          "to": "20:00",
+          "pricePerKwh": 4
+        },
+        {
+          "from": "20:00",
+          "to": "24:00",
+          "pricePerKwh": 2.9
+        }
+      ],
+      "source": "https://www.kilowattindex.com/site/uddevallasupercharger/",
+      "sourceChecked": "2026-11-30",
+      "currency": "SEK"
+    },
+    {
+      "country": "United Kingdom",
+      "match": [
+        "uxbridge"
+      ],
+      "label": "Uxbridge – The Chimes Shopping Centre",
+      "timezone": "Europe/London",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "09:00",
+          "pricePerKwh": 0.29
+        },
+        {
+          "from": "09:00",
+          "to": "15:00",
+          "pricePerKwh": 0.44
+        },
+        {
+          "from": "15:00",
+          "to": "22:00",
+          "pricePerKwh": 0.39
+        },
+        {
+          "from": "22:00",
+          "to": "24:00",
+          "pricePerKwh": 0.29
+        }
+      ],
+      "source": "https://kilowattindex.com/site/uxbridgesupercharger/",
+      "sourceChecked": "2026-11-30",
+      "currency": "GBP"
+    },
+    {
+      "country": "Türkiye",
+      "match": [
+        "uşak"
+      ],
+      "label": "Uşak – Özdilek AVM",
+      "timezone": "Europe/Istanbul",
+      "pricePerKwh": 10.4,
+      "source": "https://www.kilowattindex.com/site/29012/",
+      "sourceChecked": "2026-11-30",
+      "currency": "TRY"
+    },
+    {
+      "country": "Norway",
+      "match": [
+        "tvedestrand"
+      ],
+      "label": "Tvedestrand – KIWI Tvedestrand",
+      "timezone": "Europe/Oslo",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "10:00",
+          "pricePerKwh": 2.9
+        },
+        {
+          "from": "10:00",
+          "to": "19:00",
+          "pricePerKwh": 4.4
+        },
+        {
+          "from": "19:00",
+          "to": "24:00",
+          "pricePerKwh": 2.9
+        }
+      ],
+      "source": "https://www.kilowattindex.com/site/437304/",
+      "sourceChecked": "2026-11-30",
+      "currency": "NOK"
+    },
+    {
+      "country": "Sweden",
+      "match": [
+        "vansbro"
+      ],
+      "label": "Vansbro – ICA Supermarket",
+      "timezone": "Europe/Stockholm",
+      "pricePerKwh": 3.8,
+      "source": "https://www.kilowattindex.com/site/33416/",
+      "sourceChecked": "2026-11-30",
+      "currency": "SEK"
     }
   ]
 }
