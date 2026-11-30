@@ -37034,6 +37034,151 @@
       "sourceChecked": "2026-11-30",
       "currency": "RSD",
       "note": "Tijdelijk gratis volgens Kilowatt Index"
+    },
+    {
+      "country": "Slovakia",
+      "match": [
+        "bratislava einsteinova"
+      ],
+      "label": "Bratislava – Aupark (Einsteinova)",
+      "timezone": "Europe/Bratislava",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "09:00",
+          "pricePerKwh": 0.24
+        },
+        {
+          "from": "09:00",
+          "to": "22:00",
+          "pricePerKwh": 0.39
+        },
+        {
+          "from": "22:00",
+          "to": "24:00",
+          "pricePerKwh": 0.24
+        }
+      ],
+      "source": "https://www.kilowattindex.com/site/bratislavasupercharger/",
+      "sourceChecked": "2026-11-30",
+      "currency": "EUR"
+    },
+    {
+      "country": "Sweden",
+      "match": [
+        "borlänge"
+      ],
+      "label": "Borlänge – Burger King",
+      "timezone": "Europe/Stockholm",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "16:00",
+          "pricePerKwh": 3.8
+        },
+        {
+          "from": "16:00",
+          "to": "20:00",
+          "pricePerKwh": 3.9
+        },
+        {
+          "from": "20:00",
+          "to": "24:00",
+          "pricePerKwh": 3.8
+        }
+      ],
+      "source": "https://www.kilowattindex.com/site/borlangesupercharger/",
+      "sourceChecked": "2026-11-30",
+      "currency": "SEK"
+    },
+    {
+      "country": "United Kingdom",
+      "match": [
+        "blyth"
+      ],
+      "label": "Blyth – Moto Services",
+      "timezone": "Europe/London",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "08:00",
+          "pricePerKwh": 0.21
+        },
+        {
+          "from": "08:00",
+          "to": "22:00",
+          "pricePerKwh": 0.51
+        },
+        {
+          "from": "22:00",
+          "to": "24:00",
+          "pricePerKwh": 0.21
+        }
+      ],
+      "source": "https://www.kilowattindex.com/site/9583/",
+      "sourceChecked": "2026-11-30",
+      "currency": "GBP"
+    },
+    {
+      "country": "United Kingdom",
+      "match": [
+        "braintree"
+      ],
+      "label": "Braintree – Gridserve Electric Forecourt",
+      "timezone": "Europe/London",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "08:00",
+          "pricePerKwh": 0.27
+        },
+        {
+          "from": "08:00",
+          "to": "19:00",
+          "pricePerKwh": 0.5
+        },
+        {
+          "from": "19:00",
+          "to": "23:00",
+          "pricePerKwh": 0.4
+        },
+        {
+          "from": "23:00",
+          "to": "24:00",
+          "pricePerKwh": 0.27
+        }
+      ],
+      "source": "https://www.kilowattindex.com/site/braintreesuperchargeruk/",
+      "sourceChecked": "2026-11-30",
+      "currency": "GBP"
+    },
+    {
+      "country": "Germany",
+      "match": [
+        "bonn"
+      ],
+      "label": "Bonn – Kameha Grand",
+      "timezone": "Europe/Berlin",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "08:00",
+          "pricePerKwh": 0.27
+        },
+        {
+          "from": "08:00",
+          "to": "23:00",
+          "pricePerKwh": 0.41
+        },
+        {
+          "from": "23:00",
+          "to": "24:00",
+          "pricePerKwh": 0.27
+        }
+      ],
+      "source": "https://www.kilowattindex.com/site/298755/",
+      "sourceChecked": "2026-11-30",
+      "currency": "EUR"
     }
   ]
 }
