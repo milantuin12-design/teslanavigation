@@ -40676,7 +40676,8 @@
     {
       "country": "United Kingdom",
       "match": [
-        "warrington the park royal"
+        "warrington the park royal",
+        "warrington"
       ],
       "label": "Warrington – The Park Royal",
       "timezone": "Europe/London",
@@ -40979,7 +40980,8 @@
     {
       "country": "Norway",
       "match": [
-        "vøringsfossen eidfjord"
+        "vøringsfossen eidfjord",
+        "vøringsfossen"
       ],
       "label": "Vøringsfossen – Eidfjord",
       "timezone": "Europe/Oslo",
