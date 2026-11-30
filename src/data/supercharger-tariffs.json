@@ -18036,30 +18036,34 @@
     {
       "country": "Spain",
       "match": [
-        "cullar"
+        "cullar",
+        "cúllar"
       ],
-      "label": "Cullar – Bp",
+      "label": "Cúllar – BP",
       "timezone": "Europe/Madrid",
       "currency": "EUR",
       "priceBlocks": [
         {
           "from": "00:00",
           "to": "12:00",
-          "pricePerKwh": 0.3
+          "pricePerKwh": 0.31,
+          "timezone": "Europe/Madrid"
         },
         {
           "from": "12:00",
           "to": "22:00",
-          "pricePerKwh": 0.36
+          "pricePerKwh": 0.38,
+          "timezone": "Europe/Madrid"
         },
         {
           "from": "22:00",
           "to": "24:00",
-          "pricePerKwh": 0.3
+          "pricePerKwh": 0.31,
+          "timezone": "Europe/Madrid"
         }
       ],
-      "source": "https://www.kilowattindex.com/site/cullarspainsupercharger/",
-      "sourceChecked": "2026-11-06"
+      "source": "https://kilowattindex.com/site/cullarspainsupercharger/",
+      "sourceChecked": "2026-11-30"
     },
     {
       "country": "Spain",
