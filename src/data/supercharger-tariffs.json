@@ -1,5 +1,5 @@
 {
-  "version": 5,
+  "version": 6,
   "checkedAt": "2026-11-30",
   "note": "Alleen Tesla-rijderstarieven. Tijdblokken zijn lokaal per station. Alleen exact gepubliceerde blokken of vaste tarieven; onbekende tarieven blijven leeg. Matcht alleen operationele locaties.",
   "tariffs": [
@@ -3591,21 +3591,24 @@
         {
           "from": "00:00",
           "to": "08:00",
-          "pricePerKwh": 0.27
+          "pricePerKwh": 0.25,
+          "timezone": "Europe/Vienna"
         },
         {
           "from": "08:00",
           "to": "21:00",
-          "pricePerKwh": 0.44
+          "pricePerKwh": 0.48,
+          "timezone": "Europe/Vienna"
         },
         {
           "from": "21:00",
           "to": "24:00",
-          "pricePerKwh": 0.27
+          "pricePerKwh": 0.25,
+          "timezone": "Europe/Vienna"
         }
       ],
       "source": "https://www.kilowattindex.com/site/285358/",
-      "sourceChecked": "2026-11-06",
+      "sourceChecked": "2026-11-30",
       "currency": "EUR"
     },
     {
@@ -25301,21 +25304,24 @@
         {
           "from": "00:00",
           "to": "08:00",
-          "pricePerKwh": 0.27
+          "pricePerKwh": 0.29,
+          "timezone": "Europe/Berlin"
         },
         {
           "from": "08:00",
           "to": "23:00",
-          "pricePerKwh": 0.4
+          "pricePerKwh": 0.37,
+          "timezone": "Europe/Berlin"
         },
         {
           "from": "23:00",
           "to": "24:00",
-          "pricePerKwh": 0.27
+          "pricePerKwh": 0.29,
+          "timezone": "Europe/Berlin"
         }
       ],
       "source": "https://www.kilowattindex.com/site/32670/",
-      "sourceChecked": "2026-11-08",
+      "sourceChecked": "2026-11-30",
       "currency": "EUR"
     },
     {
