@@ -40450,6 +40450,74 @@
       "source": "https://kilowattindex.com/site/32752/",
       "sourceChecked": "2026-11-30",
       "currency": "DKK"
+    },
+    {
+      "country": "Sweden",
+      "match": [
+        "sälen"
+      ],
+      "label": "Sälen – ICA Supermarket",
+      "timezone": "Europe/Stockholm",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "16:00",
+          "pricePerKwh": 3.8
+        },
+        {
+          "from": "16:00",
+          "to": "20:00",
+          "pricePerKwh": 4
+        },
+        {
+          "from": "20:00",
+          "to": "24:00",
+          "pricePerKwh": 3.8
+        }
+      ],
+      "source": "https://kilowattindex.com/site/salensupercharger2/",
+      "sourceChecked": "2026-11-30",
+      "currency": "SEK"
+    },
+    {
+      "country": "Spain",
+      "match": [
+        "sallent"
+      ],
+      "label": "Sallent – Mas de la Sala",
+      "timezone": "Europe/Madrid",
+      "pricePerKwh": 0.36,
+      "source": "https://kilowattindex.com/site/4771/",
+      "sourceChecked": "2026-11-30",
+      "currency": "EUR"
+    },
+    {
+      "country": "Spain",
+      "match": [
+        "san pedro del pinatar"
+      ],
+      "label": "San Pedro del Pinatar – Pinatar Park",
+      "timezone": "Europe/Madrid",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "09:00",
+          "pricePerKwh": 0.21
+        },
+        {
+          "from": "09:00",
+          "to": "23:00",
+          "pricePerKwh": 0.42
+        },
+        {
+          "from": "23:00",
+          "to": "24:00",
+          "pricePerKwh": 0.21
+        }
+      ],
+      "source": "https://kilowattindex.com/site/285149/",
+      "sourceChecked": "2026-11-30",
+      "currency": "EUR"
     }
   ]
 }
