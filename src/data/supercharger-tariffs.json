@@ -1,5 +1,5 @@
 {
-  "version": 8,
+  "version": 9,
   "checkedAt": "2026-11-30",
   "note": "Alleen Tesla-rijderstarieven. Tijdblokken zijn lokaal per station. Alleen exact gepubliceerde blokken of vaste tarieven; onbekende tarieven blijven leeg. Matcht alleen operationele locaties.",
   "tariffs": [
@@ -7673,14 +7673,23 @@
         "Turkey"
       ],
       "match": [
-        "afyonkarahisar ozdilek"
+        "afyonkarahisar ozdilek",
+        "afyonkarahisar"
       ],
       "label": "Afyonkarahisar – Özdilek Shopping Center",
       "timezone": "Europe/Istanbul",
       "currency": "TRY",
       "pricePerKwh": 10.4,
-      "source": "https://kilowattindex.com/country/tr/",
-      "sourceChecked": "2026-11-06"
+      "source": "https://www.kilowattindex.com/site/28888/",
+      "sourceChecked": "2026-11-30",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "24:00",
+          "pricePerKwh": 10.4,
+          "timezone": "Europe/Istanbul"
+        }
+      ]
     },
     {
       "country": "Türkiye",
@@ -7718,14 +7727,23 @@
         "Turkey"
       ],
       "match": [
-        "antalya markantalya"
+        "antalya markantalya",
+        "antalya"
       ],
       "label": "Antalya – MarkAntalya",
       "timezone": "Europe/Istanbul",
       "currency": "TRY",
       "pricePerKwh": 10.4,
-      "source": "https://kilowattindex.com/country/tr/",
-      "sourceChecked": "2026-11-06"
+      "source": "https://www.kilowattindex.com/site/28892/",
+      "sourceChecked": "2026-11-30",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "24:00",
+          "pricePerKwh": 10.4,
+          "timezone": "Europe/Istanbul"
+        }
+      ]
     },
     {
       "country": "Türkiye",
@@ -9450,7 +9468,15 @@
       "currency": "TRY",
       "pricePerKwh": 10.4,
       "source": "https://kilowattindex.com/site/507354/",
-      "sourceChecked": "2026-11-06"
+      "sourceChecked": "2026-11-30",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "24:00",
+          "pricePerKwh": 10.4,
+          "timezone": "Europe/Istanbul"
+        }
+      ]
     },
     {
       "country": "Türkiye",
@@ -36548,6 +36574,104 @@
         }
       ],
       "source": "https://kilowattindex.com/site/20229/",
+      "sourceChecked": "2026-11-30"
+    },
+    {
+      "country": "Türkiye",
+      "match": [
+        "ankara ankamall",
+        "ankara"
+      ],
+      "label": "Ankara – ANKAmall",
+      "timezone": "Europe/Istanbul",
+      "currency": "TRY",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "24:00",
+          "pricePerKwh": 10.4,
+          "timezone": "Europe/Istanbul"
+        }
+      ],
+      "source": "https://www.kilowattindex.com/site/ankarasupercharger/",
+      "sourceChecked": "2026-11-30"
+    },
+    {
+      "country": "Türkiye",
+      "match": [
+        "bolu merkez yoresel urunler pazari",
+        "bolu merkez"
+      ],
+      "label": "Bolu Merkez – Yöresel Ürünler Pazarı",
+      "timezone": "Europe/Istanbul",
+      "currency": "TRY",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "24:00",
+          "pricePerKwh": 10.4,
+          "timezone": "Europe/Istanbul"
+        }
+      ],
+      "source": "https://kilowattindex.com/site/478654/",
+      "sourceChecked": "2026-11-30"
+    },
+    {
+      "country": "Türkiye",
+      "match": [
+        "denizli sinpas aquamall",
+        "denizli"
+      ],
+      "label": "Denizli – Sinpas Aquamall",
+      "timezone": "Europe/Istanbul",
+      "currency": "TRY",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "24:00",
+          "pricePerKwh": 10.4,
+          "timezone": "Europe/Istanbul"
+        }
+      ],
+      "source": "https://www.kilowattindex.com/site/28890/",
+      "sourceChecked": "2026-11-30"
+    },
+    {
+      "country": "Türkiye",
+      "match": [
+        "cankaya ankara kentpark"
+      ],
+      "label": "Çankaya/Ankara – Kentpark",
+      "timezone": "Europe/Istanbul",
+      "currency": "TRY",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "24:00",
+          "pricePerKwh": 10.4,
+          "timezone": "Europe/Istanbul"
+        }
+      ],
+      "source": "https://www.kilowattindex.com/site/453220/",
+      "sourceChecked": "2026-11-30"
+    },
+    {
+      "country": "Türkiye",
+      "match": [
+        "cankaya ankara kamu arastirmalari vakfi"
+      ],
+      "label": "Çankaya/Ankara – Kamu Araştırmaları Vakfı",
+      "timezone": "Europe/Istanbul",
+      "currency": "TRY",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "24:00",
+          "pricePerKwh": 9.9,
+          "timezone": "Europe/Istanbul"
+        }
+      ],
+      "source": "https://www.kilowattindex.com/site/11799/",
       "sourceChecked": "2026-11-30"
     }
   ]
