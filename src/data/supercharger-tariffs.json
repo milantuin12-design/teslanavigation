@@ -40851,6 +40851,130 @@
       "source": "https://www.kilowattindex.com/site/33416/",
       "sourceChecked": "2026-11-30",
       "currency": "SEK"
+    },
+    {
+      "country": "Sweden",
+      "match": [
+        "varberg"
+      ],
+      "label": "Varberg – Rosegarden",
+      "timezone": "Europe/Stockholm",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "16:00",
+          "pricePerKwh": 3.8
+        },
+        {
+          "from": "16:00",
+          "to": "20:00",
+          "pricePerKwh": 4
+        },
+        {
+          "from": "20:00",
+          "to": "24:00",
+          "pricePerKwh": 3.8
+        }
+      ],
+      "source": "https://www.kilowattindex.com/site/Varbergsesupercharger/",
+      "sourceChecked": "2026-11-30",
+      "currency": "SEK"
+    },
+    {
+      "country": "Norway",
+      "match": [
+        "veggli"
+      ],
+      "label": "Veggli – Extra",
+      "timezone": "Europe/Oslo",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "16:00",
+          "pricePerKwh": 4.4
+        },
+        {
+          "from": "16:00",
+          "to": "20:00",
+          "pricePerKwh": 4.8
+        },
+        {
+          "from": "20:00",
+          "to": "24:00",
+          "pricePerKwh": 4.4
+        }
+      ],
+      "source": "https://kilowattindex.com/site/vegglisupercharger/",
+      "sourceChecked": "2026-11-30",
+      "currency": "NOK"
+    },
+    {
+      "country": "Czech Republic",
+      "match": [
+        "vestec"
+      ],
+      "label": "Vestec – Restaurace U Krbu",
+      "timezone": "Europe/Prague",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "09:00",
+          "pricePerKwh": 7
+        },
+        {
+          "from": "09:00",
+          "to": "23:00",
+          "pricePerKwh": 13.1
+        },
+        {
+          "from": "23:00",
+          "to": "24:00",
+          "pricePerKwh": 7
+        }
+      ],
+      "source": "https://www.kilowattindex.com/site/vestecsupercharger/",
+      "sourceChecked": "2026-11-30",
+      "currency": "CZK"
+    },
+    {
+      "country": "Austria",
+      "match": [
+        "villach ost"
+      ],
+      "label": "Villach – Hotel Seven",
+      "timezone": "Europe/Vienna",
+      "pricePerKwh": 0.39,
+      "source": "https://kilowattindex.com/site/villachostsupercharger/",
+      "sourceChecked": "2026-11-30",
+      "currency": "EUR"
+    },
+    {
+      "country": "Spain",
+      "match": [
+        "villalpando"
+      ],
+      "label": "Villalpando – Complejo El Raso",
+      "timezone": "Europe/Madrid",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "18:00",
+          "pricePerKwh": 0.36
+        },
+        {
+          "from": "18:00",
+          "to": "22:00",
+          "pricePerKwh": 0.38
+        },
+        {
+          "from": "22:00",
+          "to": "24:00",
+          "pricePerKwh": 0.36
+        }
+      ],
+      "source": "https://kilowattindex.com/site/30042/",
+      "sourceChecked": "2026-11-30",
+      "currency": "EUR"
     }
   ]
 }
