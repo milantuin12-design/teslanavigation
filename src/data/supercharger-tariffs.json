@@ -38669,6 +38669,79 @@
       "source": "https://kilowattindex.com/site/28532/",
       "sourceChecked": "2026-11-30",
       "currency": "EUR"
+    },
+    {
+      "country": "United Kingdom",
+      "match": [
+        "hull"
+      ],
+      "label": "Hull – St Andrews Quay Retail Park",
+      "timezone": "Europe/London",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "04:00",
+          "pricePerKwh": 0.2
+        },
+        {
+          "from": "04:00",
+          "to": "09:00",
+          "pricePerKwh": 0.34
+        },
+        {
+          "from": "09:00",
+          "to": "20:00",
+          "pricePerKwh": 0.53
+        },
+        {
+          "from": "20:00",
+          "to": "24:00",
+          "pricePerKwh": 0.34
+        }
+      ],
+      "source": "https://kilowattindex.com/site/15519/",
+      "sourceChecked": "2026-11-30",
+      "currency": "GBP"
+    },
+    {
+      "country": "Norway",
+      "match": [
+        "honningsvåg"
+      ],
+      "label": "Honningsvåg – Rema 1000",
+      "timezone": "Europe/Oslo",
+      "pricePerKwh": 4.2,
+      "source": "https://kilowattindex.com/site/Honningsvagnosupercharger/",
+      "sourceChecked": "2026-11-30",
+      "currency": "NOK"
+    },
+    {
+      "country": "Sweden",
+      "match": [
+        "hogstorp"
+      ],
+      "label": "Hogstorp – Circle K (Uddevalla)",
+      "timezone": "Europe/Stockholm",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "16:00",
+          "pricePerKwh": 3.8
+        },
+        {
+          "from": "16:00",
+          "to": "20:00",
+          "pricePerKwh": 4
+        },
+        {
+          "from": "20:00",
+          "to": "24:00",
+          "pricePerKwh": 3.8
+        }
+      ],
+      "source": "https://kilowattindex.com/site/hogstorpsupercharger/",
+      "sourceChecked": "2026-11-30",
+      "currency": "SEK"
     }
   ]
 }
