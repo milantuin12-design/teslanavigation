@@ -1,5 +1,5 @@
 {
-  "version": 14,
+  "version": 15,
   "checkedAt": "2026-11-30",
   "note": "Alleen Tesla-rijderstarieven. Tijdblokken zijn lokaal per station. Flat tarieven als dagtarief; minuutprijzen zijn bewust niet opgenomen.",
   "tariffs": [
@@ -42747,6 +42747,105 @@
         }
       ],
       "source": "https://kilowattindex.com/site/ElverumWestq222/",
+      "sourceChecked": "2026-11-30"
+    },
+    {
+      "country": "Norway",
+      "match": [
+        "jessheim byporten jessheim"
+      ],
+      "label": "Jessheim – Byporten Jessheim",
+      "timezone": "Europe/Oslo",
+      "currency": "NOK",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "04:00",
+          "pricePerKwh": 2.7
+        },
+        {
+          "from": "04:00",
+          "to": "08:00",
+          "pricePerKwh": 1.9
+        },
+        {
+          "from": "08:00",
+          "to": "12:00",
+          "pricePerKwh": 3.2
+        },
+        {
+          "from": "12:00",
+          "to": "22:00",
+          "pricePerKwh": 5.4
+        },
+        {
+          "from": "22:00",
+          "to": "24:00",
+          "pricePerKwh": 2.7
+        }
+      ],
+      "source": "https://kilowattindex.com/site/428010/",
+      "sourceChecked": "2026-11-30"
+    },
+    {
+      "country": "Sweden",
+      "match": [
+        "kristinehamn mcdonalds"
+      ],
+      "label": "Kristinehamn – McDonald's",
+      "timezone": "Europe/Stockholm",
+      "currency": "SEK",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "16:00",
+          "pricePerKwh": 3.8
+        },
+        {
+          "from": "16:00",
+          "to": "20:00",
+          "pricePerKwh": 4
+        },
+        {
+          "from": "20:00",
+          "to": "24:00",
+          "pricePerKwh": 3.8
+        }
+      ],
+      "source": "https://kilowattindex.com/site/kristinehamnsupercharger/",
+      "sourceChecked": "2026-11-30"
+    },
+    {
+      "country": "United Kingdom",
+      "match": [
+        "rotherham welcome break services"
+      ],
+      "label": "Rotherham – Welcome Break Services",
+      "timezone": "Europe/London",
+      "currency": "GBP",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "04:00",
+          "pricePerKwh": 0.28
+        },
+        {
+          "from": "04:00",
+          "to": "08:00",
+          "pricePerKwh": 0.23
+        },
+        {
+          "from": "08:00",
+          "to": "21:00",
+          "pricePerKwh": 0.51
+        },
+        {
+          "from": "21:00",
+          "to": "24:00",
+          "pricePerKwh": 0.28
+        }
+      ],
+      "source": "https://kilowattindex.com/site/447714/",
       "sourceChecked": "2026-11-30"
     }
   ]
