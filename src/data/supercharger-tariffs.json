@@ -39432,6 +39432,90 @@
       "source": "https://kilowattindex.com/site/mosjoennorthsupercharger/",
       "sourceChecked": "2026-11-30",
       "currency": "NOK"
+    },
+    {
+      "country": "France",
+      "match": [
+        "montauban route de saint-martial"
+      ],
+      "label": "Montauban – Ibis (Route de Saint-Martial)",
+      "timezone": "Europe/Paris",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "10:00",
+          "pricePerKwh": 0.24
+        },
+        {
+          "from": "10:00",
+          "to": "20:00",
+          "pricePerKwh": 0.32
+        },
+        {
+          "from": "20:00",
+          "to": "24:00",
+          "pricePerKwh": 0.24
+        }
+      ],
+      "source": "https://kilowattindex.com/site/413867/",
+      "sourceChecked": "2026-11-30",
+      "currency": "EUR"
+    },
+    {
+      "country": "Switzerland",
+      "match": [
+        "morbio inferiore"
+      ],
+      "label": "Morbio Inferiore – Centro Shopping Serfontana",
+      "timezone": "Europe/Zurich",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "04:00",
+          "pricePerKwh": 0.45
+        },
+        {
+          "from": "04:00",
+          "to": "22:00",
+          "pricePerKwh": 0.56
+        },
+        {
+          "from": "22:00",
+          "to": "24:00",
+          "pricePerKwh": 0.45
+        }
+      ],
+      "source": "https://kilowattindex.com/site/29710/",
+      "sourceChecked": "2026-11-30",
+      "currency": "CHF"
+    },
+    {
+      "country": "Spain",
+      "match": [
+        "murcia"
+      ],
+      "label": "Murcia – Churra Nueva Condomina",
+      "timezone": "Europe/Madrid",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "10:00",
+          "pricePerKwh": 0.2
+        },
+        {
+          "from": "10:00",
+          "to": "22:00",
+          "pricePerKwh": 0.4
+        },
+        {
+          "from": "22:00",
+          "to": "24:00",
+          "pricePerKwh": 0.2
+        }
+      ],
+      "source": "https://kilowattindex.com/site/muricasupercharger/",
+      "sourceChecked": "2026-11-30",
+      "currency": "EUR"
     }
   ]
 }
