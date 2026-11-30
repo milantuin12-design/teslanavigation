@@ -39838,6 +39838,202 @@
       "source": "https://www.kilowattindex.com/site/297389/",
       "sourceChecked": "2026-11-30",
       "currency": "GBP"
+    },
+    {
+      "country": "Spain",
+      "match": [
+        "ocaña"
+      ],
+      "label": "Ocaña – AVIA",
+      "timezone": "Europe/Madrid",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "18:00",
+          "pricePerKwh": 0.36
+        },
+        {
+          "from": "18:00",
+          "to": "22:00",
+          "pricePerKwh": 0.38
+        },
+        {
+          "from": "22:00",
+          "to": "24:00",
+          "pricePerKwh": 0.36
+        }
+      ],
+      "source": "https://www.kilowattindex.com/site/298577/",
+      "sourceChecked": "2026-11-30",
+      "currency": "EUR"
+    },
+    {
+      "country": "Norway",
+      "match": [
+        "odda"
+      ],
+      "label": "Odda – Extra",
+      "timezone": "Europe/Oslo",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "04:00",
+          "pricePerKwh": 4.5
+        },
+        {
+          "from": "04:00",
+          "to": "22:00",
+          "pricePerKwh": 4.8
+        },
+        {
+          "from": "22:00",
+          "to": "24:00",
+          "pricePerKwh": 4.5
+        }
+      ],
+      "source": "https://kilowattindex.com/site/29743/",
+      "sourceChecked": "2026-11-30",
+      "currency": "NOK"
+    },
+    {
+      "country": "Poland",
+      "match": [
+        "odolion"
+      ],
+      "label": "Odolion – Hotel Aquarius",
+      "timezone": "Europe/Warsaw",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "16:00",
+          "pricePerKwh": 1.8
+        },
+        {
+          "from": "16:00",
+          "to": "20:00",
+          "pricePerKwh": 2.1
+        },
+        {
+          "from": "20:00",
+          "to": "24:00",
+          "pricePerKwh": 1.8
+        }
+      ],
+      "source": "https://kilowattindex.com/site/33138/",
+      "sourceChecked": "2026-11-30",
+      "currency": "PLN"
+    },
+    {
+      "country": "Norway",
+      "match": [
+        "ørnes"
+      ],
+      "label": "Ørnes – Havneveien",
+      "timezone": "Europe/Oslo",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "10:00",
+          "pricePerKwh": 3
+        },
+        {
+          "from": "10:00",
+          "to": "20:00",
+          "pricePerKwh": 3.7
+        },
+        {
+          "from": "20:00",
+          "to": "24:00",
+          "pricePerKwh": 3
+        }
+      ],
+      "source": "https://kilowattindex.com/site/300195/",
+      "sourceChecked": "2026-11-30",
+      "currency": "NOK"
+    },
+    {
+      "country": "Sweden",
+      "match": [
+        "örnsköldsvik"
+      ],
+      "label": "Örnsköldsvik – Max Burgers",
+      "timezone": "Europe/Stockholm",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "16:00",
+          "pricePerKwh": 3.8
+        },
+        {
+          "from": "16:00",
+          "to": "20:00",
+          "pricePerKwh": 4
+        },
+        {
+          "from": "20:00",
+          "to": "24:00",
+          "pricePerKwh": 3.8
+        }
+      ],
+      "source": "https://www.kilowattindex.com/site/350861/",
+      "sourceChecked": "2026-11-30",
+      "currency": "SEK"
+    },
+    {
+      "country": "Spain",
+      "match": [
+        "oropesa"
+      ],
+      "label": "Oropesa – Hostal La Plata",
+      "timezone": "Europe/Madrid",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "18:00",
+          "pricePerKwh": 0.36
+        },
+        {
+          "from": "18:00",
+          "to": "22:00",
+          "pricePerKwh": 0.38
+        },
+        {
+          "from": "22:00",
+          "to": "24:00",
+          "pricePerKwh": 0.36
+        }
+      ],
+      "source": "https://kilowattindex.com/site/32727/",
+      "sourceChecked": "2026-11-30",
+      "currency": "EUR"
+    },
+    {
+      "country": "Sweden",
+      "match": [
+        "orsa"
+      ],
+      "label": "Orsa – ICA Supermarket",
+      "timezone": "Europe/Stockholm",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "16:00",
+          "pricePerKwh": 3.8
+        },
+        {
+          "from": "16:00",
+          "to": "20:00",
+          "pricePerKwh": 4
+        },
+        {
+          "from": "20:00",
+          "to": "24:00",
+          "pricePerKwh": 3.8
+        }
+      ],
+      "source": "https://kilowattindex.com/site/333941/",
+      "sourceChecked": "2026-11-30",
+      "currency": "SEK"
     }
   ]
 }
