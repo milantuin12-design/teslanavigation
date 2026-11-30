@@ -120,3 +120,22 @@ jobs:
           done
           echo "::error::The exact deployed Worker did not pass three consecutive complete live checks within two minutes."
           exit 1
+
+      - name: Audit live Supercharger currencies outside Norway
+        shell: bash
+        run: |
+          set -euo pipefail
+          base="https://teslanavigation.milantuin12.workers.dev"
+          curl --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 5 --max-time 60 --silent --show-error "$base/api/public/superchargers" -o /tmp/live-superchargers.json
+          jq -r '
+            [.chargers[] |
+              select((.price_currency // "EUR" | ascii_upcase) == "NOK") |
+              select((.country // "" | ascii_downcase) != "norway" and (.country // "" | ascii_downcase) != "noorwegen") |
+              {
+                name, city, province, country, price_currency,
+                price_per_kwh, price_per_kwh_peak, peak_hours, price_blocks
+              }
+            ] as $bad |
+            "NON_NORWEGIAN_NOK_COUNT=" + ($bad|length|tostring),
+            ($bad[] | tojson)
+          ' /tmp/live-superchargers.json
