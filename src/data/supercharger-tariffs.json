@@ -1,5 +1,5 @@
 {
-  "version": 7,
+  "version": 8,
   "checkedAt": "2026-11-30",
   "note": "Alleen Tesla-rijderstarieven. Tijdblokken zijn lokaal per station. Alleen exact gepubliceerde blokken of vaste tarieven; onbekende tarieven blijven leeg. Matcht alleen operationele locaties.",
   "tariffs": [
@@ -5637,21 +5637,24 @@
         {
           "from": "00:00",
           "to": "18:00",
-          "pricePerKwh": 0.34
+          "pricePerKwh": 0.36,
+          "timezone": "Europe/Madrid"
         },
         {
           "from": "18:00",
           "to": "22:00",
-          "pricePerKwh": 0.37
+          "pricePerKwh": 0.39,
+          "timezone": "Europe/Madrid"
         },
         {
           "from": "22:00",
           "to": "24:00",
-          "pricePerKwh": 0.34
+          "pricePerKwh": 0.36,
+          "timezone": "Europe/Madrid"
         }
       ],
       "source": "https://www.kilowattindex.com/site/299002/",
-      "sourceChecked": "2026-11-06",
+      "sourceChecked": "2026-11-30",
       "currency": "EUR"
     },
     {
@@ -18049,8 +18052,16 @@
       "timezone": "Europe/Madrid",
       "currency": "EUR",
       "pricePerKwh": 0.37,
-      "source": "https://www.kilowattindex.com/site/299197/",
-      "sourceChecked": "2026-11-06"
+      "source": "https://kilowattindex.com/site/299197/",
+      "sourceChecked": "2026-11-30",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "24:00",
+          "pricePerKwh": 0.36,
+          "timezone": "Europe/Madrid"
+        }
+      ]
     },
     {
       "country": "Spain",
@@ -18307,7 +18318,8 @@
     {
       "country": "France",
       "match": [
-        "aix-en-provence mercure"
+        "aix-en-provence mercure",
+        "aix en provence mercure"
       ],
       "label": "Aix-en-Provence – Mercure",
       "timezone": "Europe/Paris",
@@ -18316,26 +18328,30 @@
         {
           "from": "00:00",
           "to": "04:00",
-          "pricePerKwh": 0.15
+          "pricePerKwh": 0.15,
+          "timezone": "Europe/Paris"
         },
         {
           "from": "04:00",
           "to": "09:00",
-          "pricePerKwh": 0.19
+          "pricePerKwh": 0.19,
+          "timezone": "Europe/Paris"
         },
         {
           "from": "09:00",
           "to": "20:00",
-          "pricePerKwh": 0.41
+          "pricePerKwh": 0.41,
+          "timezone": "Europe/Paris"
         },
         {
           "from": "20:00",
           "to": "24:00",
-          "pricePerKwh": 0.23
+          "pricePerKwh": 0.23,
+          "timezone": "Europe/Paris"
         }
       ],
-      "source": "https://www.kilowattindex.com/site/29592/",
-      "sourceChecked": "2026-11-06"
+      "source": "https://kilowattindex.com/site/29592/",
+      "sourceChecked": "2026-11-30"
     },
     {
       "country": "Germany",
@@ -36501,6 +36517,37 @@
         }
       ],
       "source": "https://kilowattindex.com/site/liegesupercharger/",
+      "sourceChecked": "2026-11-30"
+    },
+    {
+      "country": "Spain",
+      "match": [
+        "barakaldo megapark"
+      ],
+      "label": "Barakaldo – Megapark",
+      "timezone": "Europe/Madrid",
+      "currency": "EUR",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "04:00",
+          "pricePerKwh": 0.35,
+          "timezone": "Europe/Madrid"
+        },
+        {
+          "from": "04:00",
+          "to": "09:00",
+          "pricePerKwh": 0.23,
+          "timezone": "Europe/Madrid"
+        },
+        {
+          "from": "09:00",
+          "to": "24:00",
+          "pricePerKwh": 0.35,
+          "timezone": "Europe/Madrid"
+        }
+      ],
+      "source": "https://kilowattindex.com/site/20229/",
       "sourceChecked": "2026-11-30"
     }
   ]
