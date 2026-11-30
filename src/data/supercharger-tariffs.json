@@ -6821,7 +6821,7 @@
       "sourceChecked": "2026-11-06"
     },
     {
-      "country": "Czechia",
+      "country": "Czech Republic",
       "match": [
         "brno"
       ],
@@ -6832,21 +6832,21 @@
         {
           "from": "00:00",
           "to": "09:00",
-          "pricePerKwh": 6.5
+          "pricePerKwh": 6.3
         },
         {
           "from": "09:00",
           "to": "22:00",
-          "pricePerKwh": 12.3
+          "pricePerKwh": 13.8
         },
         {
           "from": "22:00",
           "to": "24:00",
-          "pricePerKwh": 6.5
+          "pricePerKwh": 6.3
         }
       ],
       "source": "https://www.kilowattindex.com/site/brnosupercharger/",
-      "sourceChecked": "2026-11-06",
+      "sourceChecked": "2026-11-30",
       "countryAliases": [
         "Czech Republic"
       ]
@@ -37156,7 +37156,7 @@
         {
           "from": "08:00",
           "to": "19:00",
-          "pricePerKwh": 0.5
+          "pricePerKwh": 0.48
         },
         {
           "from": "19:00",
@@ -37169,7 +37169,7 @@
           "pricePerKwh": 0.27
         }
       ],
-      "source": "https://www.kilowattindex.com/site/braintreesuperchargeruk/",
+      "source": "https://kilowattindex.com/site/braintreesuperchargeruk/",
       "sourceChecked": "2026-11-30",
       "currency": "GBP"
     },
