@@ -146,8 +146,8 @@
       "label": "Porvoo – Power",
       "timezone": "Europe/Helsinki",
       "pricePerKwh": 0.23,
-      "source": "https://kilowattindex.com/site/32917/",
-      "sourceChecked": "2026-11-06",
+      "source": "https://www.kilowattindex.com/site/32917/",
+      "sourceChecked": "2026-11-30",
       "currency": "EUR"
     },
     {
@@ -5371,22 +5371,27 @@
       "priceBlocks": [
         {
           "from": "00:00",
+          "to": "04:00",
+          "pricePerKwh": 0.23
+        },
+        {
+          "from": "04:00",
           "to": "08:00",
-          "pricePerKwh": 0.22
+          "pricePerKwh": 0.19
         },
         {
           "from": "08:00",
           "to": "23:00",
-          "pricePerKwh": 0.38
+          "pricePerKwh": 0.39
         },
         {
           "from": "23:00",
           "to": "24:00",
-          "pricePerKwh": 0.22
+          "pricePerKwh": 0.23
         }
       ],
-      "source": "https://www.kilowattindex.com/site/santcugatsupercharger/",
-      "sourceChecked": "2026-11-06",
+      "source": "https://kilowattindex.com/site/santcugatsupercharger/",
+      "sourceChecked": "2026-11-30",
       "currency": "EUR"
     },
     {
@@ -6393,8 +6398,8 @@
           "pricePerKwh": 0.33
         }
       ],
-      "source": "https://kilowattindex.com/site/schaffhausensupercharger/",
-      "sourceChecked": "2026-11-06"
+      "source": "https://www.kilowattindex.com/site/schaffhausensupercharger/",
+      "sourceChecked": "2026-11-30"
     },
     {
       "country": "Switzerland",
@@ -8416,21 +8421,21 @@
         {
           "from": "00:00",
           "to": "08:00",
-          "pricePerKwh": 2.4
+          "pricePerKwh": 2.3
         },
         {
           "from": "08:00",
           "to": "22:00",
-          "pricePerKwh": 4.2
+          "pricePerKwh": 4.4
         },
         {
           "from": "22:00",
           "to": "24:00",
-          "pricePerKwh": 2.4
+          "pricePerKwh": 2.3
         }
       ],
       "source": "https://www.kilowattindex.com/site/uppsalasupercharger/",
-      "sourceChecked": "2026-11-06"
+      "sourceChecked": "2026-11-30"
     },
     {
       "country": "Sweden",
@@ -10004,7 +10009,7 @@
         }
       ],
       "source": "https://kilowattindex.com/site/4008270/",
-      "sourceChecked": "2026-11-06"
+      "sourceChecked": "2026-11-30"
     },
     {
       "country": "Romania",
@@ -13662,8 +13667,8 @@
       "timezone": "Europe/Copenhagen",
       "currency": "DKK",
       "pricePerKwh": 2.6,
-      "source": "https://www.kilowattindex.com/site/326209/",
-      "sourceChecked": "2026-11-06"
+      "source": "https://kilowattindex.com/site/326209/",
+      "sourceChecked": "2026-11-30"
     },
     {
       "country": "Denmark",
@@ -14683,8 +14688,8 @@
           "pricePerKwh": 2.5
         }
       ],
-      "source": "https://www.kilowattindex.com/site/umeaswedensupercharger/",
-      "sourceChecked": "2026-11-06"
+      "source": "https://kilowattindex.com/site/umeaswedensupercharger/",
+      "sourceChecked": "2026-11-30"
     },
     {
       "country": "Sweden",
@@ -17927,22 +17932,27 @@
       "priceBlocks": [
         {
           "from": "00:00",
+          "to": "04:00",
+          "pricePerKwh": 0.22
+        },
+        {
+          "from": "04:00",
           "to": "08:00",
-          "pricePerKwh": 0.2
+          "pricePerKwh": 0.17
         },
         {
           "from": "08:00",
           "to": "23:00",
-          "pricePerKwh": 0.41
+          "pricePerKwh": 0.42
         },
         {
           "from": "23:00",
           "to": "24:00",
-          "pricePerKwh": 0.2
+          "pricePerKwh": 0.22
         }
       ],
-      "source": "https://www.kilowattindex.com/site/santiagodecompostelasupercharger/",
-      "sourceChecked": "2026-11-06"
+      "source": "https://kilowattindex.com/site/santiagodecompostelasupercharger/",
+      "sourceChecked": "2026-11-30"
     },
     {
       "country": "Spain",
@@ -28337,12 +28347,13 @@
         {
           "from": "00:00",
           "to": "24:00",
-          "pricePerKwh": 0.38
+          "pricePerKwh": 0.35
         }
       ],
-      "source": "https://www.kilowattindex.com/site/ulmsupercharger/",
-      "sourceChecked": "2026-11-08",
-      "currency": "EUR"
+      "source": "https://kilowattindex.com/site/ulmsupercharger/",
+      "sourceChecked": "2026-11-30",
+      "currency": "EUR",
+      "pricePerKwh": 0.35
     },
     {
       "country": "Germany",
