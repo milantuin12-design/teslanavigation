@@ -25,10 +25,22 @@ function minuteOfDay(value: string | undefined, fallback: number): number {
   return hours * 60 + minutes;
 }
 
+function minuteAtStation(date: Date, timezone?: string): number {
+  if (timezone) {
+    try {
+      const parts = new Intl.DateTimeFormat("en-GB", { timeZone: timezone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(date);
+      const hour = Number(parts.find((part) => part.type === "hour")?.value);
+      const minute = Number(parts.find((part) => part.type === "minute")?.value);
+      if (Number.isFinite(hour) && Number.isFinite(minute)) return hour * 60 + minute;
+    } catch { /* Invalid or unavailable IANA timezone: use device-local time. */ }
+  }
+  return date.getHours() * 60 + date.getMinutes();
+}
+
 function activeKwhPrice(blocks: PriceBlock[], at: Date): number | null {
-  const minute = at.getHours() * 60 + at.getMinutes();
   for (const block of blocks) {
     if (block.type === "power" || !dayMatches(block.days, at)) continue;
+    const minute = minuteAtStation(at, block.timezone);
     const from = minuteOfDay(block.from, 0);
     const to = minuteOfDay(block.to, 1440);
     const inTime = from <= to ? minute >= from && minute < to : minute >= from || minute < to;
@@ -38,9 +50,9 @@ function activeKwhPrice(blocks: PriceBlock[], at: Date): number | null {
 }
 
 function activePowerTier(blocks: PriceBlock[], powerKw: number, at: Date): PriceBlock | null {
-  const minute = at.getHours() * 60 + at.getMinutes();
   const active = blocks.filter((block) => {
     if (!dayMatches(block.days, at)) return false;
+    const minute = minuteAtStation(at, block.timezone);
     const from = minuteOfDay(block.from, 0);
     const to = minuteOfDay(block.to, 1440);
     return from <= to ? minute >= from && minute < to : minute >= from || minute < to;
