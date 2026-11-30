@@ -36710,6 +36710,51 @@
         "UK",
         "Great Britain"
       ]
+    },
+    {
+      "country": "Norway",
+      "match": [
+        "voss handelshus"
+      ],
+      "label": "Voss – Voss Handelshus",
+      "timezone": "Europe/Oslo",
+      "currency": "NOK",
+      "pricePerKwh": 4.4,
+      "source": "https://kilowattindex.com/site/Vosshandelshussupercharger/",
+      "sourceChecked": "2026-11-30"
+    },
+    {
+      "country": "Norway",
+      "match": [
+        "stryn tonningsgata"
+      ],
+      "label": "Stryn – Esso",
+      "timezone": "Europe/Oslo",
+      "currency": "NOK",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "04:00",
+          "pricePerKwh": 2.9
+        },
+        {
+          "from": "04:00",
+          "to": "10:00",
+          "pricePerKwh": 2.9
+        },
+        {
+          "from": "10:00",
+          "to": "19:00",
+          "pricePerKwh": 4.9
+        },
+        {
+          "from": "19:00",
+          "to": "24:00",
+          "pricePerKwh": 2.9
+        }
+      ],
+      "source": "https://kilowattindex.com/site/59203/",
+      "sourceChecked": "2026-11-30"
     }
   ]
 }
