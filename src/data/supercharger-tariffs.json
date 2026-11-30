@@ -41505,6 +41505,93 @@
       "source": "https://www.kilowattindex.com/site/villachsupercharger/",
       "sourceChecked": "2026-11-30",
       "currency": "EUR"
+    },
+    {
+      "country": "Austria",
+      "match": [
+        "poysdorf"
+      ],
+      "label": "Poysdorf – Hotel & Restaurant Neustifter",
+      "timezone": "Europe/Vienna",
+      "priceBlocks": [
+        {
+          "type": "power",
+          "from": "00:00",
+          "to": "24:00",
+          "minKw": 0,
+          "maxKw": 60,
+          "pricePerMinute": 0.25
+        },
+        {
+          "type": "power",
+          "from": "00:00",
+          "to": "24:00",
+          "minKw": 60,
+          "maxKw": null,
+          "pricePerMinute": 0.49
+        }
+      ],
+      "source": "https://kilowattindex.com/site/poysdorfsupercharger/",
+      "sourceChecked": "2026-11-30",
+      "currency": "EUR"
+    },
+    {
+      "country": "Austria",
+      "match": [
+        "bregenz"
+      ],
+      "label": "Bregenz – Illwerke vkw Lounge",
+      "timezone": "Europe/Vienna",
+      "priceBlocks": [
+        {
+          "type": "power",
+          "from": "00:00",
+          "to": "24:00",
+          "minKw": 0,
+          "maxKw": 60,
+          "pricePerMinute": 0.23
+        },
+        {
+          "type": "power",
+          "from": "00:00",
+          "to": "24:00",
+          "minKw": 60,
+          "maxKw": null,
+          "pricePerMinute": 0.47
+        }
+      ],
+      "source": "https://www.kilowattindex.com/site/bregenzsupercharger/",
+      "sourceChecked": "2026-11-30",
+      "currency": "EUR"
+    },
+    {
+      "country": "Austria",
+      "match": [
+        "st. pölten"
+      ],
+      "label": "St. Pölten – Cityhotel Design & Classic",
+      "timezone": "Europe/Vienna",
+      "priceBlocks": [
+        {
+          "type": "power",
+          "from": "00:00",
+          "to": "24:00",
+          "minKw": 0,
+          "maxKw": 60,
+          "pricePerMinute": 0.25
+        },
+        {
+          "type": "power",
+          "from": "00:00",
+          "to": "24:00",
+          "minKw": 60,
+          "maxKw": null,
+          "pricePerMinute": 0.5
+        }
+      ],
+      "source": "https://kilowattindex.com/site/stpoltensupercharger/",
+      "sourceChecked": "2026-11-30",
+      "currency": "EUR"
     }
   ]
 }
