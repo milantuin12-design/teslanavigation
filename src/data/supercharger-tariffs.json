@@ -39688,6 +39688,156 @@
       "source": "https://www.kilowattindex.com/site/296345/",
       "sourceChecked": "2026-11-30",
       "currency": "CHF"
+    },
+    {
+      "country": "France",
+      "match": [
+        "nîmes rue jean lauret"
+      ],
+      "label": "Nîmes – Carré Sud",
+      "timezone": "Europe/Paris",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "09:00",
+          "pricePerKwh": 0.35
+        },
+        {
+          "from": "09:00",
+          "to": "21:00",
+          "pricePerKwh": 0.38
+        },
+        {
+          "from": "21:00",
+          "to": "24:00",
+          "pricePerKwh": 0.35
+        }
+      ],
+      "source": "https://kilowattindex.com/site/Nmes2Supercharger/",
+      "sourceChecked": "2026-11-30",
+      "currency": "EUR"
+    },
+    {
+      "country": "Norway",
+      "match": [
+        "notodden"
+      ],
+      "label": "Notodden – Rema 1000",
+      "timezone": "Europe/Oslo",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "16:00",
+          "pricePerKwh": 4.4
+        },
+        {
+          "from": "16:00",
+          "to": "20:00",
+          "pricePerKwh": 4.7
+        },
+        {
+          "from": "20:00",
+          "to": "24:00",
+          "pricePerKwh": 4.4
+        }
+      ],
+      "source": "https://kilowattindex.com/site/notoddensupercharger/",
+      "sourceChecked": "2026-11-30",
+      "currency": "NOK"
+    },
+    {
+      "country": "Norway",
+      "match": [
+        "norheimsund"
+      ],
+      "label": "Norheimsund – SPAR",
+      "timezone": "Europe/Oslo",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "08:00",
+          "pricePerKwh": 2.4
+        },
+        {
+          "from": "08:00",
+          "to": "12:00",
+          "pricePerKwh": 4.8
+        },
+        {
+          "from": "12:00",
+          "to": "17:00",
+          "pricePerKwh": 5.2
+        },
+        {
+          "from": "17:00",
+          "to": "21:00",
+          "pricePerKwh": 4.8
+        },
+        {
+          "from": "21:00",
+          "to": "24:00",
+          "pricePerKwh": 2.4
+        }
+      ],
+      "source": "https://kilowattindex.com/site/norheimsundsupercharger/",
+      "sourceChecked": "2026-11-30",
+      "currency": "NOK"
+    },
+    {
+      "country": "United Kingdom",
+      "match": [
+        "norwich east"
+      ],
+      "label": "Norwich – Gridserve Electric Forecourt",
+      "timezone": "Europe/London",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "08:00",
+          "pricePerKwh": 0.22
+        },
+        {
+          "from": "08:00",
+          "to": "20:00",
+          "pricePerKwh": 0.52
+        },
+        {
+          "from": "20:00",
+          "to": "24:00",
+          "pricePerKwh": 0.3
+        }
+      ],
+      "source": "https://www.kilowattindex.com/site/norwichsupercharger/",
+      "sourceChecked": "2026-11-30",
+      "currency": "GBP"
+    },
+    {
+      "country": "United Kingdom",
+      "match": [
+        "norwich"
+      ],
+      "label": "Norwich – Tesla Centre",
+      "timezone": "Europe/London",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "09:00",
+          "pricePerKwh": 0.3
+        },
+        {
+          "from": "09:00",
+          "to": "23:00",
+          "pricePerKwh": 0.5
+        },
+        {
+          "from": "23:00",
+          "to": "24:00",
+          "pricePerKwh": 0.3
+        }
+      ],
+      "source": "https://www.kilowattindex.com/site/297389/",
+      "sourceChecked": "2026-11-30",
+      "currency": "GBP"
     }
   ]
 }
