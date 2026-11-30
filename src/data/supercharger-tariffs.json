@@ -40349,6 +40349,107 @@
       "source": "https://www.kilowattindex.com/site/14754/",
       "sourceChecked": "2026-11-30",
       "currency": "GBP"
+    },
+    {
+      "country": "Norway",
+      "match": [
+        "rena"
+      ],
+      "label": "Rena – Fabrikkveien",
+      "timezone": "Europe/Oslo",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "16:00",
+          "pricePerKwh": 4.2
+        },
+        {
+          "from": "16:00",
+          "to": "20:00",
+          "pricePerKwh": 4.5
+        },
+        {
+          "from": "20:00",
+          "to": "24:00",
+          "pricePerKwh": 4.2
+        }
+      ],
+      "source": "https://kilowattindex.com/site/32586/",
+      "sourceChecked": "2026-11-30",
+      "currency": "NOK"
+    },
+    {
+      "country": "Norway",
+      "match": [
+        "risør"
+      ],
+      "label": "Risør – Rema 1000",
+      "timezone": "Europe/Oslo",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "09:00",
+          "pricePerKwh": 2.5
+        },
+        {
+          "from": "09:00",
+          "to": "17:00",
+          "pricePerKwh": 5.2
+        },
+        {
+          "from": "17:00",
+          "to": "21:00",
+          "pricePerKwh": 4.8
+        },
+        {
+          "from": "21:00",
+          "to": "24:00",
+          "pricePerKwh": 2.5
+        }
+      ],
+      "source": "https://kilowattindex.com/site/33570/",
+      "sourceChecked": "2026-11-30",
+      "currency": "NOK"
+    },
+    {
+      "country": "Latvia",
+      "match": [
+        "riga"
+      ],
+      "label": "Riga – Akropole",
+      "timezone": "Europe/Riga",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "08:00",
+          "pricePerKwh": 0.21
+        },
+        {
+          "from": "08:00",
+          "to": "12:00",
+          "pricePerKwh": 0.32
+        },
+        {
+          "from": "12:00",
+          "to": "24:00",
+          "pricePerKwh": 0.36
+        }
+      ],
+      "source": "https://www.kilowattindex.com/site/rigassupercharger/",
+      "sourceChecked": "2026-11-30",
+      "currency": "EUR"
+    },
+    {
+      "country": "Denmark",
+      "match": [
+        "ringsted"
+      ],
+      "label": "Ringsted – RingStedet",
+      "timezone": "Europe/Copenhagen",
+      "pricePerKwh": 2.6,
+      "source": "https://kilowattindex.com/site/32752/",
+      "sourceChecked": "2026-11-30",
+      "currency": "DKK"
     }
   ]
 }
