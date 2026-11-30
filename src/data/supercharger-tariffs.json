@@ -37930,6 +37930,95 @@
       "source": "https://kilowattindex.com/site/EsbjergDenmarksupercharger/",
       "sourceChecked": "2026-11-30",
       "currency": "DKK"
+    },
+    {
+      "country": "Germany",
+      "match": [
+        "eschborn"
+      ],
+      "label": "Eschborn – XXXLutz Mann Mobilia",
+      "timezone": "Europe/Berlin",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "08:00",
+          "pricePerKwh": 0.25
+        },
+        {
+          "from": "08:00",
+          "to": "20:00",
+          "pricePerKwh": 0.42
+        },
+        {
+          "from": "20:00",
+          "to": "24:00",
+          "pricePerKwh": 0.35
+        }
+      ],
+      "source": "https://kilowattindex.com/site/eschbornsupercharger/",
+      "sourceChecked": "2026-11-30",
+      "currency": "EUR"
+    },
+    {
+      "country": "Norway",
+      "match": [
+        "evje"
+      ],
+      "label": "Evje – YX",
+      "timezone": "Europe/Oslo",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "16:00",
+          "pricePerKwh": 4.4
+        },
+        {
+          "from": "16:00",
+          "to": "20:00",
+          "pricePerKwh": 4.8
+        },
+        {
+          "from": "20:00",
+          "to": "24:00",
+          "pricePerKwh": 4.4
+        }
+      ],
+      "source": "https://www.kilowattindex.com/site/32804/",
+      "sourceChecked": "2026-11-30",
+      "currency": "NOK"
+    },
+    {
+      "country": "United Kingdom",
+      "match": [
+        "exeter tesla service center"
+      ],
+      "label": "Exeter – Tesla Centre",
+      "timezone": "Europe/London",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "04:00",
+          "pricePerKwh": 0.2
+        },
+        {
+          "from": "04:00",
+          "to": "09:00",
+          "pricePerKwh": 0.29
+        },
+        {
+          "from": "09:00",
+          "to": "20:00",
+          "pricePerKwh": 0.53
+        },
+        {
+          "from": "20:00",
+          "to": "24:00",
+          "pricePerKwh": 0.29
+        }
+      ],
+      "source": "https://kilowattindex.com/site/29267/",
+      "sourceChecked": "2026-11-30",
+      "currency": "GBP"
     }
   ]
 }
