@@ -35137,6 +35137,19 @@
       "source": "https://www.kilowattindex.com/site/CardiffSupercharger/",
       "sourceChecked": "2026-11-29",
       "currency": "GBP"
+    },
+    {
+      "country": "Germany",
+      "match": [
+        "stuckenborstel",
+        "sottrum"
+      ],
+      "label": "Stuckenborstel – Tesla Lounge",
+      "timezone": "Europe/Berlin",
+      "pricePerKwh": 0.39,
+      "source": "https://sparstrecke.de/supercharger/stuckenborstel",
+      "sourceChecked": "2026-11-30",
+      "currency": "EUR"
     }
   ]
 }
