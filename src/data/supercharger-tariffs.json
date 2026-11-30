@@ -39516,6 +39516,178 @@
       "source": "https://kilowattindex.com/site/muricasupercharger/",
       "sourceChecked": "2026-11-30",
       "currency": "EUR"
+    },
+    {
+      "country": "Germany",
+      "match": [
+        "nempitz"
+      ],
+      "label": "Nempitz – Autohof",
+      "timezone": "Europe/Berlin",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "04:00",
+          "pricePerKwh": 0.37
+        },
+        {
+          "from": "04:00",
+          "to": "08:00",
+          "pricePerKwh": 0.3
+        },
+        {
+          "from": "08:00",
+          "to": "12:00",
+          "pricePerKwh": 0.37
+        },
+        {
+          "from": "12:00",
+          "to": "20:00",
+          "pricePerKwh": 0.45
+        },
+        {
+          "from": "20:00",
+          "to": "24:00",
+          "pricePerKwh": 0.37
+        }
+      ],
+      "source": "https://kilowattindex.com/site/nempitzsupercharger/",
+      "sourceChecked": "2026-11-30",
+      "currency": "EUR"
+    },
+    {
+      "country": "Norway",
+      "match": [
+        "narvik"
+      ],
+      "label": "Narvik – Narvik Parkhallen",
+      "timezone": "Europe/Oslo",
+      "pricePerKwh": 4.4,
+      "source": "https://www.kilowattindex.com/site/Narvikq222/",
+      "sourceChecked": "2026-11-30",
+      "currency": "NOK"
+    },
+    {
+      "country": "United Kingdom",
+      "match": [
+        "newark maltings"
+      ],
+      "label": "Newark – Maltings Retail Park",
+      "timezone": "Europe/London",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "08:00",
+          "pricePerKwh": 0.2
+        },
+        {
+          "from": "08:00",
+          "to": "21:00",
+          "pricePerKwh": 0.52
+        },
+        {
+          "from": "21:00",
+          "to": "24:00",
+          "pricePerKwh": 0.2
+        }
+      ],
+      "source": "https://kilowattindex.com/site/208842/",
+      "sourceChecked": "2026-11-30",
+      "currency": "GBP"
+    },
+    {
+      "country": "United Kingdom",
+      "match": [
+        "newport celtic manor"
+      ],
+      "label": "Newport – Celtic Manor Resort",
+      "timezone": "Europe/London",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "08:00",
+          "pricePerKwh": 0.33
+        },
+        {
+          "from": "08:00",
+          "to": "23:00",
+          "pricePerKwh": 0.53
+        },
+        {
+          "from": "23:00",
+          "to": "24:00",
+          "pricePerKwh": 0.33
+        }
+      ],
+      "source": "https://kilowattindex.com/site/Newportq222/",
+      "sourceChecked": "2026-11-30",
+      "currency": "GBP"
+    },
+    {
+      "country": "United Kingdom",
+      "match": [
+        "newport chepstow road"
+      ],
+      "label": "Newport – Coldra Court Hotel (Chepstow Road)",
+      "timezone": "Europe/London",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "08:00",
+          "pricePerKwh": 0.29
+        },
+        {
+          "from": "08:00",
+          "to": "19:00",
+          "pricePerKwh": 0.53
+        },
+        {
+          "from": "19:00",
+          "to": "23:00",
+          "pricePerKwh": 0.47
+        },
+        {
+          "from": "23:00",
+          "to": "24:00",
+          "pricePerKwh": 0.29
+        }
+      ],
+      "source": "https://kilowattindex.com/site/478553/",
+      "sourceChecked": "2026-11-30",
+      "currency": "GBP"
+    },
+    {
+      "country": "Switzerland",
+      "match": [
+        "neuchâtel"
+      ],
+      "label": "Neuchâtel – Manor Marin",
+      "timezone": "Europe/Zurich",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "04:00",
+          "pricePerKwh": 0.33
+        },
+        {
+          "from": "04:00",
+          "to": "09:00",
+          "pricePerKwh": 0.44
+        },
+        {
+          "from": "09:00",
+          "to": "20:00",
+          "pricePerKwh": 0.5
+        },
+        {
+          "from": "20:00",
+          "to": "24:00",
+          "pricePerKwh": 0.33
+        }
+      ],
+      "source": "https://www.kilowattindex.com/site/296345/",
+      "sourceChecked": "2026-11-30",
+      "currency": "CHF"
     }
   ]
 }
