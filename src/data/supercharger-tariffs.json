@@ -39039,6 +39039,58 @@
       "source": "https://kilowattindex.com/site/BedburgSupercharger/",
       "sourceChecked": "2026-11-30",
       "currency": "EUR"
+    },
+    {
+      "country": "Spain",
+      "match": [
+        "l'aldea"
+      ],
+      "label": "L'Aldea – Restaurant Exit L'Aldea",
+      "timezone": "Europe/Madrid",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "18:00",
+          "pricePerKwh": 0.36
+        },
+        {
+          "from": "18:00",
+          "to": "22:00",
+          "pricePerKwh": 0.39
+        },
+        {
+          "from": "22:00",
+          "to": "24:00",
+          "pricePerKwh": 0.36
+        }
+      ],
+      "source": "https://www.kilowattindex.com/site/laldeasupercharger/",
+      "sourceChecked": "2026-11-30",
+      "currency": "EUR"
+    },
+    {
+      "country": "Spain",
+      "match": [
+        "l'hospitalet de l'infant"
+      ],
+      "label": "L'Hospitalet de l'Infant – Alas Hotel",
+      "timezone": "Europe/Madrid",
+      "pricePerKwh": 0.34,
+      "source": "https://www.kilowattindex.com/site/59324/",
+      "sourceChecked": "2026-11-30",
+      "currency": "EUR"
+    },
+    {
+      "country": "Norway",
+      "match": [
+        "lavik"
+      ],
+      "label": "Lavik – Lavik Kro",
+      "timezone": "Europe/Oslo",
+      "pricePerKwh": 4.4,
+      "source": "https://kilowattindex.com/site/Laviksupercharger/",
+      "sourceChecked": "2026-11-30",
+      "currency": "NOK"
     }
   ]
 }
