@@ -3832,7 +3832,7 @@
         }
       ],
       "source": "https://www.kilowattindex.com/site/30006/",
-      "sourceChecked": "2026-11-06",
+      "sourceChecked": "2026-11-30",
       "currency": "EUR"
     },
     {
@@ -3887,8 +3887,8 @@
           "pricePerKwh": 0.2
         }
       ],
-      "source": "https://www.kilowattindex.com/site/20969/",
-      "sourceChecked": "2026-11-06",
+      "source": "https://kilowattindex.com/site/20969/",
+      "sourceChecked": "2026-11-30",
       "currency": "EUR"
     },
     {
@@ -35497,23 +35497,20 @@
         {
           "from": "00:00",
           "to": "18:00",
-          "pricePerKwh": 0.36,
-          "timezone": "Europe/Madrid"
+          "pricePerKwh": 0.36
         },
         {
           "from": "18:00",
           "to": "22:00",
-          "pricePerKwh": 0.38,
-          "timezone": "Europe/Madrid"
+          "pricePerKwh": 0.38
         },
         {
           "from": "22:00",
           "to": "24:00",
-          "pricePerKwh": 0.36,
-          "timezone": "Europe/Madrid"
+          "pricePerKwh": 0.36
         }
       ],
-      "source": "Kilowatt Index / Kargit location tariff",
+      "source": "https://kilowattindex.com/site/albacetesupercharger/",
       "sourceChecked": "2026-11-30"
     },
     {
