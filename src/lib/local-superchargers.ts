@@ -41,7 +41,8 @@ function normalizeTariffMatch(value: string) {
 }
 
 function withBundledTariff(row: LocalRow, tariffs: any[]): LocalRow {
-  if ((Array.isArray(row.price_blocks) && row.price_blocks.length) || (row.status && row.status !== "operational")) return row;
+  // Curated bundled tariffs must override stale/legacy D1 price fields and apply
+  // regardless of the admin status spelling (e.g. Beschikbaar/available).
   const country = normalizeTariffMatch(row.country ?? "");
   const name = normalizeTariffMatch([row.name, row.city, row.province].filter(Boolean).join(" "));
   const candidates = tariffs.flatMap((tariff) => (tariff.match ?? []).flatMap((term: string) => {
