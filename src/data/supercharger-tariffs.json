@@ -40192,6 +40192,46 @@
       "source": "https://www.kilowattindex.com/site/30518/",
       "sourceChecked": "2026-11-30",
       "currency": "EUR"
+    },
+    {
+      "country": "Sweden",
+      "match": [
+        "puoltikasvaara"
+      ],
+      "label": "Puoltikasvaara – Bageriet",
+      "timezone": "Europe/Stockholm",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "16:00",
+          "pricePerKwh": 3.8
+        },
+        {
+          "from": "16:00",
+          "to": "20:00",
+          "pricePerKwh": 4
+        },
+        {
+          "from": "20:00",
+          "to": "24:00",
+          "pricePerKwh": 3.8
+        }
+      ],
+      "source": "https://kilowattindex.com/site/puoltikasvaarasupercharger/",
+      "sourceChecked": "2026-11-30",
+      "currency": "SEK"
+    },
+    {
+      "country": "Switzerland",
+      "match": [
+        "quinto"
+      ],
+      "label": "Quinto – Motel Gottardo Sud",
+      "timezone": "Europe/Zurich",
+      "pricePerKwh": 0.5,
+      "source": "https://kilowattindex.com/site/quintosupercharger/",
+      "sourceChecked": "2026-11-30",
+      "currency": "CHF"
     }
   ]
 }
