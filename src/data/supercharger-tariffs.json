@@ -40152,6 +40152,46 @@
       "source": "https://kilowattindex.com/site/perthshiresupercharger/",
       "sourceChecked": "2026-11-30",
       "currency": "GBP"
+    },
+    {
+      "country": "Finland",
+      "match": [
+        "porvoo"
+      ],
+      "label": "Porvoo – Power",
+      "timezone": "Europe/Helsinki",
+      "pricePerKwh": 0.23,
+      "source": "https://www.kilowattindex.com/site/32917/",
+      "sourceChecked": "2026-11-30",
+      "currency": "EUR"
+    },
+    {
+      "country": "Italy",
+      "match": [
+        "potenza"
+      ],
+      "label": "Potenza – Albergo La Primula",
+      "timezone": "Europe/Rome",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "16:00",
+          "pricePerKwh": 0.44
+        },
+        {
+          "from": "16:00",
+          "to": "20:00",
+          "pricePerKwh": 0.49
+        },
+        {
+          "from": "20:00",
+          "to": "24:00",
+          "pricePerKwh": 0.44
+        }
+      ],
+      "source": "https://www.kilowattindex.com/site/30518/",
+      "sourceChecked": "2026-11-30",
+      "currency": "EUR"
     }
   ]
 }
