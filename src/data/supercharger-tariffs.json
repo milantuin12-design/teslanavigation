@@ -1,5 +1,5 @@
 {
-  "version": 4,
+  "version": 5,
   "checkedAt": "2026-11-30",
   "note": "Alleen Tesla-rijderstarieven. Tijdblokken zijn lokaal per station. Alleen exact gepubliceerde blokken of vaste tarieven; onbekende tarieven blijven leeg. Matcht alleen operationele locaties.",
   "tariffs": [
@@ -36284,6 +36284,37 @@
         }
       ],
       "source": "Tesla driver tariff previously researched; flat rate pending recheck",
+      "sourceChecked": "2026-11-30"
+    },
+    {
+      "country": "Belgium",
+      "match": [
+        "hasselt corda campus"
+      ],
+      "label": "Hasselt – Corda Campus",
+      "timezone": "Europe/Brussels",
+      "currency": "EUR",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "08:00",
+          "pricePerKwh": 0.24,
+          "timezone": "Europe/Brussels"
+        },
+        {
+          "from": "08:00",
+          "to": "20:00",
+          "pricePerKwh": 0.6,
+          "timezone": "Europe/Brussels"
+        },
+        {
+          "from": "20:00",
+          "to": "24:00",
+          "pricePerKwh": 0.39,
+          "timezone": "Europe/Brussels"
+        }
+      ],
+      "source": "https://kilowattindex.com/site/Hasseltq222/",
       "sourceChecked": "2026-11-30"
     }
   ]
