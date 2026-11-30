@@ -7336,8 +7336,8 @@
           "pricePerKwh": 120
         }
       ],
-      "source": "https://kilowattindex.com/site/360785/",
-      "sourceChecked": "2026-11-06"
+      "source": "https://www.kilowattindex.com/site/360785/",
+      "sourceChecked": "2026-11-30"
     },
     {
       "country": "Hungary",
@@ -41668,6 +41668,128 @@
       "source": "https://kilowattindex.com/site/asanearnasupercharger/",
       "sourceChecked": "2026-11-30",
       "currency": "NOK"
+    },
+    {
+      "country": "Norway",
+      "match": [
+        "bergen"
+      ],
+      "label": "Bergen – Gullgruven Senter",
+      "timezone": "Europe/Oslo",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "04:00",
+          "pricePerKwh": 1.8
+        },
+        {
+          "from": "04:00",
+          "to": "08:00",
+          "pricePerKwh": 1.8
+        },
+        {
+          "from": "08:00",
+          "to": "12:00",
+          "pricePerKwh": 4.3
+        },
+        {
+          "from": "12:00",
+          "to": "20:00",
+          "pricePerKwh": 5.3
+        },
+        {
+          "from": "20:00",
+          "to": "24:00",
+          "pricePerKwh": 4.3
+        }
+      ],
+      "source": "https://www.kilowattindex.com/site/203303/",
+      "sourceChecked": "2026-11-30",
+      "currency": "NOK"
+    },
+    {
+      "country": "United Kingdom",
+      "match": [
+        "birmingham"
+      ],
+      "label": "Birmingham – Moto Services",
+      "timezone": "Europe/London",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "08:00",
+          "pricePerKwh": 0.26
+        },
+        {
+          "from": "08:00",
+          "to": "22:00",
+          "pricePerKwh": 0.48
+        },
+        {
+          "from": "22:00",
+          "to": "24:00",
+          "pricePerKwh": 0.26
+        }
+      ],
+      "source": "https://www.kilowattindex.com/site/332657/",
+      "sourceChecked": "2026-11-30",
+      "currency": "GBP"
+    },
+    {
+      "country": "United Kingdom",
+      "match": [
+        "hopwood park"
+      ],
+      "label": "Birmingham – Welcome Break (Hopwood Park)",
+      "timezone": "Europe/London",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "08:00",
+          "pricePerKwh": 0.21
+        },
+        {
+          "from": "08:00",
+          "to": "22:00",
+          "pricePerKwh": 0.53
+        },
+        {
+          "from": "22:00",
+          "to": "24:00",
+          "pricePerKwh": 0.21
+        }
+      ],
+      "source": "https://kilowattindex.com/site/birminghamhopwoodparksupercharger/",
+      "sourceChecked": "2026-11-30",
+      "currency": "GBP"
+    },
+    {
+      "country": "Spain",
+      "match": [
+        "burgos hotel landa"
+      ],
+      "label": "Burgos – Hotel Landa",
+      "timezone": "Europe/Madrid",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "18:00",
+          "pricePerKwh": 0.36
+        },
+        {
+          "from": "18:00",
+          "to": "22:00",
+          "pricePerKwh": 0.4
+        },
+        {
+          "from": "22:00",
+          "to": "24:00",
+          "pricePerKwh": 0.36
+        }
+      ],
+      "source": "https://kilowattindex.com/site/burgossupercharger/",
+      "sourceChecked": "2026-11-30",
+      "currency": "EUR"
     }
   ]
 }
