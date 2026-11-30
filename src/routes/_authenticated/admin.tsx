@@ -101,19 +101,28 @@ function addAdminTariff(row: Charger): Charger {
   // from the published time-block dataset whenever a matching station exists.
   const hasSavedTariff =
     Array.isArray(row.price_blocks) && row.price_blocks.length > 0;
-  if (hasSavedTariff || row.status !== "operational") return row;
+  // D1-records zonder status zijn in de kaartmapper ook operationeel;
+  // behandel alleen expliciet niet-operationele statussen als uitgesloten.
+  if (hasSavedTariff || (row.status && row.status !== "operational")) return row;
 
   const tariffs = (tariffDataset as unknown as { tariffs: AdminTariff[] }).tariffs;
   const country = normalizeTariffMatch(row.country ?? "");
   const name = normalizeTariffMatch([row.name, row.city, row.province].filter(Boolean).join(" "));
-  const match = tariffs.find((tariff) => {
-    const countries = [tariff.country, ...(tariff.countryAliases ?? [])];
-    if (!countries.some((value) => normalizeTariffMatch(value) === country)) return false;
-    return tariff.match.some((term) => {
-      const normalizedTerm = normalizeTariffMatch(term);
-      return name === normalizedTerm || name.includes(normalizedTerm);
-    });
-  });
+  const candidates = tariffs.flatMap((tariff) => tariff.match.flatMap((term) => {
+    const normalizedTerm = normalizeTariffMatch(term);
+    return normalizedTerm && (name === normalizedTerm || name.includes(normalizedTerm))
+      ? [{ tariff, normalizedTerm }] : [];
+  }));
+  // Eerst land + stationnaam. Als landlabels in D1 anders gespeld zijn,
+  // accepteer dan alleen een unieke beste stationsnaam-match (langste alias).
+  const countryMatches = candidates.filter(({ tariff }) =>
+    [tariff.country, ...(tariff.countryAliases ?? [])]
+      .some((value) => normalizeTariffMatch(value) === country));
+  const preferred = countryMatches.length ? countryMatches : candidates;
+  const bestLength = Math.max(0, ...preferred.map((candidate) => candidate.normalizedTerm.length));
+  const best = preferred.filter((candidate) => candidate.normalizedTerm.length === bestLength);
+  const unique = [...new Map(best.map((candidate) => [candidate.tariff, candidate.tariff])).values()];
+  const match = unique.length === 1 ? unique[0] : undefined;
   if (!match) return row;
 
   const priceBlocks = match.priceBlocks?.length
