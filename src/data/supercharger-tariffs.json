@@ -38019,6 +38019,110 @@
       "source": "https://kilowattindex.com/site/29267/",
       "sourceChecked": "2026-11-30",
       "currency": "GBP"
+    },
+    {
+      "country": "Norway",
+      "match": [
+        "flå bjørneparken"
+      ],
+      "label": "Flå – Bjørneparken Kjøpesenter",
+      "timezone": "Europe/Oslo",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "16:00",
+          "pricePerKwh": 4.4
+        },
+        {
+          "from": "16:00",
+          "to": "20:00",
+          "pricePerKwh": 4.7
+        },
+        {
+          "from": "20:00",
+          "to": "24:00",
+          "pricePerKwh": 4.4
+        }
+      ],
+      "source": "https://www.kilowattindex.com/site/29679/",
+      "sourceChecked": "2026-11-30",
+      "currency": "NOK"
+    },
+    {
+      "country": "United Kingdom",
+      "match": [
+        "flint mountain"
+      ],
+      "label": "Flint Mountain – Flint Mountain Park Hotel",
+      "timezone": "Europe/London",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "08:00",
+          "pricePerKwh": 0.24
+        },
+        {
+          "from": "08:00",
+          "to": "19:00",
+          "pricePerKwh": 0.54
+        },
+        {
+          "from": "19:00",
+          "to": "23:00",
+          "pricePerKwh": 0.38
+        },
+        {
+          "from": "23:00",
+          "to": "24:00",
+          "pricePerKwh": 0.24
+        }
+      ],
+      "source": "https://kilowattindex.com/site/Flintmountainsupercharger/",
+      "sourceChecked": "2026-11-30",
+      "currency": "GBP"
+    },
+    {
+      "country": "Norway",
+      "match": [
+        "finnsnes"
+      ],
+      "label": "Finnsnes – Olderhamna",
+      "timezone": "Europe/Oslo",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "04:00",
+          "pricePerKwh": 2.4
+        },
+        {
+          "from": "04:00",
+          "to": "08:00",
+          "pricePerKwh": 3.9
+        },
+        {
+          "from": "08:00",
+          "to": "12:00",
+          "pricePerKwh": 4.6
+        },
+        {
+          "from": "12:00",
+          "to": "18:00",
+          "pricePerKwh": 5.2
+        },
+        {
+          "from": "18:00",
+          "to": "22:00",
+          "pricePerKwh": 4.6
+        },
+        {
+          "from": "22:00",
+          "to": "24:00",
+          "pricePerKwh": 2.4
+        }
+      ],
+      "source": "https://kilowattindex.com/site/34093/",
+      "sourceChecked": "2026-11-30",
+      "currency": "NOK"
     }
   ]
 }
