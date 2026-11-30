@@ -38232,6 +38232,158 @@
       "source": "https://kilowattindex.com/site/453006/",
       "sourceChecked": "2026-11-30",
       "currency": "NOK"
+    },
+    {
+      "country": "Norway",
+      "match": [
+        "gardermoen"
+      ],
+      "label": "Gardermoen – Plantasjen",
+      "timezone": "Europe/Oslo",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "09:00",
+          "pricePerKwh": 2
+        },
+        {
+          "from": "09:00",
+          "to": "23:00",
+          "pricePerKwh": 4.5
+        },
+        {
+          "from": "23:00",
+          "to": "24:00",
+          "pricePerKwh": 2
+        }
+      ],
+      "source": "https://kilowattindex.com/site/OsloEastLorenskognosupercharger/",
+      "sourceChecked": "2026-11-30",
+      "currency": "NOK"
+    },
+    {
+      "country": "Switzerland",
+      "match": [
+        "geneva"
+      ],
+      "label": "Geneva – Centre Balexert",
+      "timezone": "Europe/Zurich",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "04:00",
+          "pricePerKwh": 0.3
+        },
+        {
+          "from": "04:00",
+          "to": "09:00",
+          "pricePerKwh": 0.36
+        },
+        {
+          "from": "09:00",
+          "to": "20:00",
+          "pricePerKwh": 0.6
+        },
+        {
+          "from": "20:00",
+          "to": "24:00",
+          "pricePerKwh": 0.36
+        }
+      ],
+      "source": "https://www.kilowattindex.com/site/Balexertsupercharger/",
+      "sourceChecked": "2026-11-30",
+      "currency": "CHF"
+    },
+    {
+      "country": "Germany",
+      "match": [
+        "gießen"
+      ],
+      "label": "Gießen – Lidl",
+      "timezone": "Europe/Berlin",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "08:00",
+          "pricePerKwh": 0.26
+        },
+        {
+          "from": "08:00",
+          "to": "24:00",
+          "pricePerKwh": 0.46
+        }
+      ],
+      "source": "https://kilowattindex.com/site/30134/",
+      "sourceChecked": "2026-11-30",
+      "currency": "EUR"
+    },
+    {
+      "country": "United Kingdom",
+      "match": [
+        "glasgow"
+      ],
+      "label": "Glasgow – Tesla Centre",
+      "timezone": "Europe/London",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "08:00",
+          "pricePerKwh": 0.28
+        },
+        {
+          "from": "08:00",
+          "to": "20:00",
+          "pricePerKwh": 0.51
+        },
+        {
+          "from": "20:00",
+          "to": "24:00",
+          "pricePerKwh": 0.38
+        }
+      ],
+      "source": "https://www.kilowattindex.com/site/29645/",
+      "sourceChecked": "2026-11-30",
+      "currency": "GBP"
+    },
+    {
+      "country": "United Kingdom",
+      "match": [
+        "glasgow nitshill rd"
+      ],
+      "label": "Glasgow – EV On The Move (Nitshill Road)",
+      "timezone": "Europe/London",
+      "pricePerKwh": 0.75,
+      "source": "https://www.kilowattindex.com/site/440164/",
+      "sourceChecked": "2026-11-30",
+      "currency": "GBP"
+    },
+    {
+      "country": "Poland",
+      "match": [
+        "gliwice"
+      ],
+      "label": "Gliwice – Auchan",
+      "timezone": "Europe/Warsaw",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "09:00",
+          "pricePerKwh": 1.5
+        },
+        {
+          "from": "09:00",
+          "to": "22:00",
+          "pricePerKwh": 2.1
+        },
+        {
+          "from": "22:00",
+          "to": "24:00",
+          "pricePerKwh": 1.5
+        }
+      ],
+      "source": "https://kilowattindex.com/site/28928/",
+      "sourceChecked": "2026-11-30",
+      "currency": "PLN"
     }
   ]
 }
