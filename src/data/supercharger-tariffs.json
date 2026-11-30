@@ -1,5 +1,5 @@
 {
-  "version": 2,
+  "version": 3,
   "checkedAt": "2026-11-30",
   "note": "Alleen Tesla-rijderstarieven. Tijdblokken zijn lokaal per station. Alleen exact gepubliceerde blokken of vaste tarieven; onbekende tarieven blijven leeg. Matcht alleen operationele locaties.",
   "tariffs": [
@@ -35959,6 +35959,235 @@
         }
       ],
       "source": "Kilowatt Index / Kargit location tariff",
+      "sourceChecked": "2026-11-30"
+    },
+    {
+      "country": "Germany",
+      "match": [
+        "alsfeld"
+      ],
+      "label": "Alsfeld",
+      "timezone": "Europe/Berlin",
+      "currency": "EUR",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "24:00",
+          "pricePerKwh": 0.39,
+          "timezone": "Europe/Berlin"
+        }
+      ],
+      "source": "Sparstrecke location tariff",
+      "sourceChecked": "2026-11-30"
+    },
+    {
+      "country": "Germany",
+      "match": [
+        "bad camberg"
+      ],
+      "label": "Bad Camberg",
+      "timezone": "Europe/Berlin",
+      "currency": "EUR",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "24:00",
+          "pricePerKwh": 0.38,
+          "timezone": "Europe/Berlin"
+        }
+      ],
+      "source": "Sparstrecke location tariff",
+      "sourceChecked": "2026-11-30"
+    },
+    {
+      "country": "Germany",
+      "match": [
+        "bensheim"
+      ],
+      "label": "Bensheim",
+      "timezone": "Europe/Berlin",
+      "currency": "EUR",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "24:00",
+          "pricePerKwh": 0.39,
+          "timezone": "Europe/Berlin"
+        }
+      ],
+      "source": "Sparstrecke location tariff",
+      "sourceChecked": "2026-11-30"
+    },
+    {
+      "country": "Germany",
+      "match": [
+        "blankenfelde mahlow",
+        "blankenfelde-m ahlow"
+      ],
+      "label": "Blankenfelde-Mahlow",
+      "timezone": "Europe/Berlin",
+      "currency": "EUR",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "24:00",
+          "pricePerKwh": 0.32,
+          "timezone": "Europe/Berlin"
+        }
+      ],
+      "source": "Sparstrecke location tariff",
+      "sourceChecked": "2026-11-30"
+    },
+    {
+      "country": "Germany",
+      "match": [
+        "eging am see"
+      ],
+      "label": "Eging am See",
+      "timezone": "Europe/Berlin",
+      "currency": "EUR",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "24:00",
+          "pricePerKwh": 0.39,
+          "timezone": "Europe/Berlin"
+        }
+      ],
+      "source": "Sparstrecke location tariff",
+      "sourceChecked": "2026-11-30"
+    },
+    {
+      "country": "Germany",
+      "match": [
+        "ellwangen"
+      ],
+      "label": "Ellwangen",
+      "timezone": "Europe/Berlin",
+      "currency": "EUR",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "24:00",
+          "pricePerKwh": 0.39,
+          "timezone": "Europe/Berlin"
+        }
+      ],
+      "source": "Sparstrecke location tariff",
+      "sourceChecked": "2026-11-30"
+    },
+    {
+      "country": "Germany",
+      "match": [
+        "endsee"
+      ],
+      "label": "Endsee",
+      "timezone": "Europe/Berlin",
+      "currency": "EUR",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "24:00",
+          "pricePerKwh": 0.39,
+          "timezone": "Europe/Berlin"
+        }
+      ],
+      "source": "Sparstrecke location tariff",
+      "sourceChecked": "2026-11-30"
+    },
+    {
+      "country": "Germany",
+      "match": [
+        "erharting"
+      ],
+      "label": "Erharting",
+      "timezone": "Europe/Berlin",
+      "currency": "EUR",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "24:00",
+          "pricePerKwh": 0.39,
+          "timezone": "Europe/Berlin"
+        }
+      ],
+      "source": "Sparstrecke location tariff",
+      "sourceChecked": "2026-11-30"
+    },
+    {
+      "country": "Germany",
+      "match": [
+        "geiselwind"
+      ],
+      "label": "Geiselwind",
+      "timezone": "Europe/Berlin",
+      "currency": "EUR",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "24:00",
+          "pricePerKwh": 0.39,
+          "timezone": "Europe/Berlin"
+        }
+      ],
+      "source": "Sparstrecke location tariff",
+      "sourceChecked": "2026-11-30"
+    },
+    {
+      "country": "Germany",
+      "match": [
+        "greding"
+      ],
+      "label": "Greding",
+      "timezone": "Europe/Berlin",
+      "currency": "EUR",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "24:00",
+          "pricePerKwh": 0.39,
+          "timezone": "Europe/Berlin"
+        }
+      ],
+      "source": "Sparstrecke location tariff",
+      "sourceChecked": "2026-11-30"
+    },
+    {
+      "country": "Germany",
+      "match": [
+        "heede"
+      ],
+      "label": "Heede",
+      "timezone": "Europe/Berlin",
+      "currency": "EUR",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "24:00",
+          "pricePerKwh": 0.35,
+          "timezone": "Europe/Berlin"
+        }
+      ],
+      "source": "Sparstrecke location tariff",
+      "sourceChecked": "2026-11-30"
+    },
+    {
+      "country": "Germany",
+      "match": [
+        "hessisch lichtenau"
+      ],
+      "label": "Hessisch Lichtenau",
+      "timezone": "Europe/Berlin",
+      "currency": "EUR",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "24:00",
+          "pricePerKwh": 0.39,
+          "timezone": "Europe/Berlin"
+        }
+      ],
+      "source": "Sparstrecke location tariff",
       "sourceChecked": "2026-11-30"
     }
   ]
