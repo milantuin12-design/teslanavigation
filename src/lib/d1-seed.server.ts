@@ -19,7 +19,7 @@ function normalizeMatch(value: string) {
 function getBundledPrice(row: Record<string, unknown>) {
   if (row.status !== "operational") return null;
   const tariffs = (tariffDataset as unknown as { tariffs: Array<{
-    country: string; countryAliases?: string[]; match: string[];
+    country: string; countryAliases?: string[]; match: string[]; timezone?: string;
     currency?: string; pricePerKwh?: number;
     priceBlocks?: Array<{from:string;to:string;pricePerKwh:number;timezone?:string}>;
   }> }).tariffs ?? [];
