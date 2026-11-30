@@ -37768,6 +37768,168 @@
       "source": "https://kilowattindex.com/site/edinburghnewbridge/",
       "sourceChecked": "2026-11-30",
       "currency": "GBP"
+    },
+    {
+      "country": "Norway",
+      "match": [
+        "eidsvoll verk"
+      ],
+      "label": "Eidsvoll Verk – Nebbenes Kro Nord",
+      "timezone": "Europe/Oslo",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "08:00",
+          "pricePerKwh": 2
+        },
+        {
+          "from": "08:00",
+          "to": "12:00",
+          "pricePerKwh": 2.7
+        },
+        {
+          "from": "12:00",
+          "to": "21:00",
+          "pricePerKwh": 5
+        },
+        {
+          "from": "21:00",
+          "to": "24:00",
+          "pricePerKwh": 2
+        }
+      ],
+      "source": "https://www.kilowattindex.com/site/eldsvollverknorwaysupercharger/",
+      "sourceChecked": "2026-11-30",
+      "currency": "NOK"
+    },
+    {
+      "country": "Norway",
+      "match": [
+        "elverum elgstua"
+      ],
+      "label": "Elverum – Thon Partner Elgstua",
+      "timezone": "Europe/Oslo",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "09:00",
+          "pricePerKwh": 3.2
+        },
+        {
+          "from": "09:00",
+          "to": "21:00",
+          "pricePerKwh": 5
+        },
+        {
+          "from": "21:00",
+          "to": "24:00",
+          "pricePerKwh": 3.2
+        }
+      ],
+      "source": "https://kilowattindex.com/site/elverumsupercharger/",
+      "sourceChecked": "2026-11-30",
+      "currency": "NOK"
+    },
+    {
+      "country": "Germany",
+      "match": [
+        "elmshorn"
+      ],
+      "label": "Elmshorn – E-Center A23",
+      "timezone": "Europe/Berlin",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "10:00",
+          "pricePerKwh": 0.31
+        },
+        {
+          "from": "10:00",
+          "to": "20:00",
+          "pricePerKwh": 0.37
+        },
+        {
+          "from": "20:00",
+          "to": "24:00",
+          "pricePerKwh": 0.31
+        }
+      ],
+      "source": "https://kilowattindex.com/site/402759/",
+      "sourceChecked": "2026-11-30",
+      "currency": "EUR"
+    },
+    {
+      "country": "Germany",
+      "match": [
+        "erfurt"
+      ],
+      "label": "Erfurt – Thüringen-Park",
+      "timezone": "Europe/Berlin",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "10:00",
+          "pricePerKwh": 0.36
+        },
+        {
+          "from": "10:00",
+          "to": "20:00",
+          "pricePerKwh": 0.46
+        },
+        {
+          "from": "20:00",
+          "to": "24:00",
+          "pricePerKwh": 0.36
+        }
+      ],
+      "source": "https://kilowattindex.com/site/400887/",
+      "sourceChecked": "2026-11-30",
+      "currency": "EUR"
+    },
+    {
+      "country": "Netherlands",
+      "match": [
+        "enschede"
+      ],
+      "label": "Enschede – Van der Valk Hotel",
+      "timezone": "Europe/Amsterdam",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "09:00",
+          "pricePerKwh": 0.3
+        },
+        {
+          "from": "09:00",
+          "to": "19:00",
+          "pricePerKwh": 0.46
+        },
+        {
+          "from": "19:00",
+          "to": "23:00",
+          "pricePerKwh": 0.41
+        },
+        {
+          "from": "23:00",
+          "to": "24:00",
+          "pricePerKwh": 0.3
+        }
+      ],
+      "source": "https://kilowattindex.com/site/29070/",
+      "sourceChecked": "2026-11-30",
+      "currency": "EUR"
+    },
+    {
+      "country": "Denmark",
+      "match": [
+        "esbjerg"
+      ],
+      "label": "Esbjerg – Havnegade",
+      "timezone": "Europe/Copenhagen",
+      "pricePerKwh": 2.6,
+      "source": "https://kilowattindex.com/site/EsbjergDenmarksupercharger/",
+      "sourceChecked": "2026-11-30",
+      "currency": "DKK"
     }
   ]
 }
