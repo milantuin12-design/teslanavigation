@@ -1,5 +1,5 @@
 {
-  "version": 17,
+  "version": 18,
   "checkedAt": "2026-11-30",
   "note": "Alleen Tesla-rijderstarieven. Tijdblokken zijn lokaal per station. Flat tarieven als dagtarief; minuutprijzen zijn bewust niet opgenomen.",
   "tariffs": [
@@ -43024,6 +43024,43 @@
       "currency": "GBP",
       "pricePerKwh": 0.77,
       "source": "https://kilowattindex.com/country/gb/",
+      "sourceChecked": "2026-11-30"
+    },
+    {
+      "country": "Austria",
+      "match": [
+        "salzburg anif",
+        "hotel kaiserhof"
+      ],
+      "label": "Salzburg-Anif – Hotel Kaiserhof",
+      "timezone": "Europe/Vienna",
+      "currency": "EUR",
+      "source": "https://www.kilowattindex.com/site/salzburgsupercharger/",
+      "sourceChecked": "2026-11-30"
+    },
+    {
+      "country": "Austria",
+      "match": [
+        "flachau",
+        "schlosshotel lacknerhof"
+      ],
+      "label": "Flachau – Schlosshotel Lacknerhof",
+      "timezone": "Europe/Vienna",
+      "currency": "EUR",
+      "source": "https://www.kilowattindex.com/site/flachausupercharger/",
+      "sourceChecked": "2026-11-30"
+    },
+    {
+      "country": "Austria",
+      "match": [
+        "st michael im lungau",
+        "st michael im lungau billa"
+      ],
+      "label": "St. Michael im Lungau – BILLA",
+      "timezone": "Europe/Vienna",
+      "currency": "EUR",
+      "pricePerKwh": 0.39,
+      "source": "https://www.kilowattindex.com/site/300868/",
       "sourceChecked": "2026-11-30"
     }
   ]
