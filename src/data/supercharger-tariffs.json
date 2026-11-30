@@ -13910,21 +13910,21 @@
         {
           "from": "00:00",
           "to": "08:00",
-          "pricePerKwh": 0.27
+          "pricePerKwh": 0.28
         },
         {
           "from": "08:00",
           "to": "21:00",
-          "pricePerKwh": 0.46
+          "pricePerKwh": 0.48
         },
         {
           "from": "21:00",
           "to": "24:00",
-          "pricePerKwh": 0.27
+          "pricePerKwh": 0.28
         }
       ],
       "source": "https://kilowattindex.com/site/59398/",
-      "sourceChecked": "2026-11-06",
+      "sourceChecked": "2026-11-30",
       "currency": "EUR"
     },
     {
@@ -13938,21 +13938,21 @@
         {
           "from": "00:00",
           "to": "08:00",
-          "pricePerKwh": 0.26
+          "pricePerKwh": 0.27
         },
         {
           "from": "08:00",
           "to": "21:00",
-          "pricePerKwh": 0.46
+          "pricePerKwh": 0.48
         },
         {
           "from": "21:00",
           "to": "24:00",
-          "pricePerKwh": 0.26
+          "pricePerKwh": 0.27
         }
       ],
-      "source": "https://www.kilowattindex.com/site/zagrebsupercharger/",
-      "sourceChecked": "2026-11-06",
+      "source": "https://kilowattindex.com/site/zagrebsupercharger/",
+      "sourceChecked": "2026-11-30",
       "currency": "EUR"
     },
     {
@@ -14772,8 +14772,8 @@
           "pricePerKwh": 3.8
         }
       ],
-      "source": "https://www.kilowattindex.com/site/Ystadsesupercharger/",
-      "sourceChecked": "2026-11-06"
+      "source": "https://kilowattindex.com/site/Ystadsesupercharger/",
+      "sourceChecked": "2026-11-30"
     },
     {
       "country": "Sweden",
@@ -16990,27 +16990,27 @@
       "priceBlocks": [
         {
           "from": "00:00",
-          "to": "04:00",
-          "pricePerKwh": 0.29
-        },
-        {
-          "from": "04:00",
           "to": "08:00",
-          "pricePerKwh": 0.29
+          "pricePerKwh": 0.27
         },
         {
           "from": "08:00",
+          "to": "19:00",
+          "pricePerKwh": 0.41
+        },
+        {
+          "from": "19:00",
           "to": "23:00",
           "pricePerKwh": 0.37
         },
         {
           "from": "23:00",
           "to": "24:00",
-          "pricePerKwh": 0.29
+          "pricePerKwh": 0.27
         }
       ],
-      "source": "https://www.kilowattindex.com/site/30767/",
-      "sourceChecked": "2026-11-06",
+      "source": "https://kilowattindex.com/site/30767/",
+      "sourceChecked": "2026-11-30",
       "currency": "EUR"
     },
     {
@@ -17045,9 +17045,26 @@
       "label": "Wels – SCW ShoppingCity",
       "timezone": "Europe/Vienna",
       "pricePerKwh": 0.35,
-      "source": "https://www.kilowattindex.com/site/30768/",
-      "sourceChecked": "2026-11-06",
-      "currency": "EUR"
+      "source": "https://kilowattindex.com/site/30840/",
+      "sourceChecked": "2026-11-30",
+      "currency": "EUR",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "09:00",
+          "pricePerKwh": 0.34
+        },
+        {
+          "from": "09:00",
+          "to": "19:00",
+          "pricePerKwh": 0.38
+        },
+        {
+          "from": "19:00",
+          "to": "24:00",
+          "pricePerKwh": 0.34
+        }
+      ]
     },
     {
       "country": "Austria",
@@ -30383,8 +30400,8 @@
           "pricePerKwh": 0.36
         }
       ],
-      "source": "https://www.kilowattindex.com/changes/day/2026-11-06/9/",
-      "sourceChecked": "2026-11-09",
+      "source": "https://kilowattindex.com/site/wittenburgsupercharger/",
+      "sourceChecked": "2026-11-30",
       "currency": "EUR"
     },
     {
@@ -30695,9 +30712,10 @@
           "pricePerKwh": 0.4
         }
       ],
-      "source": "https://www.kilowattindex.com/changes/day/2026-11-06/16/",
-      "sourceChecked": "2026-11-09",
-      "currency": "EUR"
+      "source": "https://kilowattindex.com/site/wismarsupercharger/",
+      "sourceChecked": "2026-11-30",
+      "currency": "EUR",
+      "pricePerKwh": 0.4
     },
     {
       "country": "Germany",
