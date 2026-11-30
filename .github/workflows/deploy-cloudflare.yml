@@ -121,21 +121,37 @@ jobs:
           echo "::error::The exact deployed Worker did not pass three consecutive complete live checks within two minutes."
           exit 1
 
-      - name: Audit live Supercharger currencies outside Norway
+      - name: Audit live NOK tariffs after bundled tariff matching
         shell: bash
         run: |
           set -euo pipefail
           base="https://teslanavigation.milantuin12.workers.dev"
           curl --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 5 --max-time 60 --silent --show-error "$base/api/public/superchargers" -o /tmp/live-superchargers.json
-          jq -r '
-            [.chargers[] |
-              select((.price_currency // "EUR" | ascii_upcase) == "NOK") |
-              select((.country // "" | ascii_downcase) != "norway" and (.country // "" | ascii_downcase) != "noorwegen") |
-              {
-                name, city, province, country, price_currency,
-                price_per_kwh, price_per_kwh_peak, peak_hours, price_blocks
-              }
-            ] as $bad |
-            "NON_NORWEGIAN_NOK_COUNT=" + ($bad|length|tostring),
-            ($bad[] | tojson)
-          ' /tmp/live-superchargers.json
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
+          const { chargers = [] } = JSON.parse(fs.readFileSync("/tmp/live-superchargers.json", "utf8"));
+          const { tariffs = [] } = JSON.parse(fs.readFileSync("src/data/supercharger-tariffs.json", "utf8"));
+          const norm = (v) => String(v ?? "").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+          const isNorway = (v) => ["norway", "noorwegen", "norge"].includes(norm(v));
+          const matches = [];
+          for (const row of chargers) {
+            const country = norm(row.country);
+            const identity = norm([row.name, row.city, row.province].filter(Boolean).join(" "));
+            const candidates = tariffs.flatMap((tariff) => (tariff.match ?? []).flatMap((term) => {
+              const normalized = norm(term);
+              return normalized && (identity === normalized || identity.includes(normalized)) ? [{ tariff, normalized }] : [];
+            }));
+            const countryMatches = candidates.filter(({ tariff }) => [tariff.country, ...(tariff.countryAliases ?? [])].some((v) => norm(v) === country));
+            const preferred = countryMatches.length ? countryMatches : candidates;
+            const bestLength = Math.max(0, ...preferred.map((candidate) => candidate.normalized.length));
+            const best = preferred.filter((candidate) => candidate.normalized.length === bestLength);
+            const unique = [...new Map(best.map((candidate) => [candidate.tariff, candidate.tariff])).values()];
+            const match = unique.length === 1 ? unique[0] : undefined;
+            const effectiveCurrency = match?.currency ?? row.price_currency ?? "EUR";
+            if (effectiveCurrency.toUpperCase() === "NOK" && !isNorway(row.country)) {
+              matches.push({ name: row.name, city: row.city, country: row.country, rawCurrency: row.price_currency, matchedTariff: match?.label ?? null, tariffCountry: match?.country ?? null, priceBlocks: match?.priceBlocks ?? null, rawPriceBlocks: row.price_blocks ?? null });
+            }
+          }
+          console.log("NON_NORWEGIAN_EFFECTIVE_NOK_COUNT=" + matches.length);
+          for (const item of matches) console.log(JSON.stringify(item));
+          NODE
