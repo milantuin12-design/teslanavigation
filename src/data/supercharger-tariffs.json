@@ -40586,6 +40586,18 @@
       "source": "https://www.kilowattindex.com/site/301694/",
       "sourceChecked": "2026-11-30",
       "currency": "GBP"
+    },
+    {
+      "country": "Norway",
+      "match": [
+        "steinkjer"
+      ],
+      "label": "Steinkjer – Trifolium Parkering",
+      "timezone": "Europe/Oslo",
+      "pricePerKwh": 4.4,
+      "source": "https://kilowattindex.com/site/451303/",
+      "sourceChecked": "2026-11-30",
+      "currency": "NOK"
     }
   ]
 }
