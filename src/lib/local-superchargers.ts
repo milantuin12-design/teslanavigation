@@ -41,16 +41,22 @@ function normalizeTariffMatch(value: string) {
 }
 
 function withBundledTariff(row: LocalRow, tariffs: any[]): LocalRow {
-  if ((Array.isArray(row.price_blocks) && row.price_blocks.length) || row.status !== "operational") return row;
+  if ((Array.isArray(row.price_blocks) && row.price_blocks.length) || (row.status && row.status !== "operational")) return row;
   const country = normalizeTariffMatch(row.country ?? "");
   const name = normalizeTariffMatch([row.name, row.city, row.province].filter(Boolean).join(" "));
-  const match = tariffs.find((tariff) =>
-    [tariff.country, ...(tariff.countryAliases ?? [])].some((value: string) => normalizeTariffMatch(value) === country) &&
-    (tariff.match ?? []).some((term: string) => {
-      const normalized = normalizeTariffMatch(term);
-      return name === normalized || name.includes(normalized);
-    })
-  );
+  const candidates = tariffs.flatMap((tariff) => (tariff.match ?? []).flatMap((term: string) => {
+    const normalized = normalizeTariffMatch(term);
+    return normalized && (name === normalized || name.includes(normalized))
+      ? [{ tariff, normalized }] : [];
+  }));
+  const countryMatches = candidates.filter(({ tariff }) =>
+    [tariff.country, ...(tariff.countryAliases ?? [])]
+      .some((value: string) => normalizeTariffMatch(value) === country));
+  const preferred = countryMatches.length ? countryMatches : candidates;
+  const bestLength = Math.max(0, ...preferred.map((candidate) => candidate.normalized.length));
+  const best = preferred.filter((candidate) => candidate.normalized.length === bestLength);
+  const unique = [...new Map(best.map((candidate) => [candidate.tariff, candidate.tariff])).values()];
+  const match = unique.length === 1 ? unique[0] : undefined;
   if (!match) return row;
   const blocks = match.priceBlocks?.length
     ? match.priceBlocks
