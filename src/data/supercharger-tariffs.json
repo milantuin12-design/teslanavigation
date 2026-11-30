@@ -41340,6 +41340,90 @@
       "source": "https://kilowattindex.com/site/33676/",
       "sourceChecked": "2026-11-30",
       "currency": "PLN"
+    },
+    {
+      "country": "Poland",
+      "match": [
+        "warszawa ząbki"
+      ],
+      "label": "Ząbki – Tesla Center",
+      "timezone": "Europe/Warsaw",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "09:00",
+          "pricePerKwh": 1.2
+        },
+        {
+          "from": "09:00",
+          "to": "19:00",
+          "pricePerKwh": 2.1
+        },
+        {
+          "from": "19:00",
+          "to": "24:00",
+          "pricePerKwh": 1.8
+        }
+      ],
+      "source": "https://kilowattindex.com/site/155134/",
+      "sourceChecked": "2026-11-30",
+      "currency": "PLN"
+    },
+    {
+      "country": "Spain",
+      "match": [
+        "zaragoza south"
+      ],
+      "label": "Zaragoza – Puerto Venecia",
+      "timezone": "Europe/Madrid",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "08:00",
+          "pricePerKwh": 0.38
+        },
+        {
+          "from": "08:00",
+          "to": "23:00",
+          "pricePerKwh": 0.41
+        },
+        {
+          "from": "23:00",
+          "to": "24:00",
+          "pricePerKwh": 0.38
+        }
+      ],
+      "source": "https://kilowattindex.com/site/30030/",
+      "sourceChecked": "2026-11-30",
+      "currency": "EUR"
+    },
+    {
+      "country": "Spain",
+      "match": [
+        "zaragoza west"
+      ],
+      "label": "Zaragoza – El Cisne",
+      "timezone": "Europe/Madrid",
+      "priceBlocks": [
+        {
+          "from": "00:00",
+          "to": "18:00",
+          "pricePerKwh": 0.36
+        },
+        {
+          "from": "18:00",
+          "to": "22:00",
+          "pricePerKwh": 0.37
+        },
+        {
+          "from": "22:00",
+          "to": "24:00",
+          "pricePerKwh": 0.36
+        }
+      ],
+      "source": "https://kilowattindex.com/site/zaragozasupercharger/",
+      "sourceChecked": "2026-11-30",
+      "currency": "EUR"
     }
   ]
 }
