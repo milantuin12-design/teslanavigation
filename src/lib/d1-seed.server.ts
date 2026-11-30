@@ -21,7 +21,7 @@ function getBundledPrice(row: Record<string, unknown>) {
   const tariffs = (tariffDataset as unknown as { tariffs: Array<{
     country: string; countryAliases?: string[]; match: string[];
     currency?: string; pricePerKwh?: number;
-    priceBlocks?: Array<{from:string;to:string;pricePerKwh:number}>;
+    priceBlocks?: Array<{from:string;to:string;pricePerKwh:number;timezone?:string}>;
   }> }).tariffs ?? [];
   const country = normalizeMatch(String(row.country ?? ""));
   const name = normalizeMatch([row.name,row.city,row.province].filter(Boolean).join(" "));
@@ -34,7 +34,7 @@ function getBundledPrice(row: Record<string, unknown>) {
   );
   if (!tariff) return null;
   const blocks = tariff.priceBlocks?.length
-    ? tariff.priceBlocks
+    ? tariff.priceBlocks.map((block) => ({ ...block, timezone: block.timezone ?? tariff.timezone }))
     : typeof tariff.pricePerKwh === "number"
       ? [{ from: "00:00", to: "24:00", pricePerKwh: tariff.pricePerKwh }]
       : [];
