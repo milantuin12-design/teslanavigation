@@ -1186,7 +1186,13 @@ export function getOpenStalls(charger: Supercharger, atDate: Date = new Date()):
   // Onbekend mag als risicovolle laadstop worden gebruikt na expliciete
   // bevestiging in de routeplanner. Tel de opgegeven laadplekken daarom mee;
   // anders blokkeert deze functie de onbekende locatie alsnog volledig.
-  if (status === 'operational' || status === 'expanding' || status === 'unknown') return Math.max(0, total - issues);
+  if (status === 'operational' || status === 'expanding' || status === 'unknown') {
+    const configs = getChargerConfigs(charger);
+    const configuredOpen = configs.some((config) => config.isOpen === false)
+      ? configs.filter((config) => config.isOpen !== false).reduce((sum, config) => sum + config.count, 0)
+      : total;
+    return Math.max(0, Math.min(total, configuredOpen) - issues);
+  }
   return 0;
 }
 
