@@ -1,5 +1,5 @@
 {
-  "version": 20,
+  "version": 21,
   "checkedAt": "2026-12-01",
   "note": "Alleen Tesla-rijderstarieven. Tijdblokken zijn lokaal per station. Flat tarieven als dagtarief; minuutprijzen zijn bewust niet opgenomen.",
   "tariffs": [
@@ -43072,25 +43072,26 @@
       ],
       "label": "Borgarnes",
       "timezone": "Atlantic/Reykjavik",
-      "currency": "EUR",
+      "currency": "ISK",
       "priceBlocks": [
         {
           "from": "00:00",
           "to": "10:00",
-          "pricePerKwh": 0.28
+          "pricePerKwh": 38.42
         },
         {
           "from": "10:00",
           "to": "20:00",
-          "pricePerKwh": 0.35
+          "pricePerKwh": 47.38
         },
         {
           "from": "20:00",
           "to": "24:00",
-          "pricePerKwh": 0.28
+          "pricePerKwh": 38.42
         }
       ],
-      "sourceChecked": "2026-12-01"
+      "sourceChecked": "2026-12-01",
+      "source": "https://ratebell.app/en/rates/is"
     }
   ]
 }
