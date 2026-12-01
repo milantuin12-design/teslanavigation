@@ -1148,32 +1148,33 @@ function Index() {
     return null;
   }, []);
 
-  /** Haalt in één keer meerdere echt verschillende routes op (snelweg + alternatieven + binnendoor). */
+  const desiredRouteCount = (distanceKm: number): number => {
+    if (distanceKm > 1000) return Math.min(10, 6 + Math.floor((distanceKm - 1000) / 500));
+    if (distanceKm > 500) return 5;
+    if (distanceKm > 250) return 4;
+    if (distanceKm > 100) return 3;
+    if (distanceKm > 10) return 2;
+    return 1;
+  };
+
+  /** Haalt snel meerdere routevarianten op via twee onafhankelijke OSRM-providers. */
   const fetchRouteAlternatives = useCallback(async (
     start: [number, number],
     end: [number, number],
     via: [number, number][],
   ): Promise<{ route: RouteResult; steps: RouteStep[] }[]> => {
     const coordString = [start, ...via, end].map((c) => `${c[0]},${c[1]}`).join(";");
-    const baseQuery = `overview=full&geometries=geojson&steps=true&alternatives=5`;
-    const urls = [
-      // Standaardrouter: snelwegen en alle normale wegen toegestaan.
+    const baseQuery = `overview=full&geometries=geojson&steps=true&alternatives=10`;
+    const providers = [
       `https://router.project-osrm.org/route/v1/driving/${coordString}?${baseQuery}`,
-      // Onafhankelijke fallback zonder wegtype uit te sluiten.
       `https://routing.openstreetmap.de/routed-car/route/v1/driving/${coordString}?${baseQuery}`,
-      // Extra alternatief voor routes die bewust snelwegen moeten vermijden.
-      `https://routing.openstreetmap.de/routed-car/route/v1/driving/${coordString}?${baseQuery}&exclude=motorway`,
-      // Herhaal beide hoofdrouters met een eenvoudige enkele-route-aanvraag.
-      // Sommige publieke OSRM-instanties weigeren alternatives=5 of raken overbelast.
-      `https://router.project-osrm.org/route/v1/driving/${coordString}?overview=full&geometries=geojson&steps=true&alternatives=false`,
-      `https://routing.openstreetmap.de/routed-car/route/v1/driving/${coordString}?overview=full&geometries=geojson&steps=true&alternatives=false`,
     ];
 
-    const parse = async (url: string): Promise<{ route: RouteResult; steps: RouteStep[] }[]> => {
+    const parse = async (url: string, timeoutMs = 7000): Promise<{ route: RouteResult; steps: RouteStep[] }[]> => {
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 15000);
+      const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
       try {
-        const response = await fetch(url, { signal: controller.signal });
+        const response = await fetch(url, { signal: controller.signal, cache: "no-store" });
         if (!response.ok) return [];
         const data = await response.json();
         const routes: OSRMRoute[] = Array.isArray(data.routes) ? data.routes : [];
@@ -1183,8 +1184,8 @@ function Index() {
           return {
             route: {
               coordinates: osrmRoute.geometry.coordinates,
-              totalDistanceKm: Math.round(osrmRoute.distance / 1000),
-              totalTimeMin: Math.round(osrmRoute.duration / 60),
+              totalDistanceKm: osrmRoute.distance / 1000,
+              totalTimeMin: osrmRoute.duration / 60,
             },
             steps,
           };
@@ -1196,12 +1197,19 @@ function Index() {
       }
     };
 
-    // Vraag beide onafhankelijke routeproviders parallel op. Zo kunnen we
-    // vijf kandidaten vinden als één provider maar één of twee routes teruggeeft.
-    const providerResults = await Promise.all(urls.map(parse));
-    const results = providerResults.flat();
-    // Vergelijk de daadwerkelijke routegeometrie, niet alleen de totale afstand:
-    // twee routes die vrijwel dezelfde wegen volgen zijn geen zinvolle alternatieven.
+    // De twee providers werken parallel; geen lange reeks van vijf aanvragen achter elkaar.
+    let results = (await Promise.all(providers.map((url) => parse(url)))).flat();
+
+    // Sommige publieke routers weigeren een alternatives-aanvraag. Probeer dan
+    // parallel een lichte standaardroute, zodat één providerstoring niet alles blokkeert.
+    if (results.length === 0) {
+      const fallbackQuery = "overview=simplified&geometries=geojson&steps=true&alternatives=false";
+      results = (await Promise.all(providers.map((url) =>
+        parse(url.replace(baseQuery, fallbackQuery), 5000),
+      ))).flat();
+    }
+
+    // Verwijder alleen routes die vrijwel hetzelfde traject volgen.
     const unique: { route: RouteResult; steps: RouteStep[] }[] = [];
     const overlapRatio = (a: RouteResult, b: RouteResult) => {
       const coords = a.coordinates;
@@ -1213,10 +1221,13 @@ function Index() {
       return near / samples.length;
     };
     for (const candidate of results) {
-      if (unique.some((existing) => overlapRatio(existing.route, candidate.route) >= 0.84)) continue;
+      if (unique.some((existing) =>
+        overlapRatio(existing.route, candidate.route) >= 0.84 &&
+        overlapRatio(candidate.route, existing.route) >= 0.84
+      )) continue;
       unique.push(candidate);
     }
-    return unique.sort((a, b) => a.route.totalDistanceKm - b.route.totalDistanceKm).slice(0, 5);
+    return unique.sort((a, b) => a.route.totalTimeMin - b.route.totalTimeMin);
   }, []);
 
   const batteryCapacityOverride = activeVehicle?.battery_kwh ? activeVehicle.battery_kwh * vehicleBatteryHealth : (selectedCatalogueVehicle?.usableKWh ?? selectedCatalogueVehicle?.batteryKWh ?? (selectedModel === "Handmatig" ? Math.max(40, Math.round(manualRangeKm * 0.18)) : undefined));
@@ -1571,9 +1582,11 @@ function Index() {
     }
     setCalculationProgress(48);
 
-    // Bereken maximaal vijf routekandidaten; toon minder alleen als de router
-    // daadwerkelijk minder voldoende verschillende, bruikbare routes levert.
-    const candidates = [...bases].sort((a, b) => a.route.totalTimeMin - b.route.totalTimeMin).slice(0, 5);
+    // Het aantal gewenste routes schaalt mee met de afstand van de snelste basisroute.
+    // Vraag alleen de benodigde varianten verder door de energie-/laadstopberekening.
+    const shortestBase = [...bases].sort((a, b) => a.route.totalTimeMin - b.route.totalTimeMin)[0];
+    const wantedRoutes = desiredRouteCount(shortestBase?.route.totalDistanceKm ?? 0);
+    const candidates = [...bases].sort((a, b) => a.route.totalTimeMin - b.route.totalTimeMin).slice(0, wantedRoutes);
     let completed = 0;
     const plans = (await Promise.all(candidates.map(async (base) => {
       const plan = await buildPlan(base, fromCoord, toCoord, fromBattery, extraWaypoints);
@@ -1592,7 +1605,7 @@ function Index() {
       const unknownB = b.stops.filter((stop) => stop.charger.status === "unknown").length;
       return unknownA - unknownB || a.route.totalDistanceKm - b.route.totalDistanceKm;
     });
-    const limited = plans.slice(0, 5);
+    const limited = plans.slice(0, wantedRoutes);
     setRouteOptions(limited);
     applyPlan(0, limited[0]);
     setCalculationProgress(100);
