@@ -14211,7 +14211,8 @@
       "country": "Switzerland",
       "match": [
         "westside bern",
-        "bern westside"
+        "bern westside",
+        "bern"
       ],
       "label": "Bern – Westside Bern",
       "timezone": "Europe/Zurich",
@@ -17023,7 +17024,8 @@
     {
       "country": "Austria",
       "match": [
-        "asten frunpark"
+        "asten frunpark",
+        "asten"
       ],
       "label": "Asten – Frunpark Asten",
       "timezone": "Europe/Vienna",
