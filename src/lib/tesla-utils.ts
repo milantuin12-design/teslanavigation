@@ -38,6 +38,7 @@ export function normalizeChargerConfigs(configs?: ChargerConfig[] | null): Charg
       speedKw: String(config.version || '').toUpperCase() === 'V2'
         ? Math.min(150, Number(config.speedKw))
         : Number(config.speedKw),
+      isOpen: config.isOpen,
     }))
     .filter((config) => config.count > 0 && config.speedKw > 0 && config.version.length > 0);
 }
