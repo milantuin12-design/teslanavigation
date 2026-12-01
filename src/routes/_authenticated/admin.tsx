@@ -268,6 +268,9 @@ function normalizeConfigs(configs?: ChargerConfig[] | null): ChargerConfig[] {
       count: Number(config.count) || 0,
       version: String(config.version || "V3").toUpperCase(),
       speedKw: Number(config.speedKw) || 0,
+      // Bewaar sluitstatus en reden bij openen, bewerken én opslaan.
+      isOpen: config.isOpen,
+      closureReason: typeof config.closureReason === "string" ? config.closureReason : undefined,
     }))
     .filter((config) => config.count > 0 && config.speedKw > 0);
 }
@@ -1211,7 +1214,8 @@ function AdminPage() {
                         next[index] = { ...config, speedKw: parseInt(e.target.value) || 0 };
                         setEditing({ ...editing, charger_configs: next });
                       }} placeholder="kW" className="bg-slate-800 border-slate-700" />
-                      <label className="flex items-center gap-1 text-[11px] text-slate-300 whitespace-nowrap"><input type="checkbox" checked={config.isOpen !== false} onChange={(e) => { const next = [...(editing.charger_configs || [])]; next[index] = { ...config, isOpen: e.target.checked }; setEditing({ ...editing, charger_configs: next }); }} /> Open</label>
+                      <label className="flex items-center gap-1 text-[11px] text-red-300 whitespace-nowrap"><input type="checkbox" checked={config.isOpen === false} onChange={(e) => { const next = [...(editing.charger_configs || [])]; next[index] = { ...config, isOpen: !e.target.checked, closureReason: e.target.checked ? (config.closureReason || "") : undefined }; setEditing({ ...editing, charger_configs: next }); }} /> Gesloten</label>
+                      {config.isOpen === false && <Input value={config.closureReason || ""} onChange={(e) => { const next = [...(editing.charger_configs || [])]; next[index] = { ...config, closureReason: e.target.value }; setEditing({ ...editing, charger_configs: next }); }} placeholder="Reden van sluiting (optioneel)" className="bg-slate-800 border-red-900/60 text-xs" />}
                       <Button size="icon" variant="ghost" onClick={() => setEditing({ ...editing, charger_configs: (editing.charger_configs || []).filter((_, i) => i !== index) })}>
                         <X className="w-4 h-4 text-red-400" />
                       </Button>
