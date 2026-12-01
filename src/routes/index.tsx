@@ -1101,7 +1101,7 @@ function Index() {
 
     const coordString = allPoints.map((c) => `${c[0]},${c[1]}`).join(";");
 
-    const baseQuery = `overview=full&geometries=geojson&steps=true&alternatives=3`;
+    const baseQuery = `overview=full&geometries=geojson&steps=true&alternatives=5`;
     const osrmUrls = [
       ...(avoidMotorway ? [
         `https://router.project-osrm.org/route/v1/driving/${coordString}?${baseQuery}&exclude=motorway`,
@@ -1155,7 +1155,7 @@ function Index() {
     via: [number, number][],
   ): Promise<{ route: RouteResult; steps: RouteStep[] }[]> => {
     const coordString = [start, ...via, end].map((c) => `${c[0]},${c[1]}`).join(";");
-    const baseQuery = `overview=full&geometries=geojson&steps=true&alternatives=3`;
+    const baseQuery = `overview=full&geometries=geojson&steps=true&alternatives=5`;
     const urls = [
       `https://router.project-osrm.org/route/v1/driving/${coordString}?${baseQuery}`,
       `https://routing.openstreetmap.de/routed-car/route/v1/driving/${coordString}?${baseQuery}&exclude=motorway`,
@@ -1197,7 +1197,7 @@ function Index() {
     // Uniek op afstand zodat we echt andere wegen tonen.
     const unique: { route: RouteResult; steps: RouteStep[] }[] = [];
     for (const candidate of results) {
-      if (unique.some((u) => Math.abs(u.route.totalDistanceKm - candidate.route.totalDistanceKm) < 5)) continue;
+      if (unique.some((u) => Math.abs(u.route.totalDistanceKm - candidate.route.totalDistanceKm) < 10)) continue;
       unique.push(candidate);
     }
     return unique.sort((a, b) => a.route.totalDistanceKm - b.route.totalDistanceKm).slice(0, 5);
@@ -1555,10 +1555,9 @@ function Index() {
     }
     setCalculationProgress(48);
 
-    // Beperk het volledig doorrekenen tot maximaal twee basisroutes.
-    // De routeprovider levert al alternatieven; elke extra variant veroorzaakt
-    // opnieuw laadstopberekeningen én een routeaanvraag met laadstops.
-    const candidates = [...bases].sort((a, b) => a.route.totalTimeMin - b.route.totalTimeMin).slice(0, 2);
+    // Bereken maximaal vijf routekandidaten; toon minder alleen als de router
+    // daadwerkelijk minder voldoende verschillende, bruikbare routes levert.
+    const candidates = [...bases].sort((a, b) => a.route.totalTimeMin - b.route.totalTimeMin).slice(0, 5);
     let completed = 0;
     const plans = (await Promise.all(candidates.map(async (base) => {
       const plan = await buildPlan(base, fromCoord, toCoord, fromBattery, extraWaypoints);
