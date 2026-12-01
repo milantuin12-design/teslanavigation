@@ -446,13 +446,11 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
         if (hideSpeed) {
           popup += `<div style="margin-top:6px;color:#b45309;font-weight:600;">Gegevens nog onbekend</div>`;
         } else if (configs.length > 0) {
-          // Toon hardwaregroepen afzonderlijk: gesloten V2/V3/V4-groepen blijven
-          // zichtbaar, maar zijn duidelijk doorgestreept en tellen niet mee als open.
-          popup += `<div style="margin-top:6px;display:grid;gap:3px;">${configs.map((config) => {
+          // Toon alleen gesloten hardwaregroepen; open groepen krijgen bewust geen statuslabel.
+          popup += `<div style="margin-top:6px;display:grid;gap:4px;">${configs.filter((config) => config.isOpen === false).map((config) => {
             const line = formatChargerConfig(config);
-            return config.isOpen === false
-              ? `<div style="color:#dc2626;text-decoration:line-through;text-decoration-thickness:1.5px;">${escapeHtml(line)} <span style="font-size:10px;font-weight:700;text-decoration:none;">· GESLOTEN</span></div>`
-              : `<div>${escapeHtml(line)} <span style="color:#16a34a;font-size:10px;font-weight:600;">· OPEN</span></div>`;
+            const reason = typeof config.closureReason === 'string' ? config.closureReason.trim() : '';
+            return `<div style="color:#dc2626;"><span style="text-decoration:line-through;text-decoration-thickness:2px;font-weight:700;">${escapeHtml(line)}</span><span style="font-size:10px;font-weight:800;margin-left:5px;">GESLOTEN</span>${reason ? `<div style="font-size:11px;color:#991b1b;margin-top:1px;">Reden: ${escapeHtml(reason)}</div>` : ''}</div>`;
           }).join('')}</div>`;
         } else if (charger.totalStalls) {
           popup += `<br/><span style="color:#475569;">${charger.totalStalls} laadplekken</span>`;
