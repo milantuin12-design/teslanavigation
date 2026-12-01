@@ -446,7 +446,14 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
         if (hideSpeed) {
           popup += `<div style="margin-top:6px;color:#b45309;font-weight:600;">Gegevens nog onbekend</div>`;
         } else if (configs.length > 0) {
-          popup += `<div style="margin-top:6px;display:grid;gap:3px;">${groupChargerConfigs(configs).map((line) => `<div>${escapeHtml(line)}</div>`).join('')}</div>`;
+          // Toon hardwaregroepen afzonderlijk: gesloten V2/V3/V4-groepen blijven
+          // zichtbaar, maar zijn duidelijk doorgestreept en tellen niet mee als open.
+          popup += `<div style="margin-top:6px;display:grid;gap:3px;">${configs.map((config) => {
+            const line = formatChargerConfig(config);
+            return config.isOpen === false
+              ? `<div style="color:#dc2626;text-decoration:line-through;text-decoration-thickness:1.5px;">${escapeHtml(line)} <span style="font-size:10px;font-weight:700;text-decoration:none;">· GESLOTEN</span></div>`
+              : `<div>${escapeHtml(line)} <span style="color:#16a34a;font-size:10px;font-weight:600;">· OPEN</span></div>`;
+          }).join('')}</div>`;
         } else if (charger.totalStalls) {
           popup += `<br/><span style="color:#475569;">${charger.totalStalls} laadplekken</span>`;
         }
