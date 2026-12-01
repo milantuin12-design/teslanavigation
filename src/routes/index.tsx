@@ -1157,7 +1157,12 @@ function Index() {
     const coordString = [start, ...via, end].map((c) => `${c[0]},${c[1]}`).join(";");
     const baseQuery = `overview=full&geometries=geojson&steps=true&alternatives=5`;
     const urls = [
+      // Standaardrouter: snelwegen en alle normale wegen toegestaan.
       `https://router.project-osrm.org/route/v1/driving/${coordString}?${baseQuery}`,
+      // Onafhankelijke fallback zonder wegtype uit te sluiten. De vorige fallback
+      // sloot snelwegen altijd uit; daardoor kon een geldige route verdwijnen.
+      `https://routing.openstreetmap.de/routed-car/route/v1/driving/${coordString}?${baseQuery}`,
+      // Extra alternatief voor routes die bewust snelwegen moeten vermijden.
       `https://routing.openstreetmap.de/routed-car/route/v1/driving/${coordString}?${baseQuery}&exclude=motorway`,
     ];
 
