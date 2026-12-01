@@ -1192,7 +1192,7 @@ function AdminPage() {
                 <Label>Laders</Label>
                 <div className="space-y-2 mt-2">
                   {(editing.charger_configs || []).map((config, index) => (
-                    <div key={index} className="grid grid-cols-[1fr_1fr_1fr_auto] gap-2 items-center">
+                    <div key={index} className="grid grid-cols-[1fr_1fr_1fr_auto_auto] gap-2 items-center">
                       <Input type="number" min={1} value={config.count || ""} onChange={(e) => {
                         const next = [...(editing.charger_configs || [])];
                         next[index] = { ...config, count: parseInt(e.target.value) || 0 };
@@ -1211,6 +1211,7 @@ function AdminPage() {
                         next[index] = { ...config, speedKw: parseInt(e.target.value) || 0 };
                         setEditing({ ...editing, charger_configs: next });
                       }} placeholder="kW" className="bg-slate-800 border-slate-700" />
+                      <label className="flex items-center gap-1 text-[11px] text-slate-300 whitespace-nowrap"><input type="checkbox" checked={config.isOpen !== false} onChange={(e) => { const next = [...(editing.charger_configs || [])]; next[index] = { ...config, isOpen: e.target.checked }; setEditing({ ...editing, charger_configs: next }); }} /> Open</label>
                       <Button size="icon" variant="ghost" onClick={() => setEditing({ ...editing, charger_configs: (editing.charger_configs || []).filter((_, i) => i !== index) })}>
                         <X className="w-4 h-4 text-red-400" />
                       </Button>
