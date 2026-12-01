@@ -4,6 +4,8 @@ export interface ChargerConfig {
   speedKw: number;
   /** Whether this hardware group is currently open to charging; omitted means open. */
   isOpen?: boolean;
+  /** Optional explanation shown when this hardware group is closed. */
+  closureReason?: string;
 }
 
 export type OpeningDayKey = 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun';
