@@ -1332,6 +1332,7 @@ function AdminPage() {
                     {["EUR","CHF","GBP","USD","NOK","SEK","DKK","PLN","CZK","HUF","RON","BGN","TRY","ISK"].map((code) => <option key={code} value={code}>{code}</option>)}
                   </select>
                 </label>
+                <label className="flex items-center gap-2 rounded-md border border-emerald-500/30 bg-emerald-500/10 p-2 text-sm"><input type="checkbox" checked={(editing.price_blocks ?? []).some((b: any) => b.type !== "power") && (editing.price_blocks ?? []).filter((b: any) => b.type !== "power").every((b: any) => Number(b.pricePerKwh) === 0)} onChange={(e) => setEditing({ ...editing, price_blocks: e.target.checked ? [{ type: "kwh", days: "dagelijks", from: "00:00", to: "23:59", pricePerKwh: 0 }] : [] })} /> Deze Supercharger is volledig gratis (geen kWh-kosten)</label>
                 <div className="flex items-center justify-between gap-2">
                   <div>
                     <Label className="text-sm font-semibold">⚡ Tesla-prijzen per tijdsblok</Label>
