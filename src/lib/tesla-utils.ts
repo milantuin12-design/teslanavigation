@@ -39,6 +39,7 @@ export function normalizeChargerConfigs(configs?: ChargerConfig[] | null): Charg
         ? Math.min(150, Number(config.speedKw))
         : Number(config.speedKw),
       isOpen: config.isOpen,
+      closureReason: typeof config.closureReason === 'string' ? config.closureReason : undefined,
     }))
     .filter((config) => config.count > 0 && config.speedKw > 0 && config.version.length > 0);
 }
