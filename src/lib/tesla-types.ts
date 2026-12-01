@@ -140,6 +140,8 @@ export interface ConstructionInfo {
   wheelchairAccessible?: boolean;
   /** Vrij eigen label voor deze Supercharger; opgeslagen in construction JSON. */
   customLabel?: string;
+  /** Tijdelijk bewaarde tarieven zodat gratis laden aan/uit kan zonder bestaande tarieven te verliezen. */
+  savedPriceBlocksWhenFree?: PriceBlock[];
 }
 
 
