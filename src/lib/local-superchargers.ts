@@ -56,7 +56,7 @@ function withBundledTariff(row: LocalRow, tariffs: any[]): LocalRow {
   const preferred = countryMatches.length ? countryMatches : candidates;
   const bestLength = Math.max(0, ...preferred.map((candidate) => candidate.normalized.length));
   const best = preferred.filter((candidate) => candidate.normalized.length === bestLength);
-  const unique = [...new Map(best.map((candidate) => [candidate.tariff, candidate.tariff])).values()];
+  const unique = [...new Map(best.map((candidate) => [JSON.stringify(candidate.tariff), candidate.tariff])).values()];
   const match = unique.length === 1 ? unique[0] : undefined;
   if (!match) return row;
   const blocks = match.priceBlocks?.length
