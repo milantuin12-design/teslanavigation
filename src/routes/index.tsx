@@ -1188,16 +1188,24 @@ function Index() {
       }
     };
 
-    // Gebruik één router als standaard. De tweede publieke router is alleen
-    // een fallback wanneer de eerste geen bruikbare route oplevert. Twee
-    // publieke routeproviders parallel aanroepen verdubbelt de wachttijd niet,
-    // maar wel het netwerkverkeer en de belasting.
-    const primary = await parse(urls[0]);
-    const results = primary.length > 0 ? primary : await parse(urls[1]);
-    // Uniek op afstand zodat we echt andere wegen tonen.
+    // Vraag beide onafhankelijke routeproviders parallel op. Zo kunnen we
+    // vijf kandidaten vinden als één provider maar één of twee routes teruggeeft.
+    const providerResults = await Promise.all(urls.map(parse));
+    const results = providerResults.flat();
+    // Vergelijk de daadwerkelijke routegeometrie, niet alleen de totale afstand:
+    // twee routes die vrijwel dezelfde wegen volgen zijn geen zinvolle alternatieven.
     const unique: { route: RouteResult; steps: RouteStep[] }[] = [];
+    const overlapRatio = (a: RouteResult, b: RouteResult) => {
+      const coords = a.coordinates;
+      if (coords.length < 2 || b.coordinates.length < 2) return 1;
+      const samples = Array.from({ length: 25 }, (_, index) =>
+        coords[Math.min(coords.length - 1, Math.round(index * (coords.length - 1) / 24))],
+      );
+      const near = samples.filter(([lng, lat]) => distanceToRoute(lat, lng, b.coordinates) <= 3).length;
+      return near / samples.length;
+    };
     for (const candidate of results) {
-      if (unique.some((u) => Math.abs(u.route.totalDistanceKm - candidate.route.totalDistanceKm) < 10)) continue;
+      if (unique.some((existing) => overlapRatio(existing.route, candidate.route) >= 0.84)) continue;
       unique.push(candidate);
     }
     return unique.sort((a, b) => a.route.totalDistanceKm - b.route.totalDistanceKm).slice(0, 5);
