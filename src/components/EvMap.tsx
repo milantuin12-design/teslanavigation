@@ -449,7 +449,9 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
         }
 
 
-        const currentAvailability = estimateFreeStalls(charger);
+        // Geen beschikbaarheidsprognose tonen wanneer de locatie volgens openingstijden gesloten is.
+        const closedByOpeningHours = getChargerStatus(charger) === 'Gesloten';
+        const currentAvailability = closedByOpeningHours ? null : estimateFreeStalls(charger);
         if (currentAvailability) {
           popup += `<div style="margin-top:7px;padding:7px 8px;border-radius:7px;background:#eff6ff;color:#1e3a8a;">
             <div style="font-weight:800;">Waarschijnlijk ${currentAvailability.count} van de ${currentAvailability.total} laadplekken vrij</div>
