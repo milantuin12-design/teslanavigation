@@ -153,6 +153,9 @@ function chargerIcon(charger: Supercharger, status: ChargerStatus, isFavorite = 
   if (charger.winterSportsMode && isSnowRegion(charger)) {
     badges.push(`<div title="Wintersportgebied" style="position:absolute;top:-5px;left:-5px;width:15px;height:15px;border-radius:50%;background:#e0f2fe;border:1.5px solid #fff;display:flex;align-items:center;justify-content:center;color:#0369a1;font-size:10px;line-height:1;">❄</div>`);
   }
+  if (charger.plannedUpgrade && (charger.plannedUpgrade.fromConfigs?.length || charger.plannedUpgrade.toConfigs?.length)) {
+    badges.push(`<div title="Geplande upgrade" style="position:absolute;top:-4px;right:-4px;width:15px;height:15px;border-radius:50%;background:#2563eb;border:1.5px solid #fff;display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px;font-weight:900;line-height:1;">+</div>`);
+  }
   if (isLowSpeed) {
     badges.push(`<div style="position:absolute;bottom:-3px;left:-3px;width:13px;height:13px;border-radius:50%;background:#0f172a;border:1.5px solid #fff;display:flex;align-items:center;justify-content:center;color:#fbbf24;font-size:9px;line-height:1;">&#9660;</div>`);
   }
