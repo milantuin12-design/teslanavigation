@@ -1159,16 +1159,19 @@ function Index() {
     const urls = [
       // Standaardrouter: snelwegen en alle normale wegen toegestaan.
       `https://router.project-osrm.org/route/v1/driving/${coordString}?${baseQuery}`,
-      // Onafhankelijke fallback zonder wegtype uit te sluiten. De vorige fallback
-      // sloot snelwegen altijd uit; daardoor kon een geldige route verdwijnen.
+      // Onafhankelijke fallback zonder wegtype uit te sluiten.
       `https://routing.openstreetmap.de/routed-car/route/v1/driving/${coordString}?${baseQuery}`,
       // Extra alternatief voor routes die bewust snelwegen moeten vermijden.
       `https://routing.openstreetmap.de/routed-car/route/v1/driving/${coordString}?${baseQuery}&exclude=motorway`,
+      // Herhaal beide hoofdrouters met een eenvoudige enkele-route-aanvraag.
+      // Sommige publieke OSRM-instanties weigeren alternatives=5 of raken overbelast.
+      `https://router.project-osrm.org/route/v1/driving/${coordString}?overview=full&geometries=geojson&steps=true&alternatives=false`,
+      `https://routing.openstreetmap.de/routed-car/route/v1/driving/${coordString}?overview=full&geometries=geojson&steps=true&alternatives=false`,
     ];
 
     const parse = async (url: string): Promise<{ route: RouteResult; steps: RouteStep[] }[]> => {
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 6500);
+      const timeoutId = setTimeout(() => controller.abort(), 15000);
       try {
         const response = await fetch(url, { signal: controller.signal });
         if (!response.ok) return [];
