@@ -1020,6 +1020,36 @@ function AdminPage() {
                   </select>
                 </div>
 
+                <div className="grid gap-3 md:grid-cols-2">
+                  <div className="rounded-lg border border-amber-500/40 bg-amber-500/5 p-3 space-y-2">
+                    <label className="flex items-center gap-2 text-sm font-semibold text-amber-200">
+                      <Checkbox checked={!!editing.closure?.upcoming} onCheckedChange={(checked) => setEditing({ ...editing, closure: { ...(editing.closure || {}), upcoming: !!checked } })} />
+                      Binnenkort gesloten
+                    </label>
+                    {editing.closure?.upcoming && <>
+                      <div><Label className="text-xs">Reden</Label><Input placeholder="Bijv. renovatie, evenement, terrein gesloten…" value={editing.closure?.upcomingReason ?? ""} onChange={(e) => setEditing({ ...editing, closure: { ...(editing.closure || {}), upcomingReason: e.target.value } })} className="bg-slate-800 border-slate-700" /></div>
+                      <div className="grid grid-cols-2 gap-2">
+                        <div><Label className="text-xs">Vanaf</Label><Input placeholder="Datum of Q4 2027" value={editing.closure?.plannedFrom ?? ""} onChange={(e) => setEditing({ ...editing, closure: { ...(editing.closure || {}), plannedFrom: e.target.value } })} className="bg-slate-800 border-slate-700" /></div>
+                        <div><Label className="text-xs">Tot (optioneel)</Label><Input placeholder="Datum of Q1 2028" value={editing.closure?.plannedUntil ?? ""} onChange={(e) => setEditing({ ...editing, closure: { ...(editing.closure || {}), plannedUntil: e.target.value } })} className="bg-slate-800 border-slate-700" /></div>
+                      </div>
+                    </>}
+                  </div>
+                  <div className="rounded-lg border border-sky-500/40 bg-sky-500/5 p-3 space-y-2">
+                    <label className="flex items-center gap-2 text-sm font-semibold text-sky-200">
+                      <Checkbox checked={!!editing.works?.upcoming} onCheckedChange={(checked) => setEditing({ ...editing, works: { ...(editing.works || {}), upcoming: !!checked } })} />
+                      Binnenkort werkzaamheden
+                    </label>
+                    {editing.works?.upcoming && <>
+                      <div><Label className="text-xs">Wat / reden</Label><Input placeholder="Bijv. uitbreiding naar V4, herasfaltering…" value={editing.works?.upcomingReason ?? ""} onChange={(e) => setEditing({ ...editing, works: { ...(editing.works || {}), upcomingReason: e.target.value } })} className="bg-slate-800 border-slate-700" /></div>
+                      <div className="grid grid-cols-2 gap-2">
+                        <div><Label className="text-xs">Vanaf</Label><Input placeholder="Datum of Q4 2027" value={editing.works?.plannedFrom ?? ""} onChange={(e) => setEditing({ ...editing, works: { ...(editing.works || {}), plannedFrom: e.target.value } })} className="bg-slate-800 border-slate-700" /></div>
+                        <div><Label className="text-xs">Tot (optioneel)</Label><Input placeholder="Datum of Q1 2028" value={editing.works?.plannedUntil ?? ""} onChange={(e) => setEditing({ ...editing, works: { ...(editing.works || {}), plannedUntil: e.target.value } })} className="bg-slate-800 border-slate-700" /></div>
+                      </div>
+                    </>}
+                  </div>
+                </div>
+                <p className="text-[11px] text-slate-400">Aankondigingen veranderen de actuele status niet: de Supercharger blijft routeerbaar totdat de werkzaamheden of sluiting echt beginnen. Gebruik een datum, maand, seizoen of kwartaal (bijv. Q4 2027).</p>
+
                 {editing.status === "construction" && (
                   <div className="space-y-2">
                     <div className="grid grid-cols-3 gap-2">
