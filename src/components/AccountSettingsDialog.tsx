@@ -354,7 +354,7 @@ export function AccountSettingsDialog({ open, onOpenChange, onSaved }: {
         <section className={sectionClass}>
           <h3 className="font-semibold">Meldingen</h3>
           {([
-            ["favorite_status","Wijzigingen bij favoriete Superchargers"],["price_changes","Prijswijzigingen"],["new_locations","Nieuwe locaties"],["closed_locations","Gesloten locaties"],["status_changes","Statuswijzigingen"],["email_enabled","E-mailmeldingen inschakelen"],["push_enabled","Pushmeldingen inschakelen"],
+            ["price_changes","Prijswijzigingen bij alle Superchargers"],["new_locations","Nieuwe locaties"],["closed_locations","Gesloten locaties"],["status_changes","Statuswijzigingen bij alle Superchargers"],["email_enabled","E-mailmeldingen inschakelen"],["push_enabled","Pushmeldingen inschakelen"],
           ] as const).map(([key,label])=><label key={key} className="flex items-center gap-2 text-sm text-slate-300"><input type="checkbox" checked={settings.preferences.notifications[key] ?? false} onChange={e=>setNested("notifications",key,e.target.checked)}/>{label}</label>)}
           <p className="text-xs text-amber-300">E-mail- en pushbezorging blijven uitgeschakeld totdat de externe maildienst en pushsleutels veilig zijn ingesteld. Deze keuzes bewaren alleen je voorkeur.</p>
         </section>
