@@ -389,34 +389,47 @@ function Index() {
         currency: charger.priceCurrency || "EUR",
         blocks: charger.priceBlocks ?? [],
         legacy: charger.pricePerKwh ?? null,
+        peak: charger.pricePerKwhPeak ?? null,
+        peakHours: charger.peakHours ?? null,
       });
       next[charger.id] = snapshot;
       if (previous[charger.id] && previous[charger.id] !== snapshot) changes.push(charger.name);
     }
     try { localStorage.setItem(key, JSON.stringify(next)); } catch { /* local storage may be disabled */ }
-    if (changes.length && notifyPriceChanges) {
+    if (changes.length && currentUser && notifyPriceChanges) {
       const first = changes.slice(0, 3).join(", ");
       toast.info(`Laadprijs gewijzigd bij: ${first}${changes.length > 3 ? ` en ${changes.length - 3} andere locatie(s)` : ""}.`);
-      if (currentUser) {
-        for (const charger of superchargers) {
-          if (!charger.id || !changes.includes(charger.name)) continue;
-          const snap = next[charger.id] ?? "";
-          void createNotificationFn({ data: { event_type: "price_change", charger_id: charger.id, dedupe_key: "price:" + charger.id + ":" + snap, title: "Laadprijs gewijzigd", body: "De laadprijs bij " + charger.name + " is gewijzigd." } }).catch(() => {});
-        }
+      for (const charger of superchargers) {
+        if (!charger.id || !changes.includes(charger.name)) continue;
+        const snap = next[charger.id] ?? "";
+        void createNotificationFn({ data: { event_type: "price_change", charger_id: charger.id, dedupe_key: "price:" + charger.id + ":" + snap, title: "Laadprijs gewijzigd", body: "De laadprijs bij " + charger.name + " is gewijzigd." } }).catch((error) => {
+          console.error("[TeslaNavigation] Prijsmelding opslaan mislukt:", error);
+          toast.error("Een prijsmelding kon niet worden opgeslagen.");
+        });
       }
     }
   }, [isLoadingChargers, superchargers, notifyPriceChanges, currentUser?.id]);
-  // Statuswijzigingen bij alle locaties worden in de persoonlijke inbox bewaard.
+  // Statuswijzigingen voor ALLE Superchargers vergelijken met de vorige
+  // opgeslagen dataset. Daardoor blijven wijzigingen ook na herladen zichtbaar.
   useEffect(() => {
-    if (!superchargers.length) return;
-    const previous = previousChargerSnapshotRef.current;
+    if (isLoadingChargers || superchargers.length === 0) return;
+    const key = "teslanavigation:charger-status-snapshots";
+    let previous: Record<string, string> = {};
+    try { previous = JSON.parse(localStorage.getItem(key) || "{}") as Record<string, string>; }
+    catch { previous = {}; }
     const next = chargerSnapshot(superchargers);
-    if (previous.size > 0 && currentUser && notifyStatusChanges) {
-      for (const charger of superchargers) {
-        if (!charger.id) continue;
-        const before = previous.get(charger.id);
-        const after = next.get(charger.id);
-        if (!before || !after || before === after) continue;
+    const changed: { charger: Supercharger; before: string; after: string }[] = [];
+    for (const charger of superchargers) {
+      if (!charger.id) continue;
+      const before = previous[charger.id];
+      const after = next.get(charger.id);
+      if (before && after && before !== after) changed.push({ charger, before, after });
+    }
+    try { localStorage.setItem(key, JSON.stringify(Object.fromEntries(next))); }
+    catch { /* local storage may be disabled */ }
+    if (changed.length && currentUser && notifyStatusChanges) {
+      toast.info(`Status gewijzigd bij ${changed.length} Supercharger(s): ${changed.slice(0, 3).map(({ charger }) => charger.name).join(", ")}${changed.length > 3 ? " en meer" : ""}.`);
+      for (const { charger, before, after } of changed) {
         let oldData: { status?: string; available?: boolean } = {};
         let newData: { status?: string; available?: boolean } = {};
         try { oldData = JSON.parse(before); newData = JSON.parse(after); } catch { continue; }
@@ -426,16 +439,18 @@ function Index() {
         void createNotificationFn({
           data: {
             event_type: "status_change",
-            charger_id: charger.id,
+            charger_id: charger.id!,
             dedupe_key: "status:" + charger.id + ":" + newStatus + ":" + String(newData.available),
             title: "Status gewijzigd",
             body: charger.name + ": " + oldStatus + " → " + newStatus,
           },
-        }).catch(() => {});
+        }).catch((error) => {
+          console.error("[TeslaNavigation] Statusmelding opslaan mislukt:", error);
+          toast.error("Een statusmelding kon niet worden opgeslagen.");
+        });
       }
     }
-    previousChargerSnapshotRef.current = next;
-  }, [superchargers, currentUser?.id, notifyStatusChanges]);
+  }, [isLoadingChargers, superchargers, currentUser?.id, notifyStatusChanges]);
 
   const [rememberFilters, setRememberFilters] = useState(true);
   const [chargerFilters, setChargerFilters] = useState<ChargerFilterState>(() => {
