@@ -1368,7 +1368,7 @@ function Index() {
         }
         const charger: Supercharger = nearest ?? await lookupThirdPartyCharger(wp.lat, wp.lng, wp.label);
         return {
-          routeKm: projectOntoRoute(wp.lat, wp.lng, base.route.coordinates).km,
+          routeKm: projectOntoRoute(nearest?.lat ?? wp.lat, nearest?.lng ?? wp.lng, base.route.coordinates).km,
           chargeTo: Math.max(10, Math.min(100, wp.chargeTo || 80)),
           chargeMinutes: wp.chargeMinutes,
           charger,
