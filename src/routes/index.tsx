@@ -2002,6 +2002,25 @@ function Index() {
               onStartChange={setStartCoord}
               onDestChange={setDestCoord}
               onWaypointsChange={setWaypoints}
+              onSelfRouteSubmit={(start, dest, stops) => {
+                setStartCoord({ lat: start.lat, lng: start.lng });
+                setDestCoord({ lat: dest.lat, lng: dest.lng });
+                setWaypoints(stops.map((stop) => ({
+                  lat: stop.charger.lat,
+                  lng: stop.charger.lng,
+                  label: stop.charger.name,
+                  corridor: false,
+                  radiusKm: 20,
+                  charge: true,
+                  chargeTo: stop.chargeTo,
+                  chargeMinutes: stop.chargeMode === "minutes" ? stop.chargeMinutes : undefined,
+                  chargeMode: "forced" as const,
+                  chargerId: stop.charger.id ?? null,
+                  locked: true,
+                  restMin: 0,
+                })));
+                window.setTimeout(() => handleCalculateRef.current?.(), 150);
+              }}
               superchargers={superchargers}
               vehicleModels={catalogueVehicles}
               onModelChange={(model) => { setSelectedVehicleId(""); setSelectedModel(model); }}
