@@ -1146,9 +1146,40 @@ function Index() {
       }
     };
 
-    // Parallel providers with a generous timeout for routes with multiple charging stops.
+    // Eerst één aanvraag met alle laadstops als via-punten.
     const routed = await Promise.all(osrmUrls.map(parseResponse));
-    return routed.find((result): result is { route: RouteResult; steps: RouteStep[] } => result !== null) ?? null;
+    const direct = routed.find((result): result is { route: RouteResult; steps: RouteStep[] } => result !== null);
+    if (direct) return direct;
+
+    // Sommige publieke routers weigeren lange aanvragen met veel via-punten.
+    // Routeer dan ieder deeltraject afzonderlijk, zodat geen laadstop wordt overgeslagen.
+    const segmentQuery = "overview=simplified&geometries=geojson&steps=true&alternatives=false";
+    const routeSegment = async (from: [number, number], to: [number, number]) => {
+      const pair = [from, to].map((point) => `${point[0]},${point[1]}`).join(";");
+      const urls = [
+        `https://router.project-osrm.org/route/v1/driving/${pair}?${segmentQuery}`,
+        `https://routing.openstreetmap.de/routed-car/route/v1/driving/${pair}?${segmentQuery}`,
+      ];
+      const responses = await Promise.all(urls.map(parseResponse));
+      return responses.find((result): result is { route: RouteResult; steps: RouteStep[] } => result !== null) ?? null;
+    };
+    const segments: { route: RouteResult; steps: RouteStep[] }[] = [];
+    for (let index = 0; index < allPoints.length - 1; index += 1) {
+      const segment = await routeSegment(allPoints[index], allPoints[index + 1]);
+      if (!segment) return null;
+      segments.push(segment);
+    }
+    const coordinates = segments.flatMap((segment, index) =>
+      index === 0 ? segment.route.coordinates : segment.route.coordinates.slice(1),
+    );
+    return {
+      route: {
+        coordinates,
+        totalDistanceKm: segments.reduce((sum, segment) => sum + segment.route.totalDistanceKm, 0),
+        totalTimeMin: segments.reduce((sum, segment) => sum + segment.route.totalTimeMin, 0),
+      },
+      steps: segments.flatMap((segment) => segment.steps),
+    };
   }, []);
 
   /** Haalt snel meerdere routevarianten op via twee onafhankelijke OSRM-providers. */
