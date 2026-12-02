@@ -62,6 +62,38 @@ function activePowerTier(blocks: PriceBlock[], powerKw: number, at: Date): Price
   ) ?? active.filter((block) => (block.minKw ?? 0) <= powerKw).at(-1) ?? null;
 }
 
+/** Returns the kWh tariff active at a given moment in the station's local time. */
+export function getCurrentKwhPrice(
+  blocks: PriceBlock[] | null | undefined,
+  fallbackPrice: number | null | undefined,
+  at: Date = new Date(),
+): number | null {
+  for (const block of blocks ?? []) {
+    if (!block || block.type === "power" || typeof block.pricePerKwh !== "number" || !Number.isFinite(block.pricePerKwh)) continue;
+    let weekday = at.getDay();
+    let minute = at.getHours() * 60 + at.getMinutes();
+    if (block.timezone) {
+      try {
+        const parts = new Intl.DateTimeFormat("en-GB", { timeZone: block.timezone, weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(at);
+        const day = parts.find((part) => part.type === "weekday")?.value.toLowerCase();
+        weekday = ({ sun: 0, mon: 1, tue: 2, wed: 3, thu: 4, fri: 5, sat: 6 } as Record<string, number>)[day ?? ""] ?? weekday;
+        const hour = Number(parts.find((part) => part.type === "hour")?.value);
+        const mins = Number(parts.find((part) => part.type === "minute")?.value);
+        if (Number.isFinite(hour) && Number.isFinite(mins)) minute = hour * 60 + mins;
+      } catch { /* Fall back to device-local time for an invalid timezone. */ }
+    }
+    const rule = (block.days ?? "").toLowerCase().trim();
+    const dayMatches = !rule || rule.includes("dagelijks") || rule.includes("daily") || rule.includes("ma-zo")
+      || (rule.includes("weekend") && (weekday === 0 || weekday === 6))
+      || ((rule.includes("ma-vr") || rule.includes("weekdag") || rule.includes("weekday")) && weekday >= 1 && weekday <= 5);
+    if (!dayMatches) continue;
+    const from = minuteOfDay(block.from, 0);
+    const to = minuteOfDay(block.to, 1440);
+    if (from <= to ? minute >= from && minute < to : minute >= from || minute < to) return block.pricePerKwh;
+  }
+  return typeof fallbackPrice === "number" && Number.isFinite(fallbackPrice) && fallbackPrice >= 0 ? fallbackPrice : null;
+}
+
 /**
  * Estimate the total cost for the charging session using the Tesla SOC taper.
  * Power-based tariffs are charged per minute at the actual estimated charging
