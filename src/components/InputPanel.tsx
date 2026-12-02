@@ -1434,6 +1434,7 @@ export default function InputPanel({
             )}
           </div>
           </div> : null}
+        </div>
       </div>
     </div>
   );
