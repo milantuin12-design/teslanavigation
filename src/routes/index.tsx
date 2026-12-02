@@ -1567,7 +1567,7 @@ function Index() {
     // Alleen bij expliciet gekozen "langs punt" proberen we meerdere corridorvormen.
     const basePromise = corridors.length > 0
       ? Promise.all(corridorRoutePromises).then((groups) => groups.flat())
-      : fetchRouteWithInstructions(startPoint, endPoint, normalVia).then((route) => route ? [route] : []);
+      : fetchRouteAlternatives(startPoint, endPoint, normalVia);
     // Verkeersroutes bevatten geen corridor-shaping; gebruik ze daarom niet
     // wanneer "langs punt" actief is, anders kunnen ze geldige kandidaten verdringen.
     const trafficPromise = onlineTraffic && !isFutureTrip && corridors.length === 0
@@ -1611,8 +1611,9 @@ function Index() {
     }
     setCalculationProgress(48);
 
-    // Bereken alleen de gekozen normale route; geen route-alternatieven meer tonen.
-    const candidates = [bases[0]];
+    // Bereken maximaal drie routevarianten; toon alleen routes waarvoor de laadstops
+    // daadwerkelijk zijn berekend en op de route liggen.
+    const candidates = bases.slice(0, 3);
     let completed = 0;
     const plans = (await Promise.all(candidates.map(async (base) => {
       const plan = await buildPlan(base, fromCoord, toCoord, fromBattery, extraWaypoints);
@@ -1632,7 +1633,7 @@ function Index() {
       return unknownA - unknownB || a.route.totalDistanceKm - b.route.totalDistanceKm;
     });
     const selectedPlan = plans[0];
-    setRouteOptions([selectedPlan]);
+    setRouteOptions(plans.slice(0, 3));
     applyPlan(0, selectedPlan);
     setCalculationProgress(100);
     return { ok: true, plan: selectedPlan };
