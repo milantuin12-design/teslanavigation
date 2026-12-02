@@ -1013,7 +1013,17 @@ function AdminPage() {
                   <Label>Status</Label>
                   <select
                     value={editing.status || "operational"}
-                    onChange={(e) => { const status = e.target.value as ChargerLifecycleStatus; setEditing({ ...editing, status, is_available: status === "unknown" ? true : status === "temp_closed" || status === "long_closed" || status === "works_closed" ? false : editing.is_available, reopen_at: ["unknown", "temp_closed", "long_closed", "works_closed"].includes(status) ? editing.reopen_at : null }); }}
+                    onChange={(e) => {
+                      const status = e.target.value as ChargerLifecycleStatus;
+                      const unavailableStatuses: ChargerLifecycleStatus[] = ["temp_closed", "long_closed", "works_closed", "permanent_closed"];
+                      setEditing({
+                        ...editing,
+                        status,
+                        // Beschikbaarheid volgt automatisch uit de gekozen status; geen aparte checkbox.
+                        is_available: !unavailableStatuses.includes(status),
+                        reopen_at: ["unknown", "temp_closed", "long_closed", "works_closed"].includes(status) ? editing.reopen_at : null,
+                      });
+                    }}
                     className="w-full mt-1 bg-slate-800 border border-slate-700 rounded-md px-3 py-2 text-sm"
                   >
                     {STATUS_OPTIONS.map((s) => <option key={s} value={s}>{lifecycleLabels[s]}</option>)}
@@ -1306,10 +1316,6 @@ function AdminPage() {
                   </div>
                 )}
               </div>
-              <label className="flex items-center gap-2 cursor-pointer">
-                <Checkbox checked={editing.is_available === false} onCheckedChange={(c) => setEditing({ ...editing, is_available: !c })} />
-                Niet beschikbaar (grijs op de kaart)
-              </label>
               <label className="flex items-center gap-2 cursor-pointer">
                 <Checkbox checked={!!editing.low_speed} onCheckedChange={(c) => setEditing({ ...editing, low_speed: !!c })} />
                 Lage laadsnelheid (pijltje omlaag op de kaart)
