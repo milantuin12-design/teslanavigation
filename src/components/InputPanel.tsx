@@ -409,7 +409,7 @@ export default function InputPanel({
     parseOrGeocode(destInput, onDestChange, setDestError);
   }, [destInput, onDestChange, parseOrGeocode]);
 
-  const addWaypoint = useCallback((corridor: boolean) => {
+  const addWaypoint = useCallback((corridor: boolean, isChargingStop = false) => {
     setWaypoints(prev => [...prev, {
       id: crypto.randomUUID(),
       input: '',
@@ -417,11 +417,11 @@ export default function InputPanel({
       error: '',
       corridor,
       radiusKm: 20,
-      charge: false,
+      charge: isChargingStop,
       chargeTo: 80,
       chargeMinutes: 30,
       chargePlanMode: 'percent' as 'percent' | 'minutes',
-      chargeMode: 'none' as WaypointChargeMode,
+      chargeMode: (isChargingStop ? 'forced' : 'none') as WaypointChargeMode,
       chargerId: null,
       locked: false,
       restMin: 0,
@@ -671,13 +671,20 @@ export default function InputPanel({
             </div>
           ))}
 
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-3 gap-2">
             <button
               onClick={() => addWaypoint(false)}
               className="flex items-center justify-center gap-1.5 px-2 py-2 rounded-lg border border-dashed border-slate-600 text-slate-400 hover:text-slate-300 hover:border-slate-500 transition-all text-xs"
             >
               <Plus size={14} />
               Via punt
+            </button>
+            <button
+              onClick={() => addWaypoint(false, true)}
+              className="flex items-center justify-center gap-1.5 px-2 py-2 rounded-lg border border-dashed border-blue-500/50 text-blue-300 hover:text-blue-200 hover:border-blue-400 transition-all text-xs"
+            >
+              <Zap size={14} />
+              Laadstop
             </button>
             <button
               onClick={() => addWaypoint(true)}
@@ -1048,7 +1055,7 @@ export default function InputPanel({
               {routeAdvice.map((tip, i) => (
                 <div key={i} className="flex items-center justify-between gap-2 rounded-md bg-slate-950/30 p-2">
                   <span className="flex-1">{tip}</span>
-                  <button type="button" onClick={() => onApplyRouteAdvice(i)} className="shrink-0 rounded-md border border-amber-300/30 bg-amber-300/10 px-2 py-1 font-semibold text-amber-100 hover:bg-amber-300/20">Toepassen</button>
+                  {i === 3 ? <span className="shrink-0 text-[10px] text-amber-200">Voeg laadstop toe</span> : <button type="button" onClick={() => onApplyRouteAdvice(i)} className="shrink-0 rounded-md border border-amber-300/30 bg-amber-300/10 px-2 py-1 font-semibold text-amber-100 hover:bg-amber-300/20">Toepassen</button>}
                 </div>
               ))}
             </div>
