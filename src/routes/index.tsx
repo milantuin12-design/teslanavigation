@@ -2049,6 +2049,13 @@ function Index() {
               routeWeather={routeWeather}
               energySummary={energySummary}
               routeAdvice={routeAdvice}
+              onApplyRouteAdvice={(index) => {
+                if (index === 0) setBatteryPercent((value) => Math.min(100, value + 10));
+                else if (index === 1) setChargeTargetPercent((value) => Math.min(100, value + 10));
+                else if (index === 2) { setMinChargerSpeedKw(0); setAvoidLowSpeed(false); }
+                else if (index === 4) setTargetArrivalPercent((value) => Math.max(0, value - 5));
+                toast.success("Instelling aangepast. Bereken de route opnieuw om het effect te zien.");
+              }}
               modelYear={modelYear}
               tripDate={tripDate}
               onTripDateChange={setTripDate}
