@@ -148,6 +148,11 @@ export interface ConstructionInfo {
 
 
 export interface WorksInfo {
+  /** Aankondiging van toekomstige werkzaamheden; verandert de actuele routebeschikbaarheid niet. */
+  upcoming?: boolean;
+  plannedFrom?: string;
+  plannedUntil?: string;
+  upcomingReason?: string;
   closedStalls?: number;
   reason?: string;
   expectedEnd?: string;
@@ -166,6 +171,11 @@ export interface PlannedUpgrade {
 }
 
 export interface ClosureInfo {
+  /** Aankondiging van een toekomstige sluiting; de locatie blijft tot de startdatum routeerbaar. */
+  upcoming?: boolean;
+  plannedFrom?: string;
+  plannedUntil?: string;
+  upcomingReason?: string;
   reason?: string;
   from?: string;
   until?: string;
