@@ -19,6 +19,8 @@ interface Waypoint {
   radiusKm: number;
   charge: boolean;
   chargeTo: number;
+  chargeMinutes: number;
+  chargePlanMode: 'percent' | 'minutes';
   chargeMode: WaypointChargeMode;
   /** Zelf gekozen Supercharger bij deze tussenstop. */
   chargerId: string | null;
@@ -38,6 +40,7 @@ export interface PlannedWaypoint {
   radiusKm: number;
   charge: boolean;
   chargeTo: number;
+  chargeMinutes?: number;
   chargeMode: WaypointChargeMode;
   chargerId?: string | null;
   locked?: boolean;
@@ -414,6 +417,8 @@ export default function InputPanel({
       radiusKm: 20,
       charge: false,
       chargeTo: 80,
+      chargeMinutes: 30,
+      chargePlanMode: 'percent' as 'percent' | 'minutes',
       chargeMode: 'none' as WaypointChargeMode,
       chargerId: null,
       locked: false,
@@ -481,9 +486,10 @@ export default function InputPanel({
       radiusKm: w.radiusKm,
       charge: w.chargeMode === 'forced' || w.charge,
       chargeTo: w.chargeTo,
+      chargeMinutes: w.chargePlanMode === 'minutes' ? w.chargeMinutes : undefined,
       chargeMode: w.chargeMode,
       chargerId: w.chargerId,
-      locked: w.locked,
+      locked: !!w.chargerId || w.locked,
       restMin: w.corridor ? 0 : (w.restMin || 0),
       departAt: w.corridor ? undefined : (w.departAt || undefined),
     })));
@@ -548,6 +554,7 @@ export default function InputPanel({
             {startError && <p className="text-red-400 text-xs mt-1">{startError}</p>}
           </div>
 
+          {waypoints.length > 0 && <div className="rounded-lg border border-blue-500/30 bg-blue-500/10 p-2.5 text-xs text-blue-100"><strong>Zelf route samenstellen</strong><p className="mt-1 text-blue-200/80">Voeg via-punten en laadstops in de gewenste volgorde toe. Kies per laadstop een Supercharger en laad tot een percentage of gedurende een vaste tijd.</p></div>}
           {waypoints.map((wp, idx) => (
             <div key={wp.id} className="rounded-lg border border-slate-700/60 bg-slate-800/40 p-2.5 space-y-2">
               <label className="flex items-center justify-between text-xs font-medium text-slate-400">
@@ -631,18 +638,30 @@ export default function InputPanel({
                       <option value="forced">Verplicht laden</option>
                     </select>
                     {wp.chargeMode === 'forced' && (
-                      <label className="flex items-center gap-1.5 text-xs text-slate-300">
-                        tot
-                        <input
-                          type="number"
-                          min={10}
-                          max={100}
-                          value={wp.chargeTo}
-                          onChange={e => updateWaypoint(wp.id, { chargeTo: Math.min(100, Math.max(10, Number(e.target.value) || 80)) })}
-                          className="w-16 bg-slate-700 border border-slate-600 rounded px-2 py-1 text-xs text-white"
-                        />
-                        %
-                      </label>
+                      <div className="w-full space-y-2 rounded-md border border-blue-500/20 bg-blue-500/5 p-2">
+                        <label className="block text-[11px] text-slate-300">Welke Supercharger?
+                          <select value={wp.chargerId ?? ''} onChange={e => updateWaypoint(wp.id, { chargerId: e.target.value || null, locked: !!e.target.value })} className="mt-1 w-full rounded border border-slate-600 bg-slate-700 px-2 py-1.5 text-xs text-white">
+                            <option value="">Automatisch dichtstbijzijnde bij dit punt</option>
+                            {sortedChargers.map((charger) => <option key={charger.id ?? charger.name} value={charger.id ?? ''}>{charger.name}{charger.city ? ` · ${charger.city}` : ''}</option>)}
+                          </select>
+                        </label>
+                        <label className="block text-[11px] text-slate-300">Laadinstelling
+                          <select value={wp.chargePlanMode} onChange={e => updateWaypoint(wp.id, { chargePlanMode: e.target.value as 'percent' | 'minutes' })} className="mt-1 w-full rounded border border-slate-600 bg-slate-700 px-2 py-1.5 text-xs text-white">
+                            <option value="percent">Laden tot een batterijpercentage</option>
+                            <option value="minutes">Laden gedurende een aantal minuten</option>
+                          </select>
+                        </label>
+                        {wp.chargePlanMode === 'percent' ? (
+                          <label className="flex items-center gap-1.5 text-xs text-slate-300">Laden tot
+                            <input type="number" min={10} max={100} value={wp.chargeTo} onChange={e => updateWaypoint(wp.id, { chargeTo: Math.min(100, Math.max(10, Number(e.target.value) || 80)) })} className="w-16 rounded border border-slate-600 bg-slate-700 px-2 py-1 text-xs text-white" />%
+                          </label>
+                        ) : (
+                          <label className="flex items-center gap-1.5 text-xs text-slate-300">Laadduur
+                            <input type="number" min={1} max={240} value={wp.chargeMinutes} onChange={e => updateWaypoint(wp.id, { chargeMinutes: Math.max(1, Math.min(240, Number(e.target.value) || 1)) })} className="w-16 rounded border border-slate-600 bg-slate-700 px-2 py-1 text-xs text-white" />minuten
+                          </label>
+                        )}
+                        <p className="text-[10px] text-slate-400">Bij laden op tijd berekent TeslaNavigation het haalbare eindpercentage met de laadcurve van jouw auto en het vermogen van deze Supercharger.</p>
+                      </div>
                     )}
                   </div>
                 </div>
