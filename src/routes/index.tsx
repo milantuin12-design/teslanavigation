@@ -1164,13 +1164,13 @@ function Index() {
     via: [number, number][],
   ): Promise<{ route: RouteResult; steps: RouteStep[] }[]> => {
     const coordString = [start, ...via, end].map((c) => `${c[0]},${c[1]}`).join(";");
-    const baseQuery = `overview=full&geometries=geojson&steps=true&alternatives=10`;
+    const baseQuery = `overview=simplified&geometries=geojson&steps=true&alternatives=3`;
     const providers = [
       `https://router.project-osrm.org/route/v1/driving/${coordString}?${baseQuery}`,
       `https://routing.openstreetmap.de/routed-car/route/v1/driving/${coordString}?${baseQuery}`,
     ];
 
-    const parse = async (url: string, timeoutMs = 7000): Promise<{ route: RouteResult; steps: RouteStep[] }[]> => {
+    const parse = async (url: string, timeoutMs = 12000): Promise<{ route: RouteResult; steps: RouteStep[] }[]> => {
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
       try {
@@ -1205,7 +1205,7 @@ function Index() {
     if (results.length === 0) {
       const fallbackQuery = "overview=simplified&geometries=geojson&steps=true&alternatives=false";
       results = (await Promise.all(providers.map((url) =>
-        parse(url.replace(baseQuery, fallbackQuery), 5000),
+        parse(url.replace(baseQuery, fallbackQuery), 10000),
       ))).flat();
     }
 
@@ -1555,7 +1555,7 @@ function Index() {
       }));
       bases = [...trafficBases, ...bases].filter((candidate, index, all) => all.findIndex((other) => Math.abs(other.route.totalDistanceKm - candidate.route.totalDistanceKm) < 3) === index).slice(0, 10);
     }
-    if (bases.length === 0) return { ok: false, error: "Kon geen route vinden." };
+    if (bases.length === 0) return { ok: false, error: "De routeproviders hebben geen route teruggegeven. Probeer het opnieuw; het aantal alternatieve routes is geen vereiste." };
 
     // "Langs punt": accepteer uitsluitend routes die werkelijk binnen iedere ingestelde straal lopen.
     if (corridors.length > 0) {
