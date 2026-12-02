@@ -619,6 +619,7 @@ function Index() {
 
   const [route, setRoute] = useState<RouteResult | null>(null);
   const [showRouteInputs, setShowRouteInputs] = useState(true);
+  const [showSelfRouteMenu, setShowSelfRouteMenu] = useState(false);
   const [routeOptions, setRouteOptions] = useState<RoutePlan[]>([]);
   const [selectedRouteIndex, setSelectedRouteIndex] = useState(0);
   const [eurRates, setEurRates] = useState<EuroRates>({});
@@ -1995,6 +1996,11 @@ function Index() {
                 </button>
               </div>
             )}
+            <div className="px-4 pt-3">
+              <button type="button" onClick={() => setShowSelfRouteMenu(v => !v)} className={`w-full rounded-xl border px-4 py-3 text-sm font-bold tracking-wide transition-colors ${showSelfRouteMenu ? "border-cyan-300 bg-cyan-400/15 text-cyan-100" : "border-cyan-500/50 bg-cyan-500/10 text-cyan-200 hover:bg-cyan-500/20"}`}>
+                {showSelfRouteMenu ? "← TERUG NAAR ROUTEPLANNER" : "＋ ZELF ROUTE MAKEN"}
+              </button>
+            </div>
             {(!route || showRouteInputs) && <>
 {savedVehicles.length > 0 && <div className="px-4 pt-3"><label className="mb-1 block text-xs font-medium text-slate-400">Voertuigprofiel</label><select value={selectedVehicleId} onChange={(event) => { const id = event.target.value; setSelectedVehicleId(id); const vehicle = savedVehicles.find((item) => item.id === id); if (vehicle) applySavedVehicle(vehicle); }} className="w-full rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-sm text-white"><option value="">Gebruik standaard modelkeuze</option>{savedVehicles.map((vehicle) => <option key={vehicle.id} value={vehicle.id}>{vehicle.name}{vehicle.is_default ? " · standaard" : ""}</option>)}</select></div>}
 <InputPanel
@@ -2002,6 +2008,7 @@ function Index() {
               onStartChange={setStartCoord}
               onDestChange={setDestCoord}
               onWaypointsChange={setWaypoints}
+              selfRouteOpen={showSelfRouteMenu}
               onSelfRouteSubmit={(start, dest, stops) => {
                 setStartCoord({ lat: start.lat, lng: start.lng });
                 setDestCoord({ lat: dest.lat, lng: dest.lng });
@@ -2064,6 +2071,16 @@ function Index() {
               onConsumptionModeChange={setConsumptionMode}
               manualConsumptionKWh100={manualConsumptionKWh100}
               onManualConsumptionChange={setManualConsumptionKWh100}
+              selectedModel={selectedModel}
+              onModelChange={(model) => { setSelectedVehicleId(""); setSelectedModel(model); }}
+              vehicleModels={catalogueVehicles}
+              modelYear={modelYear}
+              onModelYearChange={setModelYear}
+              trailerEnabled={trailerEnabled}
+              trailerReductionPercent={trailerReductionPercent}
+              onTrailerChange={(enabled, pct) => { setTrailerEnabled(enabled); setTrailerReductionPercent(pct); }}
+              preferTrailerFriendly={preferTrailerFriendly}
+              onPreferTrailerFriendlyChange={setPreferTrailerFriendly}
               autoConsumptionKWh100={autoConsumption}
               routeWeather={routeWeather}
               energySummary={energySummary}
