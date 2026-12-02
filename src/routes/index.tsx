@@ -372,16 +372,16 @@ function Index() {
       }
     });
   }, [currentUser?.id, setFavoriteFn]);
-  // Price alerts for favourite Superchargers: changes are detected on the next app refresh.
+  // Price alerts for all Superchargers: changes are detected on the next app refresh.
   useEffect(() => {
     if (isLoadingChargers || favoriteChargerIds.length === 0 || superchargers.length === 0) return;
-    const key = "teslanavigation:favorite-price-snapshots";
+    const key = "teslanavigation:charger-price-snapshots";
     let previous: Record<string, string> = {};
     try { previous = JSON.parse(localStorage.getItem(key) || "{}") as Record<string, string>; } catch { previous = {}; }
     const next: Record<string, string> = {};
     const changes: string[] = [];
     for (const charger of superchargers) {
-      if (!charger.id || !favoriteChargerIds.includes(charger.id)) continue;
+      if (!charger.id) continue;
       const snapshot = JSON.stringify({
         currency: charger.priceCurrency || "EUR",
         blocks: charger.priceBlocks ?? [],
@@ -393,7 +393,7 @@ function Index() {
     try { localStorage.setItem(key, JSON.stringify(next)); } catch { /* local storage may be disabled */ }
     if (changes.length && notifyPriceChanges) {
       const first = changes.slice(0, 3).join(", ");
-      toast.info(`Laadprijs gewijzigd bij favoriet: ${first}${changes.length > 3 ? ` en ${changes.length - 3} andere locatie(s)` : ""}.`);
+      toast.info(`Laadprijs gewijzigd bij: ${first}${changes.length > 3 ? ` en ${changes.length - 3} andere locatie(s)` : ""}.`);
       if (currentUser) {
         for (const charger of superchargers) {
           if (!charger.id || !changes.includes(charger.name)) continue;
@@ -403,14 +403,14 @@ function Index() {
       }
     }
   }, [favoriteChargerIds, isLoadingChargers, superchargers, notifyPriceChanges, currentUser?.id]);
-  // Statuswijzigingen bij favoriete locaties worden in de persoonlijke inbox bewaard.
+  // Statuswijzigingen bij alle locaties worden in de persoonlijke inbox bewaard.
   useEffect(() => {
     if (!superchargers.length) return;
     const previous = previousChargerSnapshotRef.current;
     const next = chargerSnapshot(superchargers);
     if (previous.size > 0 && currentUser && notifyStatusChanges) {
       for (const charger of superchargers) {
-        if (!charger.id || !favoriteChargerIds.includes(charger.id)) continue;
+        if (!charger.id) continue;
         const before = previous.get(charger.id);
         const after = next.get(charger.id);
         if (!before || !after || before === after) continue;
