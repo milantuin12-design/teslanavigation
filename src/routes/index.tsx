@@ -1458,7 +1458,7 @@ function Index() {
 
     const finalWaypoints = [
       // Gewone tussenpunten blijven behouden; corridorpunten zijn geen verplichte stops.
-      ...extraWaypoints.filter((point) => !point.corridor).map((point) => ({ point: [point.lng, point.lat] as [number, number], km: projectOntoRoute(point.lat, point.lng, base.route.coordinates).km })),
+      ...extraWaypoints.filter((point) => !point.corridor && point.chargeMode !== "forced" && !point.charge).map((point) => ({ point: [point.lng, point.lat] as [number, number], km: projectOntoRoute(point.lat, point.lng, base.route.coordinates).km })),
       // Routeer via de daadwerkelijke Supercharger-locatie voor iedere berekende laadstop,
       // inclusief geforceerde stops (die kunnen iets afwijken van het gekozen tussenpunt).
       ...result.stops.map((stop) => ({ point: [stop.charger.lng, stop.charger.lat] as [number, number], km: stop.distanceFromStart })),
