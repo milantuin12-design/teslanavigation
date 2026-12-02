@@ -101,9 +101,9 @@ function addAdminTariff(row: Charger): Charger {
   // from the published time-block dataset whenever a matching station exists.
   const hasSavedTariff =
     Array.isArray(row.price_blocks) && row.price_blocks.length > 0;
-  // D1-records zonder status zijn in de kaartmapper ook operationeel;
-  // behandel alleen expliciet niet-operationele statussen als uitgesloten.
-  if (hasSavedTariff || (row.status && row.status !== "operational")) return row;
+  // Handmatig beheerde D1-records zijn leidend, ook wanneer de beheerder
+  // bewust geen tarief heeft ingesteld. Vul daar nooit een datasetprijs overheen.
+  if (row.data_source === "manual" || hasSavedTariff || (row.status && row.status !== "operational")) return row;
 
   const tariffs = (tariffDataset as unknown as { tariffs: AdminTariff[] }).tariffs;
   const country = normalizeTariffMatch(row.country ?? "");
