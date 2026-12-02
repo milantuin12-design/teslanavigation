@@ -18,15 +18,16 @@ export type Database = {
         Row: {
           action: string
           created_at: string
-          details: Json
+          details: NonNullable<Json>
           id: string
           target_count: number
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           action: string
           created_at?: string
-          details?: Json
+          details?: NonNullable<Json>
           id?: string
           target_count?: number
           user_id?: string | null
@@ -34,7 +35,7 @@ export type Database = {
         Update: {
           action?: string
           created_at?: string
-          details?: Json
+          details?: NonNullable<Json>
           id?: string
           target_count?: number
           user_id?: string | null
@@ -45,16 +46,17 @@ export type Database = {
         Row: {
           action: string
           changed_by: string | null
-          changed_fields: Json
+          changed_fields: NonNullable<Json>
           charger_id: string | null
           charger_name: string
           created_at: string
           id: string
         }
+        ComputedFields: never
         Insert: {
           action?: string
           changed_by?: string | null
-          changed_fields?: Json
+          changed_fields?: NonNullable<Json>
           charger_id?: string | null
           charger_name?: string
           created_at?: string
@@ -63,7 +65,7 @@ export type Database = {
         Update: {
           action?: string
           changed_by?: string | null
-          changed_fields?: Json
+          changed_fields?: NonNullable<Json>
           charger_id?: string | null
           charger_name?: string
           created_at?: string
@@ -83,6 +85,7 @@ export type Database = {
           updated_at: string
           website: string | null
         }
+        ComputedFields: never
         Insert: {
           contact?: string | null
           created_at?: string
@@ -124,6 +127,7 @@ export type Database = {
           updated_at: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           admin_note?: string | null
           category?: string
@@ -178,6 +182,7 @@ export type Database = {
           sort_order: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           code: string
           created_at?: string
@@ -213,6 +218,7 @@ export type Database = {
           route_count: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           blocked?: boolean
           created_at?: string
@@ -244,6 +250,7 @@ export type Database = {
           report_id: string
           sender_id: string | null
         }
+        ComputedFields: never
         Insert: {
           body: string
           created_at?: string
@@ -281,7 +288,7 @@ export type Database = {
           id: string
           model_name: string
           name: string
-          payload: Json
+          payload: NonNullable<Json>
           route_type: string
           share_token: string | null
           shared: boolean
@@ -297,6 +304,7 @@ export type Database = {
           user_id: string
           weather_mode: string
         }
+        ComputedFields: never
         Insert: {
           battery_percent: number
           charger_ids?: string[]
@@ -307,7 +315,7 @@ export type Database = {
           id?: string
           model_name: string
           name: string
-          payload?: Json
+          payload?: NonNullable<Json>
           route_type?: string
           share_token?: string | null
           shared?: boolean
@@ -333,7 +341,7 @@ export type Database = {
           id?: string
           model_name?: string
           name?: string
-          payload?: Json
+          payload?: NonNullable<Json>
           route_type?: string
           share_token?: string | null
           shared?: boolean
@@ -363,6 +371,7 @@ export type Database = {
           updated_at: string
           visible: boolean
         }
+        ComputedFields: never
         Insert: {
           body?: string | null
           created_at?: string
@@ -389,11 +398,11 @@ export type Database = {
       }
       superchargers: {
         Row: {
-          charger_configs: Json
+          charger_configs: NonNullable<Json>
           city: string | null
           closing_time: string | null
-          closure: Json
-          construction: Json
+          closure: NonNullable<Json>
+          construction: NonNullable<Json>
           country: string
           data_source: string
           hidden: boolean
@@ -408,21 +417,20 @@ export type Database = {
           name: string
           notes: string | null
           occupied_stalls: number | null
-          opening_hours: Json
+          opening_hours: NonNullable<Json>
           opening_time: string | null
           owner_id: string | null
           owner_name: string | null
+          parking_blocks: NonNullable<Json>
           parking_fee: boolean
           parking_fee_amount: number | null
           parking_free_minutes: number | null
-          parking_blocks: Json | null
           parking_per_euro: number | null
           parking_per_minutes: number | null
           peak_hours: string | null
           permanently_closed_at: string | null
           photos: string[]
-          traffic_forecast: Json | null
-          planned_upgrade: Json
+          planned_upgrade: NonNullable<Json>
           price_blocks: Json | null
           price_currency: string
           price_per_kwh: number | null
@@ -432,22 +440,23 @@ export type Database = {
           reopen_at: string | null
           source_ref: string | null
           source_updated_at: string | null
-          stall_states: Json
+          stall_states: NonNullable<Json>
           stall_types: string | null
           status: string
           total_stalls: number | null
           trailer_friendly: boolean
           updated_at: string
           versions: string[] | null
-          voting: Json
-          works: Json
+          voting: NonNullable<Json>
+          works: NonNullable<Json>
         }
+        ComputedFields: never
         Insert: {
-          charger_configs?: Json
+          charger_configs?: NonNullable<Json>
           city?: string | null
           closing_time?: string | null
-          closure?: Json
-          construction?: Json
+          closure?: NonNullable<Json>
+          construction?: NonNullable<Json>
           country: string
           data_source?: string
           hidden?: boolean
@@ -462,21 +471,20 @@ export type Database = {
           name: string
           notes?: string | null
           occupied_stalls?: number | null
-          opening_hours?: Json
+          opening_hours?: NonNullable<Json>
           opening_time?: string | null
           owner_id?: string | null
           owner_name?: string | null
+          parking_blocks?: NonNullable<Json>
           parking_fee?: boolean
           parking_fee_amount?: number | null
           parking_free_minutes?: number | null
-          parking_blocks?: Json | null
           parking_per_euro?: number | null
           parking_per_minutes?: number | null
           peak_hours?: string | null
           permanently_closed_at?: string | null
           photos?: string[]
-          traffic_forecast?: Json | null
-          planned_upgrade?: Json
+          planned_upgrade?: NonNullable<Json>
           price_blocks?: Json | null
           price_currency?: string
           price_per_kwh?: number | null
@@ -486,22 +494,22 @@ export type Database = {
           reopen_at?: string | null
           source_ref?: string | null
           source_updated_at?: string | null
-          stall_states?: Json
+          stall_states?: NonNullable<Json>
           stall_types?: string | null
           status?: string
           total_stalls?: number | null
           trailer_friendly?: boolean
           updated_at?: string
           versions?: string[] | null
-          voting?: Json
-          works?: Json
+          voting?: NonNullable<Json>
+          works?: NonNullable<Json>
         }
         Update: {
-          charger_configs?: Json
+          charger_configs?: NonNullable<Json>
           city?: string | null
           closing_time?: string | null
-          closure?: Json
-          construction?: Json
+          closure?: NonNullable<Json>
+          construction?: NonNullable<Json>
           country?: string
           data_source?: string
           hidden?: boolean
@@ -516,21 +524,20 @@ export type Database = {
           name?: string
           notes?: string | null
           occupied_stalls?: number | null
-          opening_hours?: Json
+          opening_hours?: NonNullable<Json>
           opening_time?: string | null
           owner_id?: string | null
           owner_name?: string | null
+          parking_blocks?: NonNullable<Json>
           parking_fee?: boolean
           parking_fee_amount?: number | null
           parking_free_minutes?: number | null
-          parking_blocks?: Json | null
           parking_per_euro?: number | null
           parking_per_minutes?: number | null
           peak_hours?: string | null
           permanently_closed_at?: string | null
           photos?: string[]
-          traffic_forecast?: Json | null
-          planned_upgrade?: Json
+          planned_upgrade?: NonNullable<Json>
           price_blocks?: Json | null
           price_currency?: string
           price_per_kwh?: number | null
@@ -540,15 +547,15 @@ export type Database = {
           reopen_at?: string | null
           source_ref?: string | null
           source_updated_at?: string | null
-          stall_states?: Json
+          stall_states?: NonNullable<Json>
           stall_types?: string | null
           status?: string
           total_stalls?: number | null
           trailer_friendly?: boolean
           updated_at?: string
           versions?: string[] | null
-          voting?: Json
-          works?: Json
+          voting?: NonNullable<Json>
+          works?: NonNullable<Json>
         }
         Relationships: [
           {
@@ -569,6 +576,7 @@ export type Database = {
           updated_at: string
           value: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -602,6 +610,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -636,6 +645,7 @@ export type Database = {
           year_from: number | null
           year_to: number | null
         }
+        ComputedFields: never
         Insert: {
           battery_kwh?: number | null
           brand?: string
@@ -681,7 +691,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      auto_reopen_chargers: { Args: never; Returns: undefined }
+      auto_reopen_chargers: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
