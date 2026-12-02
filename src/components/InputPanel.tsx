@@ -109,6 +109,7 @@ interface InputPanelProps {
   routeWeather: RouteWeather | null;
   energySummary: { usedKWh: number; chargedKWh: number; kWh100: number } | null;
   routeAdvice: string[];
+  onApplyRouteAdvice: (index: number) => void;
   modelYear: number;
   tripDate: string;
   onTripDateChange: (value: string) => void;
@@ -321,6 +322,7 @@ export default function InputPanel({
   routeWeather,
   energySummary,
   routeAdvice,
+  onApplyRouteAdvice,
   modelYear,
   tripDate,
   onTripDateChange,
@@ -1040,10 +1042,14 @@ export default function InputPanel({
             </div>
           )}
           {routeAdvice.length > 0 && (
-            <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-[11px] text-amber-200 space-y-1">
-              <p className="font-semibold text-xs">Route niet ideaal — opties:</p>
+            <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-[11px] text-amber-100 space-y-2">
+              <p className="font-semibold text-xs">Route niet mogelijk met deze instellingen</p>
+              <p className="text-amber-200/80">Pas een instelling hieronder aan. Daarna kun je de route opnieuw berekenen.</p>
               {routeAdvice.map((tip, i) => (
-                <p key={i}>• {tip}</p>
+                <div key={i} className="flex items-center justify-between gap-2 rounded-md bg-slate-950/30 p-2">
+                  <span className="flex-1">{tip}</span>
+                  <button type="button" onClick={() => onApplyRouteAdvice(i)} className="shrink-0 rounded-md border border-amber-300/30 bg-amber-300/10 px-2 py-1 font-semibold text-amber-100 hover:bg-amber-300/20">Toepassen</button>
+                </div>
               ))}
             </div>
           )}
