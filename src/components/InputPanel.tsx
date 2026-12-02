@@ -939,7 +939,7 @@ export default function InputPanel({
               <button type="button" onClick={() => { onModelChange("Handmatig"); setVehiclePickerExpanded(false); }} className={`rounded-lg border p-2 text-left transition-all ${selectedModel === "Handmatig" ? "border-red-400 bg-red-500/10" : "border-slate-700 bg-slate-800/60 hover:border-slate-500"}`}>
                 <div className="flex h-14 items-center justify-center"><Car className="h-7 w-7 text-slate-500" /></div><div className="text-[11px] font-semibold text-white">Handmatig</div><div className="text-[9px] text-slate-400">Eigen instellingen</div>
               </button>
-            </div>
+            </div>}
 
             <div className="mt-2">
               <label className="text-[11px] text-slate-400">Bouwjaar (optioneel)</label>
