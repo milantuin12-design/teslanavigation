@@ -684,7 +684,7 @@ export default function InputPanel({
         style={{ WebkitOverflowScrolling: 'touch', touchAction: 'pan-y' }}
       >
         <div className="p-5 space-y-4">
-          <SelfRouteBuilder
+          {selfRouteOpen && <SelfRouteBuilder
             superchargers={superchargers}
             onSubmit={onSelfRouteSubmit}
             isCalculating={isCalculating}
@@ -706,7 +706,8 @@ export default function InputPanel({
             onTrailerChange={onTrailerChange}
             preferTrailerFriendly={preferTrailerFriendly}
             onPreferTrailerFriendlyChange={onPreferTrailerFriendlyChange}
-          />
+          />}
+
           {!selfRouteOpen && <>
           <div className="flex items-center gap-2 mb-1">
             <Zap size={22} className="text-blue-400" />
