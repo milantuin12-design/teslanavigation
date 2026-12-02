@@ -377,7 +377,7 @@ function Index() {
   }, [currentUser?.id, setFavoriteFn]);
   // Price alerts for all Superchargers: changes are detected on the next app refresh.
   useEffect(() => {
-    if (isLoadingChargers || favoriteChargerIds.length === 0 || superchargers.length === 0) return;
+    if (isLoadingChargers || superchargers.length === 0) return;
     const key = "teslanavigation:charger-price-snapshots";
     let previous: Record<string, string> = {};
     try { previous = JSON.parse(localStorage.getItem(key) || "{}") as Record<string, string>; } catch { previous = {}; }
@@ -405,7 +405,7 @@ function Index() {
         }
       }
     }
-  }, [favoriteChargerIds, isLoadingChargers, superchargers, notifyPriceChanges, currentUser?.id]);
+  }, [isLoadingChargers, superchargers, notifyPriceChanges, currentUser?.id]);
   // Statuswijzigingen bij alle locaties worden in de persoonlijke inbox bewaard.
   useEffect(() => {
     if (!superchargers.length) return;
@@ -435,7 +435,7 @@ function Index() {
       }
     }
     previousChargerSnapshotRef.current = next;
-  }, [superchargers, favoriteChargerIds, currentUser?.id, notifyStatusChanges]);
+  }, [superchargers, currentUser?.id, notifyStatusChanges]);
 
   const [rememberFilters, setRememberFilters] = useState(true);
   const [chargerFilters, setChargerFilters] = useState<ChargerFilterState>(() => {
