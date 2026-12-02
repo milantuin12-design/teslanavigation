@@ -299,7 +299,6 @@ function Index() {
   const [isLoadingChargers, setIsLoadingChargers] = useState(true);
   const [chargerLoadError, setChargerLoadError] = useState<string | null>(null);
   const liveMapLoadedRef = useRef(false);
-  const previousChargerSnapshotRef = useRef<Map<string, string>>(new Map());
   const chargerSnapshot = (items: Supercharger[]) => new Map(items.filter((item) => item.id).map((item) => [item.id!, JSON.stringify({ status: item.status, available: item.isAvailable, stalls: item.stallStates })]));
   const [favoriteChargerIds, setFavoriteChargerIds] = useState<string[]>([]);
   // Keep an immediate reference so rapid add/remove clicks cannot reuse stale React state.
