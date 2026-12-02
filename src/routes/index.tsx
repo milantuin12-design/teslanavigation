@@ -2071,16 +2071,16 @@ function Index() {
               onConsumptionModeChange={setConsumptionMode}
               manualConsumptionKWh100={manualConsumptionKWh100}
               onManualConsumptionChange={setManualConsumptionKWh100}
-              selectedModel={selectedModel}
-              onModelChange={(model) => { setSelectedVehicleId(""); setSelectedModel(model); }}
-              vehicleModels={catalogueVehicles}
+
+
+
               modelYear={modelYear}
               onModelYearChange={setModelYear}
-              trailerEnabled={trailerEnabled}
-              trailerReductionPercent={trailerReductionPercent}
-              onTrailerChange={(enabled, pct) => { setTrailerEnabled(enabled); setTrailerReductionPercent(pct); }}
-              preferTrailerFriendly={preferTrailerFriendly}
-              onPreferTrailerFriendlyChange={setPreferTrailerFriendly}
+
+
+
+
+
               autoConsumptionKWh100={autoConsumption}
               routeWeather={routeWeather}
               energySummary={energySummary}
@@ -2092,14 +2092,14 @@ function Index() {
                 else if (index === 4) setTargetArrivalPercent((value) => Math.max(0, value - 5));
                 toast.success("Instelling aangepast. Bereken de route opnieuw om het effect te zien.");
               }}
-              modelYear={modelYear}
+
               tripDate={tripDate}
               onTripDateChange={setTripDate}
               departTime={departTime}
               onDepartTimeChange={setDepartTime}
               manualWeather={manualWeather}
               onManualWeatherChange={setManualWeather}
-              onModelYearChange={setModelYear}
+
               hasCcsAdapter={hasCcsAdapter}
               onCcsAdapterChange={setHasCcsAdapter}
               ccsBlocked={ccsBlocked}
@@ -2142,7 +2142,7 @@ function Index() {
               showTrailer={trailerEnabled || preferTrailerFriendly || trailerReductionEffective > 0}
               modelName={selectedModel}
               carMaxKwOverride={carMaxKwOverride}
-              requireAccessibleStalls={requireAccessibleStalls}
+
               whatIf={routeOptions[selectedRouteIndex]?.whatIf}
               restMin={waypoints.filter((w) => !w.corridor).reduce((sum, w) => {
                 if (!w.departAt || !route) return sum + (w.restMin ?? 0);
