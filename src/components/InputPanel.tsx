@@ -123,6 +123,7 @@ interface InputPanelProps {
   ccsBlocked: boolean;
   prefill?: { start: string; dest: string; key: number } | null;
   onSelfRouteSubmit: (start: Suggestion, dest: Suggestion, stops: SelfRouteDraftStop[]) => void;
+  selfRouteOpen: boolean;
 }
 
 /** Laagst mogelijke bouwjaar per model. */
@@ -270,6 +271,8 @@ function SelfRouteBuilder({
   superchargers, onSubmit, isCalculating, batteryPercent, onBatteryChange,
   arrivalTarget, onArrivalTargetChange, consumptionMode, onConsumptionModeChange,
   manualConsumptionKWh100, onManualConsumptionChange,
+  selectedModel, onModelChange, vehicleModels, modelYear, onModelYearChange,
+  trailerEnabled, trailerReductionPercent, onTrailerChange, preferTrailerFriendly, onPreferTrailerFriendlyChange,
 }: {
   superchargers: Supercharger[];
   onSubmit: (start: Suggestion, dest: Suggestion, stops: SelfRouteDraftStop[]) => void;
@@ -282,6 +285,10 @@ function SelfRouteBuilder({
   onConsumptionModeChange: (value: 'auto' | 'manual') => void;
   manualConsumptionKWh100: number;
   onManualConsumptionChange: (value: number) => void;
+  selectedModel: string; onModelChange: (model: string) => void; vehicleModels: VehicleModel[];
+  modelYear: number; onModelYearChange: (year: number) => void;
+  trailerEnabled: boolean; trailerReductionPercent: number; onTrailerChange: (enabled: boolean, reduction: number) => void;
+  preferTrailerFriendly: boolean; onPreferTrailerFriendlyChange: (value: boolean) => void;
 }) {
   const [expanded, setExpanded] = useState(true);
   const [startText, setStartText] = useState('');
@@ -388,7 +395,18 @@ function SelfRouteBuilder({
           </div>
         </div>)}
       </div>
-      <div className="space-y-2"><label className="block text-xs font-semibold text-slate-300">3. Accu en verbruik</label>
+      <div className="space-y-2">
+        <label className="block text-xs font-semibold text-slate-300">Auto en aanhangermodus</label>
+        <label className="block text-[11px] text-slate-400">Voertuig<select value={selectedModel} onChange={e => onModelChange(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-600 bg-slate-800 px-3 py-2 text-sm text-white">
+          {Array.from(new Set([...Object.keys(teslaModels), ...vehicleModels.filter(v => v.brand.toLowerCase() === 'tesla').map(v => vehicleKey(v))])).map(model => <option key={model} value={model}>{model}</option>)}
+          <option value="Handmatig">Handmatig</option>
+        </select></label>
+        <label className="block text-[11px] text-slate-400">Bouwjaar<input type="number" min="2012" max="2035" value={modelYear} onChange={e => onModelYearChange(Math.max(2012, Math.min(2035, Number(e.target.value) || 2022)))} className="mt-1 w-full rounded border border-slate-600 bg-slate-800 px-3 py-2 text-sm text-white"/></label>
+        <label className="flex items-center gap-2 text-xs text-slate-200"><input type="checkbox" checked={trailerEnabled} onChange={e => onTrailerChange(e.target.checked, trailerReductionPercent || 40)} className="accent-cyan-400"/> Aanhangermodus inschakelen</label>
+        {trailerEnabled && <label className="block text-[11px] text-slate-400">Extra verbruik / bereikverlies: {trailerReductionPercent}%<input type="range" min="5" max="70" value={trailerReductionPercent} onChange={e => onTrailerChange(true, Number(e.target.value))} className="mt-2 w-full accent-cyan-400"/></label>}
+        <label className="flex items-center gap-2 text-xs text-slate-200"><input type="checkbox" checked={preferTrailerFriendly} onChange={e => onPreferTrailerFriendlyChange(e.target.checked)} className="accent-cyan-400"/> Geef voorkeur aan Superchargers met aanhangerplekken</label>
+      </div>
+      <div className="space-y-2"><label className="block text-xs font-semibold text-slate-300">4. Accu en verbruik</label>
         <div className="grid grid-cols-2 gap-2"><label className="text-[11px] text-slate-400">Accu bij vertrek (%)<input type="number" min="1" max="100" value={batteryPercent} onChange={e => onBatteryChange(Math.max(1, Math.min(100, Number(e.target.value) || 1)))} className="mt-1 w-full rounded border border-slate-600 bg-slate-800 px-2 py-1.5 text-sm text-white"/></label>
           <label className="text-[11px] text-slate-400">Accu bij aankomst (%)<input type="number" min="0" max="100" value={arrivalTarget} onChange={e => onArrivalTargetChange(Math.max(0, Math.min(100, Number(e.target.value) || 0)))} className="mt-1 w-full rounded border border-slate-600 bg-slate-800 px-2 py-1.5 text-sm text-white"/></label>
         </div>
@@ -481,6 +499,7 @@ export default function InputPanel({
   ccsBlocked,
   prefill,
   onSelfRouteSubmit,
+  selfRouteOpen,
 }: InputPanelProps) {
   const [startInput, setStartInput] = useState('');
   const [destInput, setDestInput] = useState('');
@@ -677,7 +696,18 @@ export default function InputPanel({
             onConsumptionModeChange={onConsumptionModeChange}
             manualConsumptionKWh100={manualConsumptionKWh100}
             onManualConsumptionChange={onManualConsumptionChange}
+            selectedModel={selectedModel}
+            onModelChange={onModelChange}
+            vehicleModels={vehicleModels}
+            modelYear={modelYear}
+            onModelYearChange={onModelYearChange}
+            trailerEnabled={trailerEnabled}
+            trailerReductionPercent={trailerReductionPercent}
+            onTrailerChange={onTrailerChange}
+            preferTrailerFriendly={preferTrailerFriendly}
+            onPreferTrailerFriendlyChange={onPreferTrailerFriendlyChange}
           />
+          {!selfRouteOpen && <>
           <div className="flex items-center gap-2 mb-1">
             <Zap size={22} className="text-blue-400" />
             <h1 className="text-lg font-bold text-white tracking-tight">Tesla Routeplanner</h1>
@@ -830,20 +860,13 @@ export default function InputPanel({
             </div>
           ))}
 
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-2 gap-2">
             <button
               onClick={() => addWaypoint(false)}
               className="flex items-center justify-center gap-1.5 px-2 py-2 rounded-lg border border-dashed border-slate-600 text-slate-400 hover:text-slate-300 hover:border-slate-500 transition-all text-xs"
             >
               <Plus size={14} />
               Via punt
-            </button>
-            <button
-              onClick={() => addWaypoint(false, true)}
-              className="flex items-center justify-center gap-1.5 px-2 py-2 rounded-lg border border-dashed border-blue-500/50 text-blue-300 hover:text-blue-200 hover:border-blue-400 transition-all text-xs"
-            >
-              <Zap size={14} />
-              Laadstop
             </button>
             <button
               onClick={() => addWaypoint(true)}
@@ -1409,7 +1432,8 @@ export default function InputPanel({
               <div className="mt-1">Beschikbaarheid: {new Date(lastAvailabilityUpdate).toLocaleTimeString('nl-NL')}</div>
             )}
           </div>
-        </div>
+          </div>
+          </>}
       </div>
     </div>
   );
