@@ -726,17 +726,6 @@ export function calculateChargingStops(
       if (atForced >= minSafetyPercent) {
         pendingForced.shift();
         const before = Math.round(atForced);
-        let after = Math.max(before, Math.min(100, nextForced.chargeTo));
-        if (typeof nextForced.chargeMinutes === "number" && nextForced.chargeMinutes > 0) {
-          const availableMinutes = Math.max(0, nextForced.chargeMinutes);
-          let durationTarget = before;
-          for (let candidate = before + 1; candidate <= 100; candidate++) {
-            const candidateMinutes = calculateChargeDuration(before, candidate, kWhNow, Math.min(nextForced.kw, stationMaxKw), modelName, carMaxKwOverride);
-            if (candidateMinutes <= availableMinutes) durationTarget = candidate;
-            else break;
-          }
-          after = Math.max(before, durationTarget);
-        }
         const kWhNow = batteryCapacityKWhOverride || teslaBatteryKWh[modelName] || 79;
         // Ook bij verplichte tussenstops geldt de laagste limiet van de
         // gekozen laadconfiguratie en de daadwerkelijke Superchargerlocatie.
@@ -744,6 +733,17 @@ export function calculateChargingStops(
           ? (v2SpeedKw(nextForced.charger) ?? parseMaxSpeed(nextForced.charger.stallTypes, nextForced.charger.maxSpeedKw, nextForced.charger.chargerConfigs))
           : parseMaxSpeed(nextForced.charger.stallTypes, nextForced.charger.maxSpeedKw, nextForced.charger.chargerConfigs);
         const chargingLimitKw = Math.min(nextForced.kw, stationMaxKw);
+        let after = Math.max(before, Math.min(100, nextForced.chargeTo));
+        if (typeof nextForced.chargeMinutes === "number" && nextForced.chargeMinutes > 0) {
+          const availableMinutes = Math.max(0, nextForced.chargeMinutes);
+          let durationTarget = before;
+          for (let candidate = before + 1; candidate <= 100; candidate++) {
+            const candidateMinutes = calculateChargeDuration(before, candidate, kWhNow, chargingLimitKw, modelName, carMaxKwOverride);
+            if (candidateMinutes <= availableMinutes) durationTarget = candidate;
+            else break;
+          }
+          after = Math.max(before, durationTarget);
+        }
         const dur = calculateChargeDuration(before, after, kWhNow, chargingLimitKw, modelName, carMaxKwOverride) + defaultChargePauseMin;
         stops.push({
           charger: nextForced.charger,
