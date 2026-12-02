@@ -377,7 +377,7 @@ function Index() {
   }, [currentUser?.id, setFavoriteFn]);
   // Price alerts for all Superchargers: changes are detected on the next app refresh.
   useEffect(() => {
-    if (isLoadingChargers || superchargers.length === 0) return;
+    if (!currentUser || isLoadingChargers || superchargers.length === 0) return;
     const key = "teslanavigation:charger-price-snapshots";
     let previous: Record<string, string> = {};
     try { previous = JSON.parse(localStorage.getItem(key) || "{}") as Record<string, string>; } catch { previous = {}; }
@@ -412,7 +412,7 @@ function Index() {
   // Statuswijzigingen voor ALLE Superchargers vergelijken met de vorige
   // opgeslagen dataset. Daardoor blijven wijzigingen ook na herladen zichtbaar.
   useEffect(() => {
-    if (isLoadingChargers || superchargers.length === 0) return;
+    if (!currentUser || isLoadingChargers || superchargers.length === 0) return;
     const key = "teslanavigation:charger-status-snapshots";
     let previous: Record<string, string> = {};
     try { previous = JSON.parse(localStorage.getItem(key) || "{}") as Record<string, string>; }
@@ -440,7 +440,7 @@ function Index() {
           data: {
             event_type: "status_change",
             charger_id: charger.id!,
-            dedupe_key: "status:" + charger.id + ":" + newStatus + ":" + String(newData.available),
+            dedupe_key: "status:" + charger.id + ":" + before + ":" + after,
             title: "Status gewijzigd",
             body: charger.name + ": " + oldStatus + " → " + newStatus,
           },
