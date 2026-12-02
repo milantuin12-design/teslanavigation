@@ -708,7 +708,7 @@ export default function InputPanel({
             onPreferTrailerFriendlyChange={onPreferTrailerFriendlyChange}
           />}
 
-          {!selfRouteOpen && <>
+          {!selfRouteOpen && <div className="space-y-4">
           <div className="flex items-center gap-2 mb-1">
             <Zap size={22} className="text-blue-400" />
             <h1 className="text-lg font-bold text-white tracking-tight">Tesla Routeplanner</h1>
@@ -1434,7 +1434,7 @@ export default function InputPanel({
             )}
           </div>
           </div>
-          </>}
+          </div>}
       </div>
     </div>
   );
