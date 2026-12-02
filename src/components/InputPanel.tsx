@@ -122,6 +122,7 @@ interface InputPanelProps {
   onCcsAdapterChange: (value: boolean) => void;
   ccsBlocked: boolean;
   prefill?: { start: string; dest: string; key: number } | null;
+  onSelfRouteSubmit: (start: Suggestion, dest: Suggestion, stops: SelfRouteDraftStop[]) => void;
 }
 
 /** Laagst mogelijke bouwjaar per model. */
@@ -257,6 +258,150 @@ function PlaceField({
   );
 }
 
+
+interface SelfRouteDraftStop {
+  charger: Supercharger;
+  chargeMode: 'percent' | 'minutes';
+  chargeTo: number;
+  chargeMinutes: number;
+}
+
+function SelfRouteBuilder({
+  superchargers, onSubmit, isCalculating, batteryPercent, onBatteryChange,
+  arrivalTarget, onArrivalTargetChange, consumptionMode, onConsumptionModeChange,
+  manualConsumptionKWh100, onManualConsumptionChange,
+}: {
+  superchargers: Supercharger[];
+  onSubmit: (start: Suggestion, dest: Suggestion, stops: SelfRouteDraftStop[]) => void;
+  isCalculating: boolean;
+  batteryPercent: number;
+  onBatteryChange: (value: number) => void;
+  arrivalTarget: number;
+  onArrivalTargetChange: (value: number) => void;
+  consumptionMode: 'auto' | 'manual';
+  onConsumptionModeChange: (value: 'auto' | 'manual') => void;
+  manualConsumptionKWh100: number;
+  onManualConsumptionChange: (value: number) => void;
+}) {
+  const [expanded, setExpanded] = useState(true);
+  const [startText, setStartText] = useState('');
+  const [destText, setDestText] = useState('');
+  const [start, setStart] = useState<Suggestion | null>(null);
+  const [dest, setDest] = useState<Suggestion | null>(null);
+  const [search, setSearch] = useState('');
+  const [stops, setStops] = useState<SelfRouteDraftStop[]>([]);
+  const [startSuggestions, setStartSuggestions] = useState<Suggestion[]>([]);
+  const [destSuggestions, setDestSuggestions] = useState<Suggestion[]>([]);
+  const [chargerSearch, setChargerSearch] = useState('');
+  const [error, setError] = useState('');
+  const [chargerResultsOpen, setChargerResultsOpen] = useState(false);
+  const findPlaces = async (q: string) => {
+    if (q.trim().length < 3) return [];
+    try {
+      const response = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=5&q=${encodeURIComponent(q)}`, { headers: { Accept: 'application/json' } });
+      if (!response.ok) return [];
+      const data = await response.json() as { display_name: string; lat: string; lon: string }[];
+      return data.map(item => ({ label: item.display_name, lat: Number(item.lat), lng: Number(item.lon) }));
+    } catch { return []; }
+  };
+  useEffect(() => {
+    const timer = window.setTimeout(() => { findPlaces(startText).then(setStartSuggestions); }, 300);
+    return () => window.clearTimeout(timer);
+  }, [startText]);
+  useEffect(() => {
+    const timer = window.setTimeout(() => { findPlaces(destText).then(setDestSuggestions); }, 300);
+    return () => window.clearTimeout(timer);
+  }, [destText]);
+  const filteredChargers = useMemo(() => {
+    const q = chargerSearch.trim().toLocaleLowerCase();
+    if (!q) return [];
+    return superchargers.filter(charger => [charger.name, charger.city, charger.province, charger.country].filter(Boolean).join(' ').toLocaleLowerCase().includes(q))
+      .filter(charger => !stops.some(stop => stop.charger.id ? stop.charger.id === charger.id : stop.charger.name === charger.name))
+      .slice(0, 8);
+  }, [chargerSearch, superchargers, stops]);
+  const choosePlace = (which: 'start' | 'dest', place: Suggestion) => {
+    if (which === 'start') { setStart(place); setStartText(place.label); setStartSuggestions([]); }
+    else { setDest(place); setDestText(place.label); setDestSuggestions([]); }
+  };
+  const addCharger = (charger: Supercharger) => {
+    setStops(prev => [...prev, { charger, chargeMode: 'percent', chargeTo: 80, chargeMinutes: 30 }]);
+    setChargerSearch('');
+    setChargerResultsOpen(false);
+  };
+  const updateStop = (index: number, patch: Partial<SelfRouteDraftStop>) =>
+    setStops(prev => prev.map((stop, i) => i === index ? { ...stop, ...patch } : stop));
+  const moveStop = (index: number, direction: -1 | 1) => setStops(prev => {
+    const next = [...prev]; const target = index + direction;
+    if (target < 0 || target >= next.length) return prev;
+    [next[index], next[target]] = [next[target], next[index]]; return next;
+  });
+  const submit = () => {
+    if (!start || !dest) { setError('Kies een startpunt en bestemming uit de zoekresultaten.'); return; }
+    if (start.lat === dest.lat && start.lng === dest.lng) { setError('Startpunt en bestemming mogen niet hetzelfde zijn.'); return; }
+    setError('');
+    onSubmit(start, dest, stops);
+  };
+  const placeField = (which: 'start' | 'dest') => {
+    const value = which === 'start' ? startText : destText;
+    const suggestions = which === 'start' ? startSuggestions : destSuggestions;
+    return <div className="relative">
+      <input value={value} onChange={e => { if (which === 'start') { setStartText(e.target.value); setStart(null); } else { setDestText(e.target.value); setDest(null); } }}
+        placeholder={which === 'start' ? 'Zoek vertrekplaats…' : 'Zoek bestemming…'}
+        className="w-full rounded-lg border border-slate-600 bg-slate-950/70 px-3 py-2 text-sm text-white placeholder-slate-500 focus:border-cyan-400 focus:outline-none" />
+      {suggestions.length > 0 && <div className="absolute z-40 mt-1 max-h-48 w-full overflow-auto rounded-lg border border-slate-700 bg-slate-900 shadow-xl">
+        {suggestions.map((place, i) => <button type="button" key={place.lat + ':' + place.lng + ':' + i} onClick={() => choosePlace(which, place)}
+          className="block w-full px-3 py-2 text-left text-xs text-slate-200 hover:bg-white/10">{place.label}</button>)}
+      </div>}
+    </div>;
+  };
+  return <section className="rounded-2xl border border-cyan-400/40 bg-gradient-to-br from-slate-800 to-slate-900 p-4 shadow-lg space-y-3">
+    <button type="button" onClick={() => setExpanded(v => !v)} className="flex w-full items-center justify-between text-left">
+      <span className="flex items-center gap-2 text-base font-bold text-white"><Navigation size={19} className="text-cyan-300" /> Zelf route maken</span>
+      {expanded ? <ChevronUp size={18} className="text-slate-300" /> : <ChevronDown size={18} className="text-slate-300" />}
+    </button>
+    {expanded && <>
+      <p className="text-xs text-slate-400">Stel een eigen rit samen. Zoek laadlocaties, zet ze in de juiste volgorde en bepaal per stop hoe je laadt.</p>
+      <div className="space-y-2"><label className="block text-xs font-semibold text-slate-300">1. Vertrek en bestemming</label>{placeField('start')}{placeField('dest')}</div>
+      <div className="space-y-2">
+        <label className="block text-xs font-semibold text-slate-300">2. Voeg Tesla Superchargers toe</label>
+        <div className="relative">
+          <div className="flex items-center gap-2 rounded-lg border border-slate-600 bg-slate-950/70 px-3">
+            <MapPin size={16} className="shrink-0 text-cyan-300" />
+            <input value={chargerSearch} onFocus={() => setChargerResultsOpen(true)} onChange={e => { setChargerSearch(e.target.value); setChargerResultsOpen(true); }}
+              placeholder="Zoek op naam, plaats of land…" className="w-full bg-transparent py-2.5 text-sm text-white outline-none placeholder-slate-500" />
+          </div>
+          {chargerResultsOpen && filteredChargers.length > 0 && <div className="absolute z-40 mt-1 max-h-56 w-full overflow-auto rounded-lg border border-slate-700 bg-slate-900 shadow-xl">
+            {filteredChargers.map(charger => <button type="button" key={charger.id ?? charger.name} onClick={() => addCharger(charger)}
+              className="flex w-full items-start justify-between gap-2 px-3 py-2 text-left hover:bg-white/10">
+              <span className="min-w-0"><span className="block truncate text-xs font-semibold text-white">{charger.name}</span><span className="block text-[10px] text-slate-400">{[charger.city, charger.province, charger.country].filter(Boolean).join(', ')}</span></span>
+              <Plus size={15} className="mt-1 shrink-0 text-cyan-300" />
+            </button>)}
+          </div>}
+        </div>
+        {chargerSearch.trim().length > 0 && filteredChargers.length === 0 && <p className="text-[11px] text-slate-500">Geen extra Superchargers gevonden.</p>}
+        {stops.map((stop, index) => <div key={stop.charger.id ?? stop.charger.name} className="space-y-2 rounded-xl border border-slate-700 bg-slate-950/50 p-3">
+          <div className="flex items-start justify-between gap-2"><div className="min-w-0"><div className="text-xs font-semibold text-white">{index + 1}. {stop.charger.name}</div><div className="text-[10px] text-slate-400">{[stop.charger.city, stop.charger.country].filter(Boolean).join(', ')}</div></div>
+            <div className="flex shrink-0 gap-1"><button type="button" disabled={index === 0} onClick={() => moveStop(index, -1)} className="rounded p-1 text-slate-400 hover:bg-white/10 disabled:opacity-30" title="Omhoog"><ChevronUp size={15}/></button><button type="button" disabled={index === stops.length - 1} onClick={() => moveStop(index, 1)} className="rounded p-1 text-slate-400 hover:bg-white/10 disabled:opacity-30" title="Omlaag"><ChevronDown size={15}/></button><button type="button" onClick={() => setStops(prev => prev.filter((_, i) => i !== index))} className="rounded p-1 text-red-300 hover:bg-red-500/10" title="Verwijderen"><X size={15}/></button></div>
+          </div>
+          <div className="grid grid-cols-2 gap-2"><label className="text-[11px] text-slate-400">Laadinstelling<select value={stop.chargeMode} onChange={e => updateStop(index, { chargeMode: e.target.value as 'percent' | 'minutes' })} className="mt-1 w-full rounded border border-slate-600 bg-slate-800 px-2 py-1.5 text-xs text-white"><option value="percent">Tot percentage</option><option value="minutes">Vaste laadtijd</option></select></label>
+            <label className="text-[11px] text-slate-400">{stop.chargeMode === 'percent' ? 'Laden tot (%)' : 'Laadtijd (min)'}<input type="number" min={stop.chargeMode === 'percent' ? 10 : 1} max={stop.chargeMode === 'percent' ? 100 : 240} value={stop.chargeMode === 'percent' ? stop.chargeTo : stop.chargeMinutes} onChange={e => updateStop(index, stop.chargeMode === 'percent' ? { chargeTo: Math.max(10, Math.min(100, Number(e.target.value) || 10)) } : { chargeMinutes: Math.max(1, Math.min(240, Number(e.target.value) || 1)) })} className="mt-1 w-full rounded border border-slate-600 bg-slate-800 px-2 py-1.5 text-xs text-white"/></label>
+          </div>
+        </div>)}
+      </div>
+      <div className="space-y-2"><label className="block text-xs font-semibold text-slate-300">3. Accu en verbruik</label>
+        <div className="grid grid-cols-2 gap-2"><label className="text-[11px] text-slate-400">Accu bij vertrek (%)<input type="number" min="1" max="100" value={batteryPercent} onChange={e => onBatteryChange(Math.max(1, Math.min(100, Number(e.target.value) || 1)))} className="mt-1 w-full rounded border border-slate-600 bg-slate-800 px-2 py-1.5 text-sm text-white"/></label>
+          <label className="text-[11px] text-slate-400">Accu bij aankomst (%)<input type="number" min="0" max="100" value={arrivalTarget} onChange={e => onArrivalTargetChange(Math.max(0, Math.min(100, Number(e.target.value) || 0)))} className="mt-1 w-full rounded border border-slate-600 bg-slate-800 px-2 py-1.5 text-sm text-white"/></label>
+        </div>
+        <div className="flex flex-wrap items-center gap-3 text-xs text-slate-300"><label className="flex items-center gap-1.5"><input type="radio" checked={consumptionMode === 'auto'} onChange={() => onConsumptionModeChange('auto')}/>Automatisch verbruik</label><label className="flex items-center gap-1.5"><input type="radio" checked={consumptionMode === 'manual'} onChange={() => onConsumptionModeChange('manual')}/>Zelf instellen</label></div>
+        {consumptionMode === 'manual' && <label className="block text-[11px] text-slate-400">Verbruik (kWh/100 km)<input type="number" min="5" max="60" step="0.5" value={manualConsumptionKWh100} onChange={e => onManualConsumptionChange(Math.max(5, Math.min(60, Number(e.target.value) || 5)))} className="mt-1 w-full rounded border border-slate-600 bg-slate-800 px-2 py-1.5 text-sm text-white"/></label>}
+      </div>
+      {error && <p className="text-xs text-red-300">{error}</p>}
+      <button type="button" disabled={isCalculating || !start || !dest} onClick={submit} className="flex w-full items-center justify-center gap-2 rounded-xl bg-cyan-500 px-4 py-3 text-sm font-bold text-slate-950 transition hover:bg-cyan-400 disabled:cursor-not-allowed disabled:opacity-40"><Zap size={16}/>{isCalculating ? 'Route controleren…' : 'Controleer mijn route'}</button>
+      <p className="text-[10px] text-slate-500">TeslaNavigation controleert of elk rijtraject haalbaar is met de gekozen laadstops en accupercentages.</p>
+    </>}
+  </section>;
+}
+
 const MIN_SPEEDS = [0, 100, 125, 150, 200, 250];
 
 export default function InputPanel({
@@ -335,6 +480,7 @@ export default function InputPanel({
   onCcsAdapterChange,
   ccsBlocked,
   prefill,
+  onSelfRouteSubmit,
 }: InputPanelProps) {
   const [startInput, setStartInput] = useState('');
   const [destInput, setDestInput] = useState('');
@@ -519,6 +665,19 @@ export default function InputPanel({
         style={{ WebkitOverflowScrolling: 'touch', touchAction: 'pan-y' }}
       >
         <div className="p-5 space-y-4">
+          <SelfRouteBuilder
+            superchargers={superchargers}
+            onSubmit={onSelfRouteSubmit}
+            isCalculating={isCalculating}
+            batteryPercent={batteryPercent}
+            onBatteryChange={onBatteryChange}
+            arrivalTarget={arrivalTarget}
+            onArrivalTargetChange={onArrivalTargetChange}
+            consumptionMode={consumptionMode}
+            onConsumptionModeChange={onConsumptionModeChange}
+            manualConsumptionKWh100={manualConsumptionKWh100}
+            onManualConsumptionChange={onManualConsumptionChange}
+          />
           <div className="flex items-center gap-2 mb-1">
             <Zap size={22} className="text-blue-400" />
             <h1 className="text-lg font-bold text-white tracking-tight">Tesla Routeplanner</h1>
