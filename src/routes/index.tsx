@@ -1109,7 +1109,7 @@ function Index() {
 
     const coordString = allPoints.map((c) => `${c[0]},${c[1]}`).join(";");
 
-    const baseQuery = `overview=simplified&geometries=geojson&steps=true&alternatives=false`;
+    const baseQuery = `overview=full&geometries=geojson&steps=true&alternatives=false`;
     const osrmUrls = [
       ...(avoidMotorway ? [
         `https://router.project-osrm.org/route/v1/driving/${coordString}?${baseQuery}&exclude=motorway`,
@@ -1152,7 +1152,7 @@ function Index() {
 
     // Sommige publieke routers weigeren lange aanvragen met veel via-punten.
     // Routeer dan ieder deeltraject afzonderlijk, zodat geen laadstop wordt overgeslagen.
-    const segmentQuery = "overview=simplified&geometries=geojson&steps=true&alternatives=false";
+    const segmentQuery = "overview=full&geometries=geojson&steps=true&alternatives=false";
     const routeSegment = async (from: [number, number], to: [number, number]) => {
       const pair = [from, to].map((point) => `${point[0]},${point[1]}`).join(";");
       const urls = [
@@ -1188,7 +1188,7 @@ function Index() {
     via: [number, number][],
   ): Promise<{ route: RouteResult; steps: RouteStep[] }[]> => {
     const coordString = [start, ...via, end].map((c) => `${c[0]},${c[1]}`).join(";");
-    const baseQuery = `overview=simplified&geometries=geojson&steps=true&alternatives=3`;
+    const baseQuery = `overview=full&geometries=geojson&steps=true&alternatives=3`;
     const providers = [
       `https://router.project-osrm.org/route/v1/driving/${coordString}?${baseQuery}`,
       `https://routing.openstreetmap.de/routed-car/route/v1/driving/${coordString}?${baseQuery}`,
@@ -1227,7 +1227,7 @@ function Index() {
     // Sommige publieke routers weigeren een alternatives-aanvraag. Probeer dan
     // parallel een lichte standaardroute, zodat één providerstoring niet alles blokkeert.
     if (results.length === 0) {
-      const fallbackQuery = "overview=simplified&geometries=geojson&steps=true&alternatives=false";
+      const fallbackQuery = "overview=full&geometries=geojson&steps=true&alternatives=false";
       results = (await Promise.all(providers.map((url) =>
         parse(url.replace(baseQuery, fallbackQuery), 10000),
       ))).flat();
