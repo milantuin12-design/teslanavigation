@@ -797,8 +797,7 @@ function Index() {
         } finally {
           window.clearTimeout(timeout);
         }
-        const feed = await response.json().catch(() => null) as
-          | { chargers?: unknown; owners?: unknown; error?: string }
+        const feed = await response.json().catch(() => null) as          | { chargers?: unknown; owners?: unknown; error?: string }
           | null;
         if (!response.ok) {
           const error = new Error(feed?.error || "Live Superchargerdata kon niet uit Cloudflare D1 worden geladen.");
@@ -1563,11 +1562,11 @@ function Index() {
         corridorRoutePromises.push(fetchRouteAlternatives(startPoint, endPoint, shapedVia));
       }
     }
-    // Normale route: één standaard wegroute, zoals vóór de alternatievenwijziging.
-    // Alleen bij expliciet gekozen "langs punt" proberen we meerdere corridorvormen.
+    // Haal voor gewone ritten meerdere echte wegroute-alternatieven op.
+    // Corridorroutes blijven afzonderlijk gevormd via de gekozen "langs punt"-straal.
     const basePromise = corridors.length > 0
       ? Promise.all(corridorRoutePromises).then((groups) => groups.flat())
-      : fetchRouteWithInstructions(startPoint, endPoint, normalVia).then((route) => route ? [route] : []);
+      : fetchRouteAlternatives(startPoint, endPoint, normalVia);
     // Verkeersroutes bevatten geen corridor-shaping; gebruik ze daarom niet
     // wanneer "langs punt" actief is, anders kunnen ze geldige kandidaten verdringen.
     const trafficPromise = onlineTraffic && !isFutureTrip && corridors.length === 0
@@ -1597,8 +1596,7 @@ function Index() {
         bases = withinCorridor;
       } else {
         // Weiger een route buiten de straal; toon nooit alsof de corridor is gehaald.
-        const nearestDistance = Math.min(
-          ...bases.map((base) => Math.max(
+        const nearestDistance = Math.min(          ...bases.map((base) => Math.max(
             ...corridors.map((c) => distanceToRoute(c.lat, c.lng, base.route.coordinates)),
           )),
         );
@@ -1611,8 +1609,8 @@ function Index() {
     }
     setCalculationProgress(48);
 
-    // Bereken alleen de gekozen normale route; geen route-alternatieven meer tonen.
-    const candidates = [bases[0]];
+    // Bereken meerdere onderscheidende wegroute-alternatieven; lange ritten krijgen meer opties.
+    const candidates = bases.slice(0, desiredRouteCount(bases[0].route.totalDistanceKm));
     let completed = 0;
     const plans = (await Promise.all(candidates.map(async (base) => {
       const plan = await buildPlan(base, fromCoord, toCoord, fromBattery, extraWaypoints);
@@ -1632,7 +1630,7 @@ function Index() {
       return unknownA - unknownB || a.route.totalDistanceKm - b.route.totalDistanceKm;
     });
     const selectedPlan = plans[0];
-    setRouteOptions([selectedPlan]);
+    setRouteOptions(plans);
     applyPlan(0, selectedPlan);
     setCalculationProgress(100);
     return { ok: true, plan: selectedPlan };
@@ -2426,4 +2424,3 @@ function Index() {
 
   );
 }
-
