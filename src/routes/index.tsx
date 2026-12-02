@@ -2236,10 +2236,10 @@ function Index() {
                     Route {i + 1} · {plan.route.totalDistanceKm.toLocaleString('nl-NL', { maximumFractionDigits: 1 })} km · {plan.stops.length} stop{plan.stops.length === 1 ? "" : "s"} · {(() => { const totalMin = Math.round(plan.route.totalTimeMin + plan.stops.reduce((sum, stop) => sum + stop.chargeDurationMin, 0)); const hours = Math.floor(totalMin / 60); const minutes = totalMin % 60; return hours > 0 ? `${hours} uur ${minutes} min totaal` : `${minutes} min totaal`; })()}
                     {i === fastestRouteIndex && <span className="ml-1 rounded bg-emerald-500/20 px-1 text-emerald-300">Snelst</span>}
                     {i === fewestStopsIndex && <span className="ml-1 rounded bg-blue-500/20 px-1 text-blue-300">Minste stops</span>}
-                    {i === cheapestRouteIndex && <span className="ml-1 rounded bg-amber-500/20 px-1 text-amber-300">Goedkoopst · €{routeCosts[i]!.toFixed(2)}</span>}
+                    {i === cheapestRouteIndex && <span className="ml-1 rounded bg-amber-500/20 px-1 text-amber-300">Goedkoopst · {routeCosts[i] === 0 ? "GRATIS" : `€${routeCosts[i]!.toFixed(2)}`}</span>}
                     {i === quietestRouteIndex && routeCrowdLevels[i] !== null && <span className="ml-1 rounded bg-emerald-500/20 px-1 text-emerald-300">Rustigst · {Math.round(routeCrowdLevels[i]!)}% drukte</span>}
                     {routeCrowdLevels[i] !== null && i !== quietestRouteIndex && <span className="ml-1 text-slate-400">± {Math.round(routeCrowdLevels[i]!)}% drukte</span>}
-                    {routeCosts[i] !== null && i !== cheapestRouteIndex && <span className="ml-1 text-slate-400">± €{routeCosts[i]!.toFixed(2)}</span>}
+                    {routeCosts[i] !== null && i !== cheapestRouteIndex && <span className="ml-1 text-slate-400">± {routeCosts[i] === 0 ? "GRATIS" : `€${routeCosts[i]!.toFixed(2)}`}</span>}
                     {(plan.route.trafficDelayMin ?? 0) > 0 && (
                       <span className={plan.route.trafficDelayMin! >= 20 ? "text-red-400" : "text-amber-400"}>
                         {" "}· +{plan.route.trafficDelayMin} min file
