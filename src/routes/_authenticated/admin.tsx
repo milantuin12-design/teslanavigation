@@ -424,25 +424,25 @@ function AdminPage() {
       const columnsWithoutTraffic = columnsWithCurrency.replace("traffic_forecast,", "");
       const columnsWithoutTrafficAndParking = columnsWithoutTraffic.replace("parking_blocks,", "");
       let parkingBlocksMissing = false;
-      let result = await supabase.from("superchargers")
+      let result: { data: Record<string, unknown>[] | null; error: { message: string } | null } = await supabase.from("superchargers")
         .select(columnsWithCurrency)
-        .order("name").range(from, from + 999);
+        .order("name").range(from, from + 999) as unknown as { data: Record<string, unknown>[] | null; error: { message: string } | null };
 
       // Oudere databases kunnen de druktevoorspellingskolom nog missen.
       if (result.error && /traffic_forecast|column .* does not exist|schema cache/i.test(result.error.message)) {
-        result = await supabase.from("superchargers").select(columnsWithoutTraffic).order("name").range(from, from + 999);
+        result = await supabase.from("superchargers").select(columnsWithoutTraffic).order("name").range(from, from + 999) as unknown as { data: Record<string, unknown>[] | null; error: { message: string } | null };
       }
 
       // Oudere databases kunnen de nieuwe parkeerblokkenkolom nog missen.
       if (result.error && /parking_blocks|column .* does not exist|schema cache/i.test(result.error.message)) {
         parkingBlocksMissing = true;
         parkingBlocksColumnMissing = true;
-        result = await supabase.from("superchargers").select(columnsWithoutTrafficAndParking).order("name").range(from, from + 999);
+        result = await supabase.from("superchargers").select(columnsWithoutTrafficAndParking).order("name").range(from, from + 999) as unknown as { data: Record<string, unknown>[] | null; error: { message: string } | null };
       }
       if (result.error && /price_currency|column .* does not exist|schema cache/i.test(result.error.message)) {
         result = await supabase.from("superchargers")
           .select(parkingBlocksMissing ? columnsWithoutBoth : columnsWithoutCurrency)
-          .order("name").range(from, from + 999);
+          .order("name").range(from, from + 999) as unknown as { data: Record<string, unknown>[] | null; error: { message: string } | null };
       }
 
       if (result.error) {

@@ -57,7 +57,7 @@ export default function ChargerFilters({ filters, onChange, chargers, visibleCou
   const availableVersions = useMemo(() => {
     const counts: Record<string, number> = { V2: 0, V3: 0, V4: 0 };
     for (const c of chargers) {
-      const v = (c.stallType || "").toUpperCase();
+      const v = `${c.stallTypes || ""} ${(c.versions || []).join(" ")}`.toUpperCase();
       if (v.includes("V2")) counts.V2 = (counts.V2 || 0) + 1;
       if (v.includes("V3")) counts.V3 = (counts.V3 || 0) + 1;
       if (v.includes("V4")) counts.V4 = (counts.V4 || 0) + 1;

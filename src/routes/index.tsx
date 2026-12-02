@@ -52,6 +52,7 @@ import {
   fetchElevationProfile,
 } from "@/lib/tesla-utils";
 import { fetchTrafficRoutes } from "@/lib/traffic.functions";
+import { listSuperchargers } from "@/lib/tesla.functions";
 import { getTrafficForecastAt, isSnowRegion } from "@/lib/traffic-forecast";
 
 import { loadBundledSuperchargers } from "@/lib/local-superchargers";

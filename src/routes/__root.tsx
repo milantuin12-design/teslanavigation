@@ -7,9 +7,10 @@ import {
   HeadContent,
   Scripts,
 } from "@tanstack/react-router";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Toaster } from "@/components/ui/sonner";
 import { LanguageProvider } from "@/components/LanguageProvider";
+import OfflineGate from "@/components/OfflineGate";
 import { supabase } from "@/integrations/supabase/client";
 
 import appCss from "../styles.css?url";
@@ -124,6 +125,7 @@ function RootShell({ children }: { children: ReactNode }) {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const router = useRouter();
+  const [devUnlocked, setDevUnlocked] = useState(false);
   useEffect(() => {
     let refreshTimer: number | undefined;
     const { data: sub } = supabase.auth.onAuthStateChange((event) => {
@@ -146,9 +148,15 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <Outlet />
-      <Toaster />
-      <LanguageProvider />
+      {devUnlocked ? (
+        <>
+          <Outlet />
+          <Toaster />
+          <LanguageProvider />
+        </>
+      ) : (
+        <OfflineGate onUnlock={() => setDevUnlocked(true)} />
+      )}
     </QueryClientProvider>
   );
 }

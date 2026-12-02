@@ -242,18 +242,18 @@ export const listSuperchargers = createServerFn({ method: "GET" }).handler(
       const pageSize = 1000;
       const rows: Row[] = [];
       for (let from = 0; ; from += pageSize) {
-        let result = await supabaseAdmin.from("superchargers").select(SELECT_COLS).order("name").range(from, from + pageSize - 1);
+        let result: { data: unknown[] | null; error: { message: string } | null } = await supabaseAdmin.from("superchargers").select(SELECT_COLS).order("name").range(from, from + pageSize - 1) as unknown as { data: unknown[] | null; error: { message: string } | null };
         let parkingBlocksMissing = false;
         if (result.error && /parking_blocks|column .* does not exist|schema cache/i.test(result.error.message)) {
           parkingBlocksMissing = true;
-          result = await supabaseAdmin.from("superchargers").select(SELECT_COLS_WITHOUT_PARKING_BLOCKS).order("name").range(from, from + pageSize - 1);
+          result = await supabaseAdmin.from("superchargers").select(SELECT_COLS_WITHOUT_PARKING_BLOCKS).order("name").range(from, from + pageSize - 1) as unknown as { data: unknown[] | null; error: { message: string } | null };
         }
         if (result.error && /traffic_forecast|column .* does not exist|schema cache/i.test(result.error.message)) {
-          result = await supabaseAdmin.from("superchargers").select(SELECT_COLS_WITHOUT_TRAFFIC).order("name").range(from, from + pageSize - 1);
+          result = await supabaseAdmin.from("superchargers").select(SELECT_COLS_WITHOUT_TRAFFIC).order("name").range(from, from + pageSize - 1) as unknown as { data: unknown[] | null; error: { message: string } | null };
         }
         if (result.error && /price_currency|column .* does not exist|schema cache/i.test(result.error.message)) {
           console.warn("[TeslaNavigation] Optionele parkeer-/valutakolom ontbreekt; compatibele dataset wordt geladen.", result.error.message);
-          result = await supabaseAdmin.from("superchargers").select(parkingBlocksMissing ? SELECT_COLS_WITHOUT_BOTH : SELECT_COLS_WITHOUT_CURRENCY).order("name").range(from, from + pageSize - 1);
+          result = await supabaseAdmin.from("superchargers").select(parkingBlocksMissing ? SELECT_COLS_WITHOUT_BOTH : SELECT_COLS_WITHOUT_CURRENCY).order("name").range(from, from + pageSize - 1) as unknown as { data: unknown[] | null; error: { message: string } | null };
         }
         if (result.error) throw new Error(result.error.message);
         const pageRows = ((result.data as unknown as Row[]) ?? []).map((row) => ({
@@ -573,13 +573,13 @@ export const upsertSupercharger = createServerFn({ method: "POST" })
 
     };
     if (data.id) {
-      const { error } = await context.supabase.from("superchargers").update(payload).eq("id", data.id);
+      const { error } = await context.supabase.from("superchargers").update(payload as never).eq("id", data.id);
       if (error) throw new Error(error.message);
       return { id: data.id };
     } else {
       const { data: inserted, error } = await context.supabase
         .from("superchargers")
-        .insert(payload)
+        .insert(payload as never)
         .select("id")
         .single();
       if (error) throw new Error(error.message);
