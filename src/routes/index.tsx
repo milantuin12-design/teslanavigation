@@ -1370,6 +1370,7 @@ function Index() {
         return {
           routeKm: projectOntoRoute(wp.lat, wp.lng, base.route.coordinates).km,
           chargeTo: Math.max(10, Math.min(100, wp.chargeTo || 80)),
+          chargeMinutes: wp.chargeMinutes,
           charger,
           kw: nearest
             ? effectiveChargeSpeedKw(parseMaxSpeed(nearest.stallTypes, nearest.maxSpeedKw, nearest.chargerConfigs), selectedModel, carMaxKwOverride)
