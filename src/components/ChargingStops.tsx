@@ -232,7 +232,7 @@ export default function ChargingStops({ stops, holidayMode = false, winterSports
 
   const summary = route && (
     <div className="rounded-2xl border border-white/10 bg-gradient-to-br from-slate-800/80 via-slate-900/80 to-blue-950/40 p-3 shadow-lg animate-fade-in">
-      <div className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-400">Route-overzicht</div>
+      <div className="mb-2 flex items-center justify-between gap-2"><div className="text-xs font-semibold uppercase tracking-wider text-slate-400">Route-overzicht</div><span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-1 text-[10px] font-semibold text-emerald-300">✓ Route is mogelijk</span></div>
       <div className="grid grid-cols-2 gap-2 text-xs">
         <div className="rounded-lg bg-white/5 p-2"><div className="text-slate-400">Afstand</div><div className="text-sm font-semibold text-white">{Math.round(total)} km</div></div>
         <div className="rounded-lg bg-white/5 p-2"><div className="text-slate-400">Aankomst</div><div className="text-sm font-semibold text-white">{arrivalTime ? time(arrivalTime) : '–'}{typeof arrivalPercent === 'number' ? ` · ${arrivalPercent}%` : ''}</div></div>
