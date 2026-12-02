@@ -532,7 +532,7 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
           const rawPriceCurrency = typeof charger.priceCurrency === "string" ? charger.priceCurrency.trim().toUpperCase() : "EUR";
           const priceCurrency = /^[A-Z]{3}$/.test(rawPriceCurrency) ? rawPriceCurrency : "EUR";
           const currentPriceText = new Intl.NumberFormat("nl-NL", { style: "currency", currency: priceCurrency }).format(currentKwhPrice);
-          popup += `<div style="margin-top:6px;padding:6px 8px;border-radius:7px;background:#eff6ff;color:#1e40af;font-weight:700;">⚡ Nu: ${escapeHtml(currentPriceText)} / kWh</div>`;
+          popup += `<div style="margin-top:6px;padding:6px 8px;border-radius:7px;background:#eff6ff;color:#1e40af;font-weight:700;">⚡ Nu: <span data-current-kwh-price>${escapeHtml(currentPriceText)} → €…</span> / kWh</div>`;
         }
 
         if (charger.notes) {
@@ -556,6 +556,20 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
           popup = popup.slice(0, outerClose) + '<div style="margin-top:6px;color:#64748b;font-size:11px;">Dubbelklik voor prijzen en parkeergeld</div>' + popup.slice(outerClose);
         }
         marker.bindPopup(popup);
+        marker.on('popupopen', async (event: L.PopupEvent) => {
+          const priceElement = event.popup.getElement()?.querySelector<HTMLElement>('[data-current-kwh-price]');
+          if (!priceElement || currentKwhPrice === null) return;
+          const rawCode = typeof charger.priceCurrency === "string" ? charger.priceCurrency.trim().toUpperCase() : "EUR";
+          const code = /^[A-Z]{3}$/.test(rawCode) ? rawCode : "EUR";
+          try {
+            const quote = await getCurrencyToEurRate(code);
+            const local = new Intl.NumberFormat("nl-NL", { style: "currency", currency: code }).format(currentKwhPrice);
+            const euro = new Intl.NumberFormat("nl-NL", { style: "currency", currency: "EUR" }).format(currentKwhPrice * quote.rate);
+            priceElement.textContent = code === "EUR" ? euro : `${local} → ${euro}`;
+          } catch {
+            priceElement.textContent = `${new Intl.NumberFormat("nl-NL", { style: "currency", currency: code }).format(currentKwhPrice)} · EUR-koers niet beschikbaar`;
+          }
+        });
         if (!hideOpeningHours) marker.on('dblclick', async (ev: L.LeafletMouseEvent) => {
           try {
             L.DomEvent.stop(ev);
