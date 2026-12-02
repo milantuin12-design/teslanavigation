@@ -1433,7 +1433,6 @@ export default function InputPanel({
               <div className="mt-1">Beschikbaarheid: {new Date(lastAvailabilityUpdate).toLocaleTimeString('nl-NL')}</div>
             )}
           </div>
-          </div>
           </div> : null}
       </div>
     </div>
