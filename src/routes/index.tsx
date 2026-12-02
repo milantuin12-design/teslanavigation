@@ -1997,7 +1997,7 @@ function Index() {
               </div>
             )}
             <div className="px-4 pt-3">
-              <button type="button" onClick={() => setShowSelfRouteMenu(v => !v)} className={`w-full rounded-xl border px-4 py-3 text-sm font-bold tracking-wide transition-colors ${showSelfRouteMenu ? "border-cyan-300 bg-cyan-400/15 text-cyan-100" : "border-cyan-500/50 bg-cyan-500/10 text-cyan-200 hover:bg-cyan-500/20"}`}>
+              <button type="button" onClick={() => { setShowRouteInputs(true); setShowSelfRouteMenu(v => !v); }} className={`w-full rounded-xl border px-4 py-3 text-sm font-bold tracking-wide transition-colors ${showSelfRouteMenu ? "border-cyan-300 bg-cyan-400/15 text-cyan-100" : "border-cyan-500/50 bg-cyan-500/10 text-cyan-200 hover:bg-cyan-500/20"}`}>
                 {showSelfRouteMenu ? "← TERUG NAAR ROUTEPLANNER" : "＋ ZELF ROUTE MAKEN"}
               </button>
             </div>
