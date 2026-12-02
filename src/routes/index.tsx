@@ -1636,7 +1636,7 @@ function Index() {
     applyPlan(0, selectedPlan);
     setCalculationProgress(100);
     return { ok: true, plan: selectedPlan };
-  }, [applyPlan, buildPlan, fetchRouteAlternatives, fetchTrafficRoutesFn, onlineTraffic, isFutureTrip]);
+  }, [applyPlan, buildPlan, fetchRouteAlternatives, fetchRouteWithInstructions, fetchTrafficRoutesFn, onlineTraffic, isFutureTrip]);
 
   const handleCalculate = useCallback(async () => {
     setError("");
