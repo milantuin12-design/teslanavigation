@@ -2065,7 +2065,6 @@ function Index() {
               minChargerSpeedKw={minChargerSpeedKw}
               avoidLowSpeed={avoidLowSpeed}
               avoidParkingFee={avoidParkingFee}
-              requireAccessibleStalls={requireAccessibleStalls}
               onlineTraffic={onlineTraffic}
               consumptionMode={consumptionMode}
               onConsumptionModeChange={setConsumptionMode}
