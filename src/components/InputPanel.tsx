@@ -1000,7 +1000,7 @@ export default function InputPanel({
                 </div>
               </div>
             )}
-            {/model\s*(s|x)/i.test(selectedModel) && modelYear < 2019 && (
+            {new RegExp("model\\s*(s|x)", "i").test(selectedModel) && modelYear < 2019 && (
               <div className="mt-2 space-y-2 rounded-lg border border-slate-700/60 bg-slate-800/40 p-2.5">
                 {modelYear < 2019 && (
                   <label className="flex items-center gap-2 text-xs text-slate-300">
