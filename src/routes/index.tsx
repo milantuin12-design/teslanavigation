@@ -1563,9 +1563,11 @@ function Index() {
         corridorRoutePromises.push(fetchRouteAlternatives(startPoint, endPoint, shapedVia));
       }
     }
+    // Normale route: één standaard wegroute, zoals vóór de alternatievenwijziging.
+    // Alleen bij expliciet gekozen "langs punt" proberen we meerdere corridorvormen.
     const basePromise = corridors.length > 0
       ? Promise.all(corridorRoutePromises).then((groups) => groups.flat())
-      : fetchRouteAlternatives(startPoint, endPoint, normalVia);
+      : fetchRouteWithInstructions(startPoint, endPoint, normalVia).then((route) => route ? [route] : []);
     // Verkeersroutes bevatten geen corridor-shaping; gebruik ze daarom niet
     // wanneer "langs punt" actief is, anders kunnen ze geldige kandidaten verdringen.
     const trafficPromise = onlineTraffic && !isFutureTrip && corridors.length === 0
@@ -1609,11 +1611,8 @@ function Index() {
     }
     setCalculationProgress(48);
 
-    // Het aantal gewenste routes schaalt mee met de afstand van de snelste basisroute.
-    // Vraag alleen de benodigde varianten verder door de energie-/laadstopberekening.
-    const shortestBase = [...bases].sort((a, b) => a.route.totalTimeMin - b.route.totalTimeMin)[0];
-    const wantedRoutes = desiredRouteCount(shortestBase?.route.totalDistanceKm ?? 0);
-    const candidates = [...bases].sort((a, b) => a.route.totalTimeMin - b.route.totalTimeMin).slice(0, wantedRoutes);
+    // Bereken alleen de gekozen normale route; geen route-alternatieven meer tonen.
+    const candidates = [bases[0]];
     let completed = 0;
     const plans = (await Promise.all(candidates.map(async (base) => {
       const plan = await buildPlan(base, fromCoord, toCoord, fromBattery, extraWaypoints);
@@ -1632,11 +1631,11 @@ function Index() {
       const unknownB = b.stops.filter((stop) => stop.charger.status === "unknown").length;
       return unknownA - unknownB || a.route.totalDistanceKm - b.route.totalDistanceKm;
     });
-    const limited = plans.slice(0, wantedRoutes);
-    setRouteOptions(limited);
-    applyPlan(0, limited[0]);
+    const selectedPlan = plans[0];
+    setRouteOptions([selectedPlan]);
+    applyPlan(0, selectedPlan);
     setCalculationProgress(100);
-    return { ok: true, plan: limited[0] };
+    return { ok: true, plan: selectedPlan };
   }, [applyPlan, buildPlan, fetchRouteAlternatives, fetchTrafficRoutesFn, onlineTraffic, isFutureTrip]);
 
   const handleCalculate = useCallback(async () => {
