@@ -570,7 +570,7 @@ function AdminPage() {
       opening_time: editing.opening_time || null,
       closing_time: editing.closing_time || null,
       trailer_friendly: !!editing.trailer_friendly,
-      is_available: editing.is_available !== false,
+      is_available: !["temp_closed", "long_closed", "works_closed", "permanent_closed"].includes(editing.status),
       // Tariefblokken zijn leidend: zodra er blokken zijn, staat parkeergeld automatisch aan.
       parking_fee: !!editing.parking_fee || !!editing.parking_blocks?.length,
       parking_fee_amount: editing.parking_fee_amount ?? null,
@@ -652,11 +652,12 @@ function AdminPage() {
   const setTemporaryClosureDays = (days: number) => {
     if (!editing) return;
     const reopen = new Date(Date.now() + Math.max(1, days) * 86400000);
-    const status = editing.status || "temp_closed";
+    const currentStatus = editing.status || "operational";
+    const status: ChargerLifecycleStatus = currentStatus === "unknown" ? "unknown" : ["temp_closed", "long_closed", "works_closed"].includes(currentStatus) ? currentStatus : "temp_closed";
     setEditing({
       ...editing,
       status,
-      is_available: status === "unknown" ? true : false,
+      is_available: status === "unknown",
       reopen_at: reopen.toISOString(),
       closure: { ...(editing.closure || {}), until: reopen.toISOString().slice(0, 10) },
     });
@@ -1176,7 +1177,7 @@ function AdminPage() {
                       <div className="grid grid-cols-4 gap-2 mt-1">
                         {[1, 3, 7, 14].map((days) => <Button key={days} type="button" size="sm" variant="outline" onClick={() => setTemporaryClosureDays(days)}>{days} {days === 1 ? "dag" : "dagen"}</Button>)}
                       </div>
-                      <Input type="datetime-local" value={editing.reopen_at ? editing.reopen_at.slice(0, 16) : ""} onChange={(e) => setEditing({ ...editing, is_available: editing.status === "unknown" ? true : false, reopen_at: e.target.value ? new Date(e.target.value).toISOString() : null })} className="mt-2 bg-slate-800 border-slate-700" />
+                      <Input type="datetime-local" value={editing.reopen_at ? editing.reopen_at.slice(0, 16) : ""} onChange={(e) => setEditing({ ...editing, reopen_at: e.target.value ? new Date(e.target.value).toISOString() : null })} className="mt-2 bg-slate-800 border-slate-700" />
                     </div>}
                     <div className="grid grid-cols-2 gap-2">
                       <div>
