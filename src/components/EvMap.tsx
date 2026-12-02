@@ -443,6 +443,15 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
           popup += `<div style="margin-top:4px;display:grid;gap:2px;color:#334155;">${statusLines.slice(1).map((line) => `<div>${escapeHtml(line)}</div>`).join('')}</div>`;
         }
 
+        if (charger.closure?.upcoming) {
+          const period = [charger.closure.plannedFrom, charger.closure.plannedUntil].filter(Boolean).join(' t/m ');
+          popup += `<div style="margin-top:7px;padding:7px 9px;border:1px solid #f59e0b;border-radius:7px;background:#fffbeb;color:#92400e;"><strong>⚠ Binnenkort gesloten</strong>${period ? `<div style="margin-top:2px;font-size:11px;">Periode: ${escapeHtml(period)}</div>` : ''}${charger.closure.upcomingReason ? `<div style="margin-top:2px;font-size:11px;">${escapeHtml(charger.closure.upcomingReason)}</div>` : ''}</div>`;
+        }
+        if (charger.works?.upcoming) {
+          const period = [charger.works.plannedFrom, charger.works.plannedUntil].filter(Boolean).join(' t/m ');
+          popup += `<div style="margin-top:7px;padding:7px 9px;border:1px solid #38bdf8;border-radius:7px;background:#f0f9ff;color:#075985;"><strong>🔧 Binnenkort werkzaamheden</strong>${period ? `<div style="margin-top:2px;font-size:11px;">Periode: ${escapeHtml(period)}</div>` : ''}${charger.works.upcomingReason ? `<div style="margin-top:2px;font-size:11px;">${escapeHtml(charger.works.upcomingReason)}</div>` : ''}</div>`;
+        }
+
         if (hideSpeed) {
           popup += `<div style="margin-top:6px;color:#b45309;font-weight:600;">Gegevens nog onbekend</div>`;
         } else if (configs.length > 0) {
