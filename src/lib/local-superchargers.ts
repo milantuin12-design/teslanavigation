@@ -41,8 +41,10 @@ function normalizeTariffMatch(value: string) {
 }
 
 function withBundledTariff(row: LocalRow, tariffs: any[]): LocalRow {
-  // Curated bundled tariffs must override stale/legacy D1 price fields and apply
-  // regardless of the admin status spelling (e.g. Beschikbaar/available).
+  // Een handmatig beheerd D1-record is altijd leidend: een land-/datasetprijs
+  // mag nooit een door de beheerder ingevoerd tarief vervangen.
+  if (row.data_source === "manual") return row;
+  // Curated bundled tariffs may fill missing prices on automatic records.
   const country = normalizeTariffMatch(row.country ?? "");
   const name = normalizeTariffMatch([row.name, row.city, row.province].filter(Boolean).join(" "));
   const candidates = tariffs.flatMap((tariff) => (tariff.match ?? []).flatMap((term: string) => {
