@@ -543,6 +543,12 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
           const currentPriceText = new Intl.NumberFormat("nl-NL", { style: "currency", currency: priceCurrency }).format(currentKwhPrice);
           popup += `<div style="margin-top:6px;padding:6px 8px;border-radius:7px;background:#eff6ff;color:#1e40af;font-weight:700;">⚡ Nu: <span data-current-kwh-price>${escapeHtml(currentPriceText)} → €…</span> / kWh</div>`;
         }
+        const minuteRates = (charger.priceBlocks ?? []).filter((block) => block?.type === "power" && typeof block.pricePerMinute === "number" && Number.isFinite(block.pricePerMinute) && block.pricePerMinute >= 0).map((block) => block.pricePerMinute as number);
+        if (minuteRates.length > 0) {
+          const minMinuteRate = Math.min(...minuteRates);
+          const maxMinuteRate = Math.max(...minuteRates);
+          popup += `<div style="margin-top:6px;padding:6px 8px;border-radius:7px;background:#fff7ed;color:#9a3412;font-weight:700;">⏱️ Actueel tarief: <span data-current-minute-range>${escapeHtml(new Intl.NumberFormat("nl-NL", { style: "currency", currency: "EUR" }).format(minMinuteRate))}–${escapeHtml(new Intl.NumberFormat("nl-NL", { style: "currency", currency: "EUR" }).format(maxMinuteRate))}</span> / min</div>`;
+        }
 
         if (charger.notes) {
           popup += `<div style="margin-top:6px;color:#64748b;font-size:11px;font-style:italic;">${escapeHtml(charger.notes)}</div>`;
@@ -577,6 +583,20 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
             priceElement.textContent = code === "EUR" ? euro : `${local} → ${euro}`;
           } catch {
             priceElement.textContent = `${new Intl.NumberFormat("nl-NL", { style: "currency", currency: code }).format(currentKwhPrice)} · EUR-koers niet beschikbaar`;
+          }
+          const minuteElement = event.popup.getElement()?.querySelector<HTMLElement>('[data-current-minute-range]');
+          if (minuteElement) {
+            const rates = (charger.priceBlocks ?? []).filter((block) => block?.type === "power" && typeof block.pricePerMinute === "number" && Number.isFinite(block.pricePerMinute) && block.pricePerMinute >= 0).map((block) => block.pricePerMinute as number);
+            if (rates.length) {
+              const code = typeof charger.priceCurrency === "string" && /^[A-Z]{3}$/.test(charger.priceCurrency.trim().toUpperCase()) ? charger.priceCurrency.trim().toUpperCase() : "EUR";
+              try {
+                const quote = await getCurrencyToEurRate(code);
+                const format = (value: number) => new Intl.NumberFormat("nl-NL", { style: "currency", currency: "EUR" }).format(value * quote.rate);
+                minuteElement.textContent = `${format(Math.min(...rates))}–${format(Math.max(...rates))}`;
+              } catch {
+                minuteElement.textContent = `${new Intl.NumberFormat("nl-NL", { style: "currency", currency: code }).format(Math.min(...rates))}–${new Intl.NumberFormat("nl-NL", { style: "currency", currency: code }).format(Math.max(...rates))}`;
+              }
+            }
           }
         });
         if (!hideOpeningHours) marker.on('dblclick', async (ev: L.LeafletMouseEvent) => {
