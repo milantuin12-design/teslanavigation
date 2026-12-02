@@ -533,7 +533,7 @@ export interface CalcChargingOptions {
   /** CCS niet bruikbaar (Model S/X vóór 2019 zonder CCS-adapter). */
   ccsBlocked?: boolean;
   /** Verplichte laadmomenten bij tussenstops (km langs de route). */
-  forcedStops?: { routeKm: number; chargeTo: number; charger: Supercharger; kw: number }[];
+  forcedStops?: { routeKm: number; chargeTo: number; chargeMinutes?: number; charger: Supercharger; kw: number }[];
   /** Laders die de gebruiker heeft geweigerd (bijv. status Onbekend of 'liever niet laden'). Id of naam. */
   excludeIds?: string[];
   /** Na afwijzen van een onbekende locatie: kies de dichtstbijzijnde haalbare volgende lader. */
@@ -726,7 +726,17 @@ export function calculateChargingStops(
       if (atForced >= minSafetyPercent) {
         pendingForced.shift();
         const before = Math.round(atForced);
-        const after = Math.max(before, Math.min(100, nextForced.chargeTo));
+        let after = Math.max(before, Math.min(100, nextForced.chargeTo));
+        if (typeof nextForced.chargeMinutes === "number" && nextForced.chargeMinutes > 0) {
+          const availableMinutes = Math.max(0, nextForced.chargeMinutes);
+          let durationTarget = before;
+          for (let candidate = before + 1; candidate <= 100; candidate++) {
+            const candidateMinutes = calculateChargeDuration(before, candidate, kWhNow, Math.min(nextForced.kw, stationMaxKw), modelName, carMaxKwOverride);
+            if (candidateMinutes <= availableMinutes) durationTarget = candidate;
+            else break;
+          }
+          after = Math.max(before, durationTarget);
+        }
         const kWhNow = batteryCapacityKWhOverride || teslaBatteryKWh[modelName] || 79;
         // Ook bij verplichte tussenstops geldt de laagste limiet van de
         // gekozen laadconfiguratie en de daadwerkelijke Superchargerlocatie.
