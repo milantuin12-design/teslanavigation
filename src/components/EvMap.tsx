@@ -540,14 +540,15 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
         if (currentKwhPrice !== null) {
           const rawPriceCurrency = typeof charger.priceCurrency === "string" ? charger.priceCurrency.trim().toUpperCase() : "EUR";
           const priceCurrency = /^[A-Z]{3}$/.test(rawPriceCurrency) ? rawPriceCurrency : "EUR";
-          const currentPriceText = new Intl.NumberFormat("nl-NL", { style: "currency", currency: priceCurrency }).format(currentKwhPrice);
-          popup += `<div style="margin-top:6px;padding:6px 8px;border-radius:7px;background:#eff6ff;color:#1e40af;font-weight:700;">⚡ Nu: <span data-current-kwh-price>${escapeHtml(currentPriceText)} → €…</span> / kWh</div>`;
+          const currentPriceText = currentKwhPrice === 0 ? "GRATIS" : new Intl.NumberFormat("nl-NL", { style: "currency", currency: priceCurrency }).format(currentKwhPrice);
+          popup += `<div style="margin-top:6px;padding:6px 8px;border-radius:7px;background:#eff6ff;color:#1e40af;font-weight:700;">⚡ Nu: <span data-current-kwh-price>${escapeHtml(currentPriceText)}${currentKwhPrice === 0 ? "" : " → €…"}</span> / kWh</div>`;
         }
         const minuteRates = (charger.priceBlocks ?? []).filter((block) => block?.type === "power" && typeof block.pricePerMinute === "number" && Number.isFinite(block.pricePerMinute) && block.pricePerMinute >= 0).map((block) => block.pricePerMinute as number);
         if (minuteRates.length > 0) {
           const minMinuteRate = Math.min(...minuteRates);
           const maxMinuteRate = Math.max(...minuteRates);
-          popup += `<div style="margin-top:6px;padding:6px 8px;border-radius:7px;background:#fff7ed;color:#9a3412;font-weight:700;">⏱️ Actueel tarief: <span data-current-minute-range>${escapeHtml(new Intl.NumberFormat("nl-NL", { style: "currency", currency: "EUR" }).format(minMinuteRate))}–${escapeHtml(new Intl.NumberFormat("nl-NL", { style: "currency", currency: "EUR" }).format(maxMinuteRate))}</span> / min</div>`;
+          const minuteRangeText = minMinuteRate === 0 && maxMinuteRate === 0 ? "GRATIS" : `${new Intl.NumberFormat("nl-NL", { style: "currency", currency: "EUR" }).format(minMinuteRate)}–${new Intl.NumberFormat("nl-NL", { style: "currency", currency: "EUR" }).format(maxMinuteRate)}`;
+          popup += `<div style="margin-top:6px;padding:6px 8px;border-radius:7px;background:#fff7ed;color:#9a3412;font-weight:700;">⏱️ Actueel tarief: <span data-current-minute-range>${escapeHtml(minuteRangeText)}</span> / min</div>`;
         }
 
         if (charger.notes) {
@@ -578,6 +579,7 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
           const code = /^[A-Z]{3}$/.test(rawCode) ? rawCode : "EUR";
           try {
             const quote = await getCurrencyToEurRate(code);
+            if (currentKwhPrice === 0) { priceElement.textContent = "GRATIS"; return; }
             const local = new Intl.NumberFormat("nl-NL", { style: "currency", currency: code }).format(currentKwhPrice);
             const euro = new Intl.NumberFormat("nl-NL", { style: "currency", currency: "EUR" }).format(currentKwhPrice * quote.rate);
             priceElement.textContent = code === "EUR" ? euro : `${local} → ${euro}`;
@@ -588,13 +590,16 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
           if (minuteElement) {
             const rates = (charger.priceBlocks ?? []).filter((block) => block?.type === "power" && typeof block.pricePerMinute === "number" && Number.isFinite(block.pricePerMinute) && block.pricePerMinute >= 0).map((block) => block.pricePerMinute as number);
             if (rates.length) {
+              const minRate = Math.min(...rates);
+              const maxRate = Math.max(...rates);
+              if (minRate === 0 && maxRate === 0) { minuteElement.textContent = "GRATIS"; return; }
               const code = typeof charger.priceCurrency === "string" && /^[A-Z]{3}$/.test(charger.priceCurrency.trim().toUpperCase()) ? charger.priceCurrency.trim().toUpperCase() : "EUR";
               try {
                 const quote = await getCurrencyToEurRate(code);
                 const format = (value: number) => new Intl.NumberFormat("nl-NL", { style: "currency", currency: "EUR" }).format(value * quote.rate);
-                minuteElement.textContent = `${format(Math.min(...rates))}–${format(Math.max(...rates))}`;
+                minuteElement.textContent = `${format(minRate)}–${format(maxRate)}`;
               } catch {
-                minuteElement.textContent = `${new Intl.NumberFormat("nl-NL", { style: "currency", currency: code }).format(Math.min(...rates))}–${new Intl.NumberFormat("nl-NL", { style: "currency", currency: code }).format(Math.max(...rates))}`;
+                minuteElement.textContent = `${new Intl.NumberFormat("nl-NL", { style: "currency", currency: code }).format(minRate)}–${new Intl.NumberFormat("nl-NL", { style: "currency", currency: code }).format(maxRate)}`;
               }
             }
           }
@@ -622,6 +627,7 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
           const euroMoney = (v: number) => new Intl.NumberFormat('nl-NL', { style: 'currency', currency: 'EUR' }).format(v * exchangeRate);
           const eur = (v?: number | null) => {
             if (typeof v !== 'number' || !Number.isFinite(v)) return '—';
+            if (v === 0) return 'GRATIS';
             if (currency === 'EUR') return euroMoney(v);
             if (exchangeRateError) return `${localMoney(v)} · EUR-koers niet beschikbaar`;
             return `${localMoney(v)} → ${euroMoney(v)}`;
