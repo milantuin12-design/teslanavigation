@@ -1110,7 +1110,7 @@ function Index() {
 
     const coordString = allPoints.map((c) => `${c[0]},${c[1]}`).join(";");
 
-    const baseQuery = `overview=full&geometries=geojson&steps=true&alternatives=5`;
+    const baseQuery = `overview=simplified&geometries=geojson&steps=true&alternatives=false`;
     const osrmUrls = [
       ...(avoidMotorway ? [
         `https://router.project-osrm.org/route/v1/driving/${coordString}?${baseQuery}&exclude=motorway`,
@@ -1120,41 +1120,35 @@ function Index() {
       `https://routing.openstreetmap.de/routed-car/route/v1/driving/${coordString}?${baseQuery}`,
     ];
 
-    for (const osrmUrl of osrmUrls) {
+    const parseResponse = async (osrmUrl: string): Promise<{ route: RouteResult; steps: RouteStep[] } | null> => {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 15000);
       try {
-        const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 4500);
-        let response: Response;
-        try {
-          response = await fetch(osrmUrl, { signal: controller.signal });
-        } finally {
-          clearTimeout(timeoutId);
-        }
-        if (response.ok) {
-          const data = await response.json();
-          if (data.routes && data.routes.length > 0) {
-              const osrmRoute: OSRMRoute = data.routes[Math.min(alternativeIndex, data.routes.length - 1)];
-            const steps: RouteStep[] = [];
-            if (osrmRoute.legs) {
-              for (const leg of osrmRoute.legs) {
-                steps.push(...leg.steps);
-              }
-            }
-            return {
-              route: {
-                coordinates: osrmRoute.geometry.coordinates,
-                totalDistanceKm: Math.round(osrmRoute.distance / 1000),
-                totalTimeMin: Math.round(osrmRoute.duration / 60),
-              },
-              steps,
-            };
-          }
-        }
+        const response = await fetch(osrmUrl, { signal: controller.signal });
+        if (!response.ok) return null;
+        const data = await response.json();
+        if (!Array.isArray(data.routes) || data.routes.length === 0) return null;
+        const osrmRoute: OSRMRoute = data.routes[Math.min(alternativeIndex, data.routes.length - 1)];
+        const steps: RouteStep[] = [];
+        for (const leg of osrmRoute.legs ?? []) steps.push(...(leg.steps ?? []));
+        return {
+          route: {
+            coordinates: osrmRoute.geometry.coordinates,
+            totalDistanceKm: Math.round(osrmRoute.distance / 1000),
+            totalTimeMin: Math.round(osrmRoute.duration / 60),
+          },
+          steps,
+        };
       } catch {
-        // try next
+        return null;
+      } finally {
+        clearTimeout(timeoutId);
       }
-    }
-    return null;
+    };
+
+    // Parallel providers with a generous timeout for routes with multiple charging stops.
+    const routed = await Promise.all(osrmUrls.map(parseResponse));
+    return routed.find((result): result is { route: RouteResult; steps: RouteStep[] } => result !== null) ?? null;
   }, []);
 
   /** Haalt snel meerdere routevarianten op via twee onafhankelijke OSRM-providers. */
