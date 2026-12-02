@@ -7,7 +7,7 @@ import 'leaflet.markercluster/dist/MarkerCluster.Default.css';
 import { Supercharger, ChargingStop, RouteResult, ChargerStatus, constructionStepLabels, ConstructionStep, ChargerConfig, ParkingFeeBlock } from '@/lib/tesla-types';
 import { describeChargerStatus, formatChargerConfig, formatOpeningHoursSummary, getChargerConfigs, getChargerStatus, isVisibleOnMap, getTotalStallsFromConfigs, getOpenStalls, formatStallAvailability, isChargerUsable, normalizeChargerConfigs, normalizeOpeningHours, openingDayKeys, openingDayLabels, parseMaxSpeed, shouldHideSpeed } from '@/lib/tesla-utils';
 import { getTrafficForecastAt, isSnowRegion } from '@/lib/traffic-forecast';
-import { estimateChargingCost } from '@/lib/charging-cost';
+import { estimateChargingCost, getCurrentKwhPrice } from '@/lib/charging-cost';
 
 
 // Exchange rates are reference rates, cached in memory for 24 hours.
@@ -525,6 +525,14 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
         const hideOpeningHours = status === 'In aanbouw' || status === 'Vergunning aangevraagd';
         if (!hideOpeningHours) {
           popup += `<div style="margin-top:3px;color:#475569;">${escapeHtml(formatOpeningHoursSummary(charger))}</div>`;
+        }
+
+        const currentKwhPrice = getCurrentKwhPrice(charger.priceBlocks, charger.pricePerKwh, new Date());
+        if (currentKwhPrice !== null) {
+          const rawPriceCurrency = typeof charger.priceCurrency === "string" ? charger.priceCurrency.trim().toUpperCase() : "EUR";
+          const priceCurrency = /^[A-Z]{3}$/.test(rawPriceCurrency) ? rawPriceCurrency : "EUR";
+          const currentPriceText = new Intl.NumberFormat("nl-NL", { style: "currency", currency: priceCurrency }).format(currentKwhPrice);
+          popup += `<div style="margin-top:6px;padding:6px 8px;border-radius:7px;background:#eff6ff;color:#1e40af;font-weight:700;">⚡ Nu: ${escapeHtml(currentPriceText)} / kWh</div>`;
         }
 
         if (charger.notes) {
