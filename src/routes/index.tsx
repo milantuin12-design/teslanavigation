@@ -1432,10 +1432,11 @@ function Index() {
     }
 
     const finalWaypoints = [
-      // Alleen echte tussenstops worden als routepunt doorgegeven.
-      // 'Langs punt'-corridors zijn een voorkeur voor de route, nooit een stop/verplicht waypoint.
+      // Gewone tussenpunten blijven behouden; corridorpunten zijn geen verplichte stops.
       ...extraWaypoints.filter((point) => !point.corridor).map((point) => ({ point: [point.lng, point.lat] as [number, number], km: projectOntoRoute(point.lat, point.lng, base.route.coordinates).km })),
-      ...result.stops.filter((stop) => !stop.forced).map((stop) => ({ point: [stop.charger.lng, stop.charger.lat] as [number, number], km: stop.distanceFromStart })),
+      // Routeer via de daadwerkelijke Supercharger-locatie voor iedere berekende laadstop,
+      // inclusief geforceerde stops (die kunnen iets afwijken van het gekozen tussenpunt).
+      ...result.stops.map((stop) => ({ point: [stop.charger.lng, stop.charger.lat] as [number, number], km: stop.distanceFromStart })),
     ].sort((a, b) => a.km - b.km).map((entry) => entry.point);
 
     // Bij 'langs punt' behouden we de gekozen corridor-route exact.
@@ -1451,7 +1452,8 @@ function Index() {
           0,
         );
     if (!finalResult) {
-      return { route: base.route, steps: base.steps, stops: result.stops, arrivalPercent: result.arrivalPercent, whatIf };
+      // Toon nooit stilzwijgend de basisroute als die niet langs de verplichte laadstops loopt.
+      return null;
     }
 
     // Uitsluitend op verbruik: bereik = bruikbare kWh / kWh per km.
