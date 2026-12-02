@@ -128,6 +128,9 @@ type EuroRates = Record<string, number>;
 function convertToEuro(amount: number, currency: string | undefined, rates: EuroRates): number | null {
   const code = (currency || "EUR").trim().toUpperCase();
   if (!Number.isFinite(amount)) return null;
+  // Zero is currency-independent: a genuinely free charge must never become "unknown"
+  // just because an exchange-rate lookup is unavailable.
+  if (amount === 0) return 0;
   if (code === "EUR") return amount;
   const rate = rates[code];
   return Number.isFinite(rate) && rate > 0 ? amount * rate : null;
