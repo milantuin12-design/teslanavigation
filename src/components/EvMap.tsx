@@ -407,8 +407,8 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
         );
         if (!points.length) continue;
         const latLngs = points.map(([lat, lng]) => [lat, lng] as L.LatLngExpression);
-        const color = incident.kind === "jam" ? "#dc2626" : incident.kind === "closure" ? "#7c3aed" : "#f59e0b";
-        const symbol = incident.kind === "jam" ? "🚗" : incident.kind === "closure" ? "⛔" : "🚧";
+        const color = "#dc2626";
+        const symbol = "🚗";
         const popup = '<div style="min-width:190px;color:#0f172a"><strong>' + escapeHtml(incident.title) + '</strong><div style="margin-top:5px;font-size:12px">' + escapeHtml(incident.description) + '</div><div style="margin-top:6px;font-size:10px;color:#64748b">Bron: NDW · actuele verkeersmelding</div></div>';
         if (latLngs.length > 1) {
           L.polyline(latLngs, { color, weight: 7, opacity: 0.88, lineCap: "round" }).bindPopup(popup).addTo(layer);
@@ -417,7 +417,7 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
         const marker = L.marker([middle[0], middle[1]], {
           icon: L.divIcon({
             className: "ndw-traffic-incident",
-            html: '<div style="display:flex;align-items:center;gap:4px;padding:4px 7px;border-radius:999px;background:' + color + ';border:2px solid #fff;box-shadow:0 2px 7px rgba(0,0,0,.4);color:#fff;font:700 11px system-ui;white-space:nowrap">' + symbol + ' ' + escapeHtml(incident.kind === "jam" ? "File" : incident.kind === "closure" ? "Afsluiting" : "Werkzaamheden") + '</div>',
+            html: '<div style="display:flex;align-items:center;gap:4px;padding:4px 7px;border-radius:999px;background:' + color + ';border:2px solid #fff;box-shadow:0 2px 7px rgba(0,0,0,.4);color:#fff;font:700 11px system-ui;white-space:nowrap">' + symbol + ' ' + "File" + '</div>',
             iconSize: [112, 28],
             iconAnchor: [56, 14],
           }),
