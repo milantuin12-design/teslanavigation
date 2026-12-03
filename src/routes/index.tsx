@@ -2529,7 +2529,13 @@ function Index() {
               };
               // Altijd eerst lokaal bewaren; cloud is een extra kopie.
               cacheSavedRouteRow({ ...row, start_address: null, end_address: null, created_at: new Date().toISOString() });
-              saveLocalRoute({ id: row.id, name: row.name, createdAt: new Date().toISOString() } as LocalRoute);
+              saveLocalRoute({
+                id: row.id, name: row.name, createdAt: new Date().toISOString(),
+                startAddress: prefill?.start ?? null, endAddress: prefill?.dest ?? null,
+                modelName: selectedModel, totalDistanceKm: route.totalDistanceKm,
+                totalTimeMin: Math.round(route.totalTimeMin),
+                payload: row.payload as Record<string, unknown>,
+              });
               let cloudOk = false;
               try {
                 await saveMyRoute({ data: row });
