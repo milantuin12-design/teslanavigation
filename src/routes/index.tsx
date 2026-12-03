@@ -59,7 +59,7 @@ import {
   elevationConsumptionMultiplier,
   fetchElevationProfile,
 } from "@/lib/tesla-utils";
-import { fetchTrafficRoutes } from "@/lib/traffic.functions";
+import { fetchTrafficRoutes, fetchTrafficIncidents, type TrafficIncident } from "@/lib/traffic.functions";
 import { getTrafficForecastAt, isSnowRegion } from "@/lib/traffic-forecast";
 
 import { mapCloudSuperchargers, readCachedPublicSuperchargers, writeCachedPublicSuperchargers } from "@/lib/local-superchargers";
@@ -166,6 +166,13 @@ function desiredRouteCount(distanceKm: number): number {
   return 1;
 }
 
+function incidentTouchesRoute(incident: TrafficIncident, route: RouteResult, thresholdKm = 0.18): boolean {
+  return incident.coordinates.some(([lat, lng]) => Number.isFinite(lat) && Number.isFinite(lng) && distanceToRoute(lat, lng, route.coordinates) <= thresholdKm);
+}
+
+function routeHasClosure(route: RouteResult, incidents: TrafficIncident[]): boolean {
+  return incidents.some((incident) => incident.kind === "closure" && incidentTouchesRoute(incident, route));
+}
 function Index() {
   const [superchargerLabOpen, setSuperchargerLabOpen] = useState(false);
   const [startCoord, setStartCoord] = useState<{ lat: number; lng: number } | null>(null);
@@ -800,6 +807,7 @@ function Index() {
   const elevationWeatherCacheRef = useRef<Map<string, ElevationWeather>>(new Map());
   const elevationWeatherPendingRef = useRef<Map<string, Promise<ElevationWeather>>>(new Map());
   const fetchTrafficRoutesFn = useServerFn(fetchTrafficRoutes);
+  const fetchTrafficIncidentsFn = useServerFn(fetchTrafficIncidents);
   const trailerReductionEffective = trailerEnabled ? trailerReductionPercent : 0;
 
   const catalogueBatteryForRange = packKWh;
@@ -1634,7 +1642,8 @@ function Index() {
     const trafficPromise = onlineTraffic && !isFutureTrip && corridors.length === 0
       ? fetchTrafficRoutesFn({ data: { origin: fromCoord, destination: toCoord, waypoints: via.map(({ lat, lng }) => ({ lat, lng })), avoidHighways: false, alternatives: true } })
       : Promise.resolve(null);
-    const [offlineBases, trafficRoutes] = await Promise.all([basePromise, trafficPromise]);
+    const incidentsPromise = onlineTraffic && !isFutureTrip ? fetchTrafficIncidentsFn().catch(() => [] as TrafficIncident[]) : Promise.resolve([] as TrafficIncident[]);
+    const [offlineBases, trafficRoutes, trafficIncidents] = await Promise.all([basePromise, trafficPromise, incidentsPromise]);
     if (calculationId !== calculationIdRef.current) return { ok: false, error: "Berekening vervangen." };
     setCalculationProgress(32);
     let bases = offlineBases;
@@ -1646,6 +1655,32 @@ function Index() {
       bases = [...trafficBases, ...bases].filter((candidate, index, all) => all.findIndex((other) => Math.abs(other.route.totalDistanceKm - candidate.route.totalDistanceKm) < 3) === index).slice(0, 10);
     }
     if (bases.length === 0) return { ok: false, error: "De routeproviders hebben geen route teruggegeven. Probeer het opnieuw; het aantal alternatieve routes is geen vereiste." };
+
+    // Filter actuele afsluitingen tegen de echte routegeometrie, niet tegen het kaartvenster.
+    if (onlineTraffic && !isFutureTrip) {
+      const closures = trafficIncidents.filter((incident) => incident.kind === "closure");
+      if (closures.length) {
+        const safeBases = bases.filter((base) => !routeHasClosure(base.route, closures));
+        if (safeBases.length) {
+          bases = safeBases;
+        } else if (corridors.length === 0 && normalVia.length === 0 && bases.length) {
+          const closure = closures[0];
+          const midLat = closure.coordinates.reduce((sum, p) => sum + p[0], 0) / closure.coordinates.length;
+          const midLng = closure.coordinates.reduce((sum, p) => sum + p[1], 0) / closure.coordinates.length;
+          const first = closure.coordinates[0], last = closure.coordinates[closure.coordinates.length - 1];
+          const dx = (last[1] - first[1]) * Math.max(0.2, Math.cos(midLat * Math.PI / 180));
+          const dy = last[0] - first[0];
+          const norm = Math.hypot(dx, dy) || 1;
+          const bypasses: [number, number][] = [1, -1].map((side) => [midLng + side * (-dy / norm) * 0.025, midLat + side * (dx / norm) * 0.025]);
+          const detours = (await Promise.all(bypasses.map((point) => fetchRouteAlternatives(startPoint, endPoint, [point])))).flat();
+          const safeDetours = detours.filter((base) => !routeHasClosure(base.route, closures));
+          if (safeDetours.length) bases = safeDetours;
+          else return { ok: false, error: "Er staat een wegafsluiting op de route. Ik kon geen veilige omleiding vinden en toon daarom geen route over de afgesloten weg." };
+        } else {
+          return { ok: false, error: "Alle gevonden routes lopen langs een actuele wegafsluiting. Pas je via-punten aan of probeer het later opnieuw." };
+        }
+      }
+    }
 
     // "Langs punt": accepteer uitsluitend routes die werkelijk binnen iedere ingestelde straal lopen.
     if (corridors.length > 0) {
@@ -1696,7 +1731,7 @@ function Index() {
     applyPlan(0, selectedPlan);
     setCalculationProgress(100);
     return { ok: true, plan: selectedPlan };
-  }, [applyPlan, buildPlan, fetchRouteAlternatives, fetchRouteWithInstructions, fetchTrafficRoutesFn, onlineTraffic, isFutureTrip]);
+  }, [applyPlan, buildPlan, fetchRouteAlternatives, fetchRouteWithInstructions, fetchTrafficRoutesFn, fetchTrafficIncidentsFn, onlineTraffic, isFutureTrip]);
 
   const handleCalculate = useCallback(async () => {
     setError("");
