@@ -104,7 +104,11 @@ export default function ChargerFilters({ filters, onChange, chargers, visibleCou
     filters.openNow ||
     filters.lowSpeedOnly ||
     filters.country ||
-    filters.ownerId;
+    filters.ownerId ||
+    filters.minStalls > 0 ||
+    filters.maxStalls > 0 ||
+    filters.exactStalls !== null ||
+    filters.lowSpeedOnly;
 
   return (
     <div className="rounded-xl border border-slate-700/60 bg-slate-900/80 backdrop-blur-md shadow-xl overflow-hidden transition-all">
@@ -186,6 +190,17 @@ export default function ChargerFilters({ filters, onChange, chargers, visibleCou
             </div>
           )}
 
+          {/* Aantal laadplekken */}
+          <div>
+            <div className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1.5">Aantal laadplekken</div>
+            <div className="grid grid-cols-3 gap-2">
+              <label className="text-[10px] text-slate-400">Exact<input type="number" min="1" value={filters.exactStalls ?? ""} onChange={(e) => { const value = e.target.value === "" ? null : Math.max(1, Number(e.target.value)); onChange({ ...filters, exactStalls: value, minStalls: 0, maxStalls: 0 }); }} placeholder="Alle" className="mt-1 w-full min-w-0 rounded-lg border border-slate-700/60 bg-slate-950/70 px-2 py-2 text-xs text-white focus:border-blue-500 focus:outline-none" /></label>
+              <label className="text-[10px] text-slate-400">Minimaal<input type="number" min="0" value={filters.minStalls || ""} onChange={(e) => onChange({ ...filters, minStalls: Math.max(0, Number(e.target.value) || 0), exactStalls: null })} placeholder="Geen" className="mt-1 w-full min-w-0 rounded-lg border border-slate-700/60 bg-slate-950/70 px-2 py-2 text-xs text-white focus:border-blue-500 focus:outline-none" /></label>
+              <label className="text-[10px] text-slate-400">Maximaal<input type="number" min="0" value={filters.maxStalls || ""} onChange={(e) => onChange({ ...filters, maxStalls: Math.max(0, Number(e.target.value) || 0), exactStalls: null })} placeholder="Geen" className="mt-1 w-full min-w-0 rounded-lg border border-slate-700/60 bg-slate-950/70 px-2 py-2 text-xs text-white focus:border-blue-500 focus:outline-none" /></label>
+            </div>
+            <p className="mt-1 text-[10px] text-slate-500">Vul Exact in óf gebruik een minimum en maximum.</p>
+          </div>
+
           {/* Eigenschappen toggles */}
           <div>
             <div className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1.5">Eigenschappen</div>
@@ -195,6 +210,7 @@ export default function ChargerFilters({ filters, onChange, chargers, visibleCou
                 ["noGarage", "Geen parkeergarage"],
                 ["noParkingFee", "Geen parkeergeld"],
                 ["openNow", "Nu geopend"],
+                ["lowSpeedOnly", "Lage laadsnelheid"],
               ] as const).map(([key, label]) => (
                 <button
                   key={key}
