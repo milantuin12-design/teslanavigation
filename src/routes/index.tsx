@@ -11,7 +11,7 @@ import NavigationPanel from "@/components/NavigationPanel";
 import ChargingScreen from "@/components/ChargingScreen";
 import { AccountMenu } from "@/components/AccountMenu";
 import { LanguageSwitcher, changeLanguage } from "@/components/LanguageProvider";
-import { getMySavedRoute, saveMyRoute, getMyAccountSettings, listMyChargerFavorites, setMyChargerFavorite, createMyNotificationEvent, listMyVehicles } from "@/lib/account.functions";
+import { getMySavedRoute, saveMyRoute, getMyAccountSettings, listMyChargerFavorites, setMyChargerFavorite, createMyNotificationEvents, listMyVehicles } from "@/lib/account.functions";
 import { getCurrentUser } from "@/lib/auth.functions";
 import { listPublishedVehicleModels } from "@/lib/admin.functions";
 import { getWinterSportsMode, getHolidayPeriodMode } from "@/lib/tesla.functions";
@@ -306,7 +306,7 @@ function Index() {
   const favoriteWriteQueuesRef = useRef<Map<string, Promise<void>>>(new Map());
   const listFavoritesFn = useServerFn(listMyChargerFavorites);
   const setFavoriteFn = useServerFn(setMyChargerFavorite);
-  const createNotificationFn = useServerFn(createMyNotificationEvent);
+  const createNotificationsFn = useServerFn(createMyNotificationEvents);
   const [notifyPriceChanges, setNotifyPriceChanges] = useState(true);
   const [notifyStatusChanges, setNotifyStatusChanges] = useState(true);
   const [showFavoriteList, setShowFavoriteList] = useState(false);
@@ -398,14 +398,18 @@ function Index() {
     if (changes.length && currentUser && notifyPriceChanges) {
       const first = changes.slice(0, 3).join(", ");
       toast.info(`Laadprijs gewijzigd bij: ${first}${changes.length > 3 ? ` en ${changes.length - 3} andere locatie(s)` : ""}.`);
-      for (const charger of superchargers) {
-        if (!charger.id || !changes.includes(charger.name)) continue;
-        const snap = next[charger.id] ?? "";
-        void createNotificationFn({ data: { event_type: "price_change", charger_id: charger.id, dedupe_key: "price:" + charger.id + ":" + snap, title: "Laadprijs gewijzigd", body: "De laadprijs bij " + charger.name + " is gewijzigd." } }).catch((error) => {
-          console.error("[TeslaNavigation] Prijsmelding opslaan mislukt:", error);
-          toast.error("Een prijsmelding kon niet worden opgeslagen.");
-        });
-      }
+      const events = superchargers
+        .filter((charger) => !!charger.id && changes.includes(charger.name))
+        .map((charger) => ({
+          event_type: "price_change" as const,
+          charger_id: charger.id!,
+          dedupe_key: "price:" + charger.id + ":" + (next[charger.id!] ?? ""),
+          title: "Laadprijs gewijzigd",
+          body: "De laadprijs bij " + charger.name + " is gewijzigd.",
+        }));
+      if (events.length) void createNotificationsFn({ data: { events } }).catch((error) => {
+        console.error("[TeslaNavigation] Gebundelde prijsmeldingen opslaan mislukt:", error);
+      });
     }
   }, [isLoadingChargers, superchargers, notifyPriceChanges, currentUser?.id]);
   // Statuswijzigingen voor ALLE Superchargers vergelijken met de vorige
@@ -428,26 +432,24 @@ function Index() {
     catch { /* local storage may be disabled */ }
     if (changed.length && currentUser && notifyStatusChanges) {
       toast.info(`Status gewijzigd bij ${changed.length} Supercharger(s): ${changed.slice(0, 3).map(({ charger }) => charger.name).join(", ")}${changed.length > 3 ? " en meer" : ""}.`);
-      for (const { charger, before, after } of changed) {
+      const events = changed.flatMap(({ charger, before, after }) => {
         let oldData: { status?: string; available?: boolean } = {};
         let newData: { status?: string; available?: boolean } = {};
-        try { oldData = JSON.parse(before); newData = JSON.parse(after); } catch { continue; }
-        if (oldData.status === newData.status && oldData.available === newData.available) continue;
+        try { oldData = JSON.parse(before); newData = JSON.parse(after); } catch { return []; }
+        if (oldData.status === newData.status && oldData.available === newData.available) return [];
         const oldStatus = oldData.status ?? "onbekend";
         const newStatus = newData.status ?? "onbekend";
-        void createNotificationFn({
-          data: {
-            event_type: "status_change",
-            charger_id: charger.id!,
-            dedupe_key: "status:" + charger.id + ":" + before + ":" + after,
-            title: "Status gewijzigd",
-            body: charger.name + ": " + oldStatus + " → " + newStatus,
-          },
-        }).catch((error) => {
-          console.error("[TeslaNavigation] Statusmelding opslaan mislukt:", error);
-          toast.error("Een statusmelding kon niet worden opgeslagen.");
-        });
-      }
+        return [{
+          event_type: "status_change" as const,
+          charger_id: charger.id,
+          dedupe_key: "status:" + charger.id + ":" + before + ":" + after,
+          title: "Status gewijzigd",
+          body: charger.name + ": " + oldStatus + " → " + newStatus,
+        }];
+      });
+      if (events.length) void createNotificationsFn({ data: { events } }).catch((error) => {
+        console.error("[TeslaNavigation] Gebundelde statusmeldingen opslaan mislukt:", error);
+      });
     }
   }, [isLoadingChargers, superchargers, currentUser?.id, notifyStatusChanges]);
 
