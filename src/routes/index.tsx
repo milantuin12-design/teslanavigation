@@ -214,6 +214,7 @@ function Index() {
   const [avoidParkingFee, setAvoidParkingFee] = useState(false);
   const [requireAccessibleStalls, setRequireAccessibleStalls] = useState(false);
   const [onlineTraffic, setOnlineTraffic] = useState(false);
+  const [trafficIncidents, setTrafficIncidents] = useState<TrafficIncident[]>([]);
   const [consumptionMode, setConsumptionMode] = useState<'auto' | 'manual'>('auto');
   const [manualConsumptionKWh100, setManualConsumptionKWh100] = useState(0);
   const applySavedVehicle = (vehicle: SavedVehicle) => {
@@ -1642,8 +1643,7 @@ function Index() {
     const trafficPromise = onlineTraffic && !isFutureTrip && corridors.length === 0
       ? fetchTrafficRoutesFn({ data: { origin: fromCoord, destination: toCoord, waypoints: via.map(({ lat, lng }) => ({ lat, lng })), avoidHighways: false, alternatives: true } })
       : Promise.resolve(null);
-    const incidentsPromise = onlineTraffic && !isFutureTrip ? fetchTrafficIncidentsFn().catch(() => [] as TrafficIncident[]) : Promise.resolve([] as TrafficIncident[]);
-    const [offlineBases, trafficRoutes, trafficIncidents] = await Promise.all([basePromise, trafficPromise, incidentsPromise]);
+    const [offlineBases, trafficRoutes] = await Promise.all([basePromise, trafficPromise]);
     if (calculationId !== calculationIdRef.current) return { ok: false, error: "Berekening vervangen." };
     setCalculationProgress(32);
     let bases = offlineBases;
@@ -1732,7 +1732,7 @@ function Index() {
     applyPlan(0, selectedPlan);
     setCalculationProgress(100);
     return { ok: true, plan: selectedPlan };
-  }, [applyPlan, buildPlan, fetchRouteAlternatives, fetchRouteWithInstructions, fetchTrafficRoutesFn, fetchTrafficIncidentsFn, onlineTraffic, isFutureTrip]);
+  }, [applyPlan, buildPlan, fetchRouteAlternatives, fetchRouteWithInstructions, fetchTrafficRoutesFn, onlineTraffic, isFutureTrip, trafficIncidents]);
 
   const handleCalculate = useCallback(async () => {
     setError("");
@@ -1782,6 +1782,16 @@ function Index() {
       return () => window.clearTimeout(timer);
     }
   }, [onlineTraffic, isFutureTrip, startCoord, destCoord, route]);
+
+  const lastClosureRerouteRef = useRef<string>("");
+  useEffect(() => {
+    if (!onlineTraffic || isFutureTrip || !route || !trafficIncidents.length) return;
+    const hit = trafficIncidents.find((incident) => incident.kind === "closure" && incidentTouchesRoute(incident, route));
+    if (!hit || lastClosureRerouteRef.current === hit.id) return;
+    lastClosureRerouteRef.current = hit.id;
+    const timer = window.setTimeout(() => handleCalculateRef.current?.(), 0);
+    return () => window.clearTimeout(timer);
+  }, [onlineTraffic, isFutureTrip, route, trafficIncidents]);
 
   const handleSelectRoute = useCallback((index: number) => {
     const plan = routeOptions[index];
@@ -2421,7 +2431,7 @@ function Index() {
           statusColors={statusColors}
           winterSportsMode={winterSportsMode}
           holidayPeriodMode={holidayPeriodMode}
-          onlineTraffic={onlineTraffic && !isFutureTrip}
+          onlineTraffic={onlineTraffic && !isFutureTrip} onTrafficIncidentsChange={setTrafficIncidents}
         />
 
         {route && !isNavigating && (
