@@ -2509,7 +2509,9 @@ function Index() {
               const row = {
                 id: crypto.randomUUID(),
                 name: saveName || "Naamloze route",
+                start_address: prefill?.start ?? null,
                 start_lat: startCoord.lat, start_lng: startCoord.lng,
+                end_address: prefill?.dest ?? null,
                 end_lat: destCoord.lat, end_lng: destCoord.lng,
                 model_name: selectedModel,
                 battery_percent: Math.max(0, Math.min(100, Math.round(batteryPercent))),
@@ -2522,6 +2524,8 @@ function Index() {
                 payload: JSON.parse(JSON.stringify({
                   plan: { route, steps: routeSteps, stops: chargingStops, arrivalPercent: arrivalPercent ?? 0 },
                   waypoints,
+                  startLabel: prefill?.start ?? null,
+                  destLabel: prefill?.dest ?? null,
                   settings: { targetArrivalPercent, chargeTargetPercent, chargerArrivalTarget, modelYear, departureDate: departureDate.toISOString(), packKWh },
                 })),
                 total_distance_km: route.totalDistanceKm,
