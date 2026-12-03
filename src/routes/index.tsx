@@ -1664,7 +1664,8 @@ function Index() {
         if (safeBases.length) {
           bases = safeBases;
         } else if (corridors.length === 0 && normalVia.length === 0 && bases.length) {
-          const closure = closures[0];
+          const closure = closures.find((incident) => incidentTouchesRoute(incident, bases[0].route));
+          if (!closure || closure.coordinates.length === 0) return { ok: false, error: "Er is een wegafsluiting op de route, maar de locatie kon niet worden bepaald voor een omleiding." };
           const midLat = closure.coordinates.reduce((sum, p) => sum + p[0], 0) / closure.coordinates.length;
           const midLng = closure.coordinates.reduce((sum, p) => sum + p[1], 0) / closure.coordinates.length;
           const first = closure.coordinates[0], last = closure.coordinates[closure.coordinates.length - 1];
