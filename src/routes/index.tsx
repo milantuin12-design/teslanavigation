@@ -1700,20 +1700,11 @@ function Index() {
     const basePromise = corridors.length > 0
       ? Promise.all(corridorRoutePromises).then((groups) => groups.flat())
       : fetchRouteAlternatives(startPoint, endPoint, normalVia);
-    // Live verkeersroutes zijn optioneel en mogen de normale routeberekening nooit blokkeren.
-    // NDW-meldingen worden apart op de achtergrond geladen; de wegroute komt direct uit de snelle routeprovider.
-    const offlineBases = await basePromise;
-    const trafficRoutes = null;
+    // De gewone routeproviders leveren snel de basisroute; de actuele Europese
+    // file-informatie wordt later per definitieve route met laadstops opgehaald.
+    const bases = await basePromise;
     if (calculationId !== calculationIdRef.current) return { ok: false, error: "Berekening vervangen." };
     setCalculationProgress(32);
-    let bases = offlineBases;
-    if (trafficRoutes && trafficRoutes.length > 0) {
-      const trafficBases = trafficRoutes.map((trafficRoute) => ({
-        route: { coordinates: trafficRoute.coordinates, totalDistanceKm: trafficRoute.totalDistanceKm, totalTimeMin: trafficRoute.totalTimeMin, trafficDelayMin: trafficRoute.delayMin, trafficSegments: trafficRoute.slowSegments },
-        steps: [] as RouteStep[],
-      }));
-      bases = [...trafficBases, ...bases].filter((candidate, index, all) => all.findIndex((other) => Math.abs(other.route.totalDistanceKm - candidate.route.totalDistanceKm) < 3) === index).slice(0, 10);
-    }
     if (bases.length === 0) return { ok: false, error: "De routeproviders hebben geen route teruggegeven. Probeer het opnieuw; het aantal alternatieve routes is geen vereiste." };
 
     // "Langs punt": accepteer uitsluitend routes die werkelijk binnen iedere ingestelde straal lopen.
