@@ -66,7 +66,7 @@ const defaults: Settings = {
 
 const fieldClass = "w-full rounded-md border border-slate-700 bg-slate-800 px-3 py-2 text-sm text-white";
 const labelClass = "mb-1 block text-xs text-slate-400";
-const sectionClass = "space-y-3 border-t border-slate-700 pt-4";
+const sectionClass = "space-y-3 rounded-2xl border border-slate-700/70 bg-slate-800/35 p-4 sm:p-5";
 const colorDefaults: Record<string,string> = {
   "In bedrijf": "#22c55e", "Beschikbaar": "#22c55e", "Tijdelijk gesloten": "#cbd5e1",
   "Permanent gesloten": "#0f172a", "In aanbouw": "#f59e0b", "Plan": "#a855f7",
@@ -354,7 +354,7 @@ export function AccountSettingsDialog({ open, onOpenChange, onSaved }: {
         <section className={sectionClass}>
           <h3 className="font-semibold">Meldingen</h3>
           {([
-            ["price_changes","Prijswijzigingen bij alle Superchargers"],["new_locations","Nieuwe locaties"],["closed_locations","Gesloten locaties"],["status_changes","Statuswijzigingen bij alle Superchargers"],["email_enabled","E-mailmeldingen inschakelen"],["push_enabled","Pushmeldingen inschakelen"],
+            ["price_changes","Prijswijzigingen bij Superchargers"],["new_locations","Nieuwe locaties"],["closed_locations","Gesloten locaties"],["status_changes","Statuswijzigingen bij Superchargers"],["push_enabled","Pushmeldingen inschakelen"],
           ] as const).map(([key,label])=><label key={key} className="flex items-center gap-2 text-sm text-slate-300"><input type="checkbox" checked={settings.preferences.notifications[key] ?? false} onChange={e=>setNested("notifications",key,e.target.checked)}/>{label}</label>)}
           <p className="text-xs text-amber-300">E-mail- en pushbezorging blijven uitgeschakeld totdat de externe maildienst en pushsleutels veilig zijn ingesteld. Deze keuzes bewaren alleen je voorkeur.</p>
         </section>
@@ -376,7 +376,7 @@ export function AccountSettingsDialog({ open, onOpenChange, onSaved }: {
           <Button variant="outline" className="border-slate-600" disabled={!currentPassword || newPassword.length<10 || !confirmPassword} onClick={()=>void savePassword()}>Wachtwoord wijzigen</Button>
         </section>
       </div>}
-      <DialogFooter>
+      <DialogFooter className="sticky bottom-0 -mx-6 border-t border-slate-800 bg-slate-950/95 px-6 py-3 backdrop-blur">
         <Button variant="ghost" onClick={()=>onOpenChange(false)}>Sluiten</Button>
         <Button disabled={loading || saving} className="bg-red-600 hover:bg-red-700" onClick={()=>void save()}>{saving?"Opslaan…":"Instellingen opslaan"}</Button>
       </DialogFooter>
