@@ -7,7 +7,7 @@ import 'leaflet.markercluster';
 import 'leaflet.markercluster/dist/MarkerCluster.css';
 import 'leaflet.markercluster/dist/MarkerCluster.Default.css';
 import { Supercharger, ChargingStop, RouteResult, ChargerStatus, constructionStepLabels, ConstructionStep, ChargerConfig, ParkingFeeBlock } from '@/lib/tesla-types';
-import { describeChargerStatus, formatChargerConfig, formatOpeningHoursSummary, getChargerConfigs, getChargerStatus, isVisibleOnMap, getTotalStallsFromConfigs, getOpenStalls, formatStallAvailability, isChargerUsable, normalizeChargerConfigs, normalizeOpeningHours, openingDayKeys, openingDayLabels, parseMaxSpeed, shouldHideSpeed } from '@/lib/tesla-utils';
+import { describeChargerStatus, formatChargerConfig, formatOpeningHoursSummary, getChargerConfigs, getChargerStatus, isVisibleOnMap, getTotalStallsFromConfigs, getOpenStalls, formatStallAvailability, isChargerUsable, normalizeChargerConfigs, normalizeOpeningHours, openingDayKeys, openingDayLabels, parseMaxSpeed, shouldHideSpeed, distanceToRoute } from '@/lib/tesla-utils';
 import { getTrafficForecastAt, isSnowRegion } from '@/lib/traffic-forecast';
 import { estimateChargingCost, getCurrentKwhPrice } from '@/lib/charging-cost';
 
@@ -396,13 +396,12 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
     const draw = () => {
       layer.clearLayers();
       if (!onlineTraffic) return;
-      const bounds = map.getBounds();
+      // Verkeersmeldingen uitsluitend tonen als ze direct op/naast de berekende route liggen.
+      if (!route || route.coordinates.length < 2) return;
       for (const incident of trafficIncidents) {
-        const points = incident.coordinates.filter(([lat, lng]) => Number.isFinite(lat) && Number.isFinite(lng));
+        const points = incident.coordinates.filter(([lat, lng]) => Number.isFinite(lat) && Number.isFinite(lng) && distanceToRoute(lat, lng, route.coordinates) <= 0.5);
         if (!points.length) continue;
         const latLngs = points.map(([lat, lng]) => [lat, lng] as L.LatLngExpression);
-        const incidentBounds = L.latLngBounds(latLngs);
-        if (!bounds.intersects(incidentBounds)) continue;
         const color = incident.kind === "jam" ? "#dc2626" : incident.kind === "closure" ? "#7c3aed" : "#f59e0b";
         const symbol = incident.kind === "jam" ? "🚗" : incident.kind === "closure" ? "⛔" : "🚧";
         const popup = '<div style="min-width:190px;color:#0f172a"><strong>' + escapeHtml(incident.title) + '</strong><div style="margin-top:5px;font-size:12px">' + escapeHtml(incident.description) + '</div><div style="margin-top:6px;font-size:10px;color:#64748b">Bron: NDW · actuele verkeersmelding</div></div>';
@@ -425,7 +424,7 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
     draw();
     map.on("moveend", draw);
     return () => { map.off("moveend", draw); };
-  }, [onlineTraffic, trafficIncidents]);
+  }, [onlineTraffic, trafficIncidents, route]);
 
   useEffect(() => {
     const map = mapRef.current;
