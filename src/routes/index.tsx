@@ -59,7 +59,7 @@ import {
   elevationConsumptionMultiplier,
   fetchElevationProfile,
 } from "@/lib/tesla-utils";
-import { fetchTrafficRoutes, fetchTrafficIncidents, type TrafficIncident } from "@/lib/traffic.functions";
+import { fetchTrafficRoutes } from "@/lib/traffic.functions";
 import { getTrafficForecastAt, isSnowRegion } from "@/lib/traffic-forecast";
 
 import { mapCloudSuperchargers, readCachedPublicSuperchargers, writeCachedPublicSuperchargers } from "@/lib/local-superchargers";
@@ -184,6 +184,7 @@ function Index() {
   const [selectedModel, setSelectedModel] = useState("Model 3 Long Range AWD");
   const [catalogueVehicles, setCatalogueVehicles] = useState<VehicleModel[]>([]);
   const listCatalogueFn = useServerFn(listPublishedVehicleModels);
+  const fetchTrafficRoutesFn = useServerFn(fetchTrafficRoutes);
   useEffect(() => { let active = true; void listCatalogueFn().then((rows) => { if (active) setCatalogueVehicles(rows as VehicleModel[]); }).catch(() => { if (active) setCatalogueVehicles([]); }); return () => { active = false; }; }, []);
   const [savedVehicles, setSavedVehicles] = useState<SavedVehicle[]>([]);
   const [selectedVehicleId, setSelectedVehicleId] = useState("");
@@ -214,7 +215,6 @@ function Index() {
   const [avoidParkingFee, setAvoidParkingFee] = useState(false);
   const [requireAccessibleStalls, setRequireAccessibleStalls] = useState(false);
   const [onlineTraffic, setOnlineTraffic] = useState(false);
-  const [trafficIncidents, setTrafficIncidents] = useState<TrafficIncident[]>([]);
   const [consumptionMode, setConsumptionMode] = useState<'auto' | 'manual'>('auto');
   const [manualConsumptionKWh100, setManualConsumptionKWh100] = useState(0);
   const applySavedVehicle = (vehicle: SavedVehicle) => {
@@ -1533,6 +1533,31 @@ function Index() {
       kWh100: consumptionKWh100,
     });
     if (result.stops.length === 0) {
+      if (onlineTraffic && !isFutureTrip && !extraWaypoints.some((point) => point.corridor)) {
+        const waypoints = extraWaypoints.filter((point) => !point.corridor).slice(0, 20).map((point) => ({ lat: point.lat, lng: point.lng }));
+        const trafficRoute = await fetchTrafficRoutesFn({
+          origin: fromCoord,
+          destination: toCoord,
+          waypoints,
+          avoidHighways: false,
+          alternatives: false,
+        }).then((routes) => routes?.[0] ?? null).catch(() => null);
+        if (trafficRoute) {
+          return {
+            route: {
+              coordinates: trafficRoute.coordinates,
+              totalDistanceKm: trafficRoute.totalDistanceKm,
+              totalTimeMin: trafficRoute.totalTimeMin,
+              trafficDelayMin: trafficRoute.delayMin,
+              trafficSegments: trafficRoute.slowSegments,
+            },
+            steps: base.steps,
+            stops: [],
+            arrivalPercent: result.arrivalPercent,
+            whatIf,
+          };
+        }
+      }
       return { route: base.route, steps: base.steps, stops: [], arrivalPercent: result.arrivalPercent, whatIf };
     }
 
@@ -1548,14 +1573,41 @@ function Index() {
     // Een tweede OSRM-aanvraag zonder corridor zou die route anders weer kunnen afsnijden.
     // Lees de corridorpunten hier uit de functie-input; corridors bestaat alleen in computeRoute.
     const hasCorridors = extraWaypoints.some((point) => point.corridor);
-    const finalResult = hasCorridors
-      ? base
-      : await fetchRouteWithInstructions(
-          [fromCoord.lng, fromCoord.lat],
-          [toCoord.lng, toCoord.lat],
-          finalWaypoints,
-          0,
-        );
+    let finalResult: { route: RouteResult; steps: RouteStep[] } | null = null;
+    if (hasCorridors) {
+      finalResult = base;
+    } else {
+      const trafficRequest = onlineTraffic && !isFutureTrip
+        ? fetchTrafficRoutesFn({
+            origin: fromCoord,
+            destination: toCoord,
+            waypoints: finalWaypoints.slice(0, 20).map(([lng, lat]) => ({ lat, lng })),
+            avoidHighways: false,
+            alternatives: false,
+          }).then((routes) => routes?.[0] ?? null).catch(() => null)
+        : Promise.resolve(null);
+      const directionsRequest = fetchRouteWithInstructions(
+        [fromCoord.lng, fromCoord.lat],
+        [toCoord.lng, toCoord.lat],
+        finalWaypoints,
+        0,
+      );
+      const [trafficRoute, directions] = await Promise.all([trafficRequest, directionsRequest]);
+      if (trafficRoute) {
+        finalResult = {
+          route: {
+            coordinates: trafficRoute.coordinates,
+            totalDistanceKm: trafficRoute.totalDistanceKm,
+            totalTimeMin: trafficRoute.totalTimeMin,
+            trafficDelayMin: trafficRoute.delayMin,
+            trafficSegments: trafficRoute.slowSegments,
+          },
+          steps: directions?.steps ?? base.steps,
+        };
+      } else {
+        finalResult = directions;
+      }
+    }
     if (!finalResult) {
       // Toon nooit stilzwijgend de basisroute als die niet langs de verplichte laadstops loopt.
       return null;
@@ -1592,13 +1644,13 @@ function Index() {
       });
     const finalLegKm = Math.max(0, finalResult.route.totalDistanceKm - runningKm);
     return {
-      route: { ...finalResult.route, trafficDelayMin: base.route.trafficDelayMin, trafficSegments: base.route.trafficSegments },
+      route: { ...finalResult.route, trafficDelayMin: finalResult.route.trafficDelayMin ?? base.route.trafficDelayMin, trafficSegments: finalResult.route.trafficSegments ?? base.route.trafficSegments },
       steps: finalResult.steps,
       stops: fixedStops,
       arrivalPercent: Math.round(Math.max(0, runningBattery - (finalLegKm / fullRange) * 100)),
       whatIf,
     };
-  }, [departureDate, excludedChargerIds, acceptedUnknownIds, ccsBlocked, consumptionMode, manualConsumptionKWh100, tripDate, manualWeather, packKWh, avoidLowSpeed, avoidParkingFee, batteryCapacityOverride, carMaxKwOverride, chargeTargetPercent, chargerArrivalTarget, fetchRouteWithInstructions, minChargerSpeedKw, maxDetourKm, maxDistanceBetweenStopsKm, defaultChargePauseMin, requireAccessibleStalls, modelRange, preferTrailerFriendly, selectedModel, superchargers, targetArrivalPercent, timeMode, trailerReductionEffective, weatherMode, activeVehicle]);
+  }, [departureDate, excludedChargerIds, acceptedUnknownIds, ccsBlocked, consumptionMode, manualConsumptionKWh100, tripDate, manualWeather, packKWh, avoidLowSpeed, avoidParkingFee, batteryCapacityOverride, carMaxKwOverride, chargeTargetPercent, chargerArrivalTarget, fetchRouteWithInstructions, minChargerSpeedKw, maxDetourKm, maxDistanceBetweenStopsKm, defaultChargePauseMin, requireAccessibleStalls, modelRange, preferTrailerFriendly, selectedModel, superchargers, targetArrivalPercent, timeMode, trailerReductionEffective, weatherMode, activeVehicle, onlineTraffic, isFutureTrip, fetchTrafficRoutesFn]);
 
   const applyPlan = useCallback((index: number, plan: RoutePlan) => {
     setSelectedRouteIndex(index);
@@ -2394,7 +2446,7 @@ function Index() {
           statusColors={statusColors}
           winterSportsMode={winterSportsMode}
           holidayPeriodMode={holidayPeriodMode}
-          onlineTraffic={onlineTraffic && !isFutureTrip} onTrafficIncidentsChange={setTrafficIncidents}
+          
         />
 
         {route && !isNavigating && (
