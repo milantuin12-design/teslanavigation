@@ -691,9 +691,28 @@ function Index() {
   const cheapestRouteIndex = pricedRoutes.length ? pricedRoutes.reduce((best, item) => item.cost < best.cost ? item : best).index : -1;
   useEffect(() => {
     if (!routeOptions.length) return;
-    const preferredIndex = preferredRoutePriority === "cheapest" ? cheapestRouteIndex : preferredRoutePriority === "fewest_stops" ? fewestStopsIndex : fastestRouteIndex;
-    if (preferredIndex >= 0) setSelectedRouteIndex(preferredIndex);
-  }, [routeOptions, preferredRoutePriority, cheapestRouteIndex, fewestStopsIndex, fastestRouteIndex]);
+    const standardIndex = preferredRoutePriority === "cheapest" ? cheapestRouteIndex : preferredRoutePriority === "fewest_stops" ? fewestStopsIndex : fastestRouteIndex;
+    let preferredIndex = standardIndex >= 0 ? standardIndex : 0;
+
+    // Bij aanhanger- of rolstoelvoorkeur wint de route met de meeste passende
+    // laadlocaties. Bij gelijke aantallen blijft de normale routevoorkeur leidend.
+    if (preferTrailerFriendly || requireAccessibleStalls) {
+      const facilityScore = (plan: RoutePlan) => plan.stops.reduce((score, stop) => {
+        const charger = stop.charger;
+        const trailerSpaces = charger.construction?.trailerFriendlyStalls ?? charger.trailerFriendlyStalls ?? (charger.trailerFriendly ? 1 : 0);
+        const hasTrailerSpace = trailerSpaces > 0;
+        const hasWheelchairSpace = charger.construction?.wheelchairAccessible === true;
+        return score + (preferTrailerFriendly && hasTrailerSpace ? 1 : 0) + (requireAccessibleStalls && hasWheelchairSpace ? 1 : 0);
+      }, 0);
+      const scores = routeOptions.map(facilityScore);
+      const bestScore = Math.max(...scores);
+      if (bestScore > 0) {
+        const bestIndices = scores.map((score, index) => ({ score, index })).filter((item) => item.score === bestScore).map((item) => item.index);
+        preferredIndex = bestIndices.includes(preferredIndex) ? preferredIndex : bestIndices[0];
+      }
+    }
+    setSelectedRouteIndex(preferredIndex);
+  }, [routeOptions, preferredRoutePriority, cheapestRouteIndex, fewestStopsIndex, fastestRouteIndex, preferTrailerFriendly, requireAccessibleStalls]);
   // Vergelijk ook de verwachte drukte op de daadwerkelijke aankomsttijd bij elke laadstop.
   // Routes zonder bruikbare druktegegevens krijgen geen kunstmatig gunstige score.
   const routeCrowdLevels = routeOptions.map((plan) => {
@@ -2353,6 +2372,7 @@ function Index() {
           statusColors={statusColors}
           winterSportsMode={winterSportsMode}
           holidayPeriodMode={holidayPeriodMode}
+          onlineTraffic={onlineTraffic && !isFutureTrip}
         />
 
         {route && !isNavigating && (
