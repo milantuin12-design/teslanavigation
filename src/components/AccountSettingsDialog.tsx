@@ -308,6 +308,9 @@ export function AccountSettingsDialog({ open, onOpenChange, onSaved }: {
           </div>
         </nav>
         <div className="max-h-[58vh] min-h-0 space-y-4 overflow-y-auto p-4 sm:p-6 md:max-h-[62vh] md:p-7">
+          <nav aria-label="Instellingencategorieën" className="sticky top-0 z-20 -mx-4 -mt-4 mb-2 flex gap-1.5 overflow-x-auto border-b border-white/[0.08] bg-[#080d18]/95 px-4 py-3 backdrop-blur-xl md:hidden">
+            {([["profile","Profiel"],["vehicles","Voertuigen"],["appearance","Weergave"],["map","Kaart"],["routes","Routes"],["profiles","Profielen"],["sessions","Laden"],["notifications","Meldingen"],["backup","Back-up"],["security","Beveiliging"]] as const).map(([id,label],index)=><a key={id} href={`#tn-settings-${id}`} className="shrink-0 rounded-full border border-white/10 bg-white/[0.04] px-3 py-2 text-[11px] font-medium text-slate-300 transition hover:border-cyan-300/40 hover:bg-cyan-300/10 hover:text-white"><span className="mr-1.5 text-cyan-300/70">{String(index+1).padStart(2,"0")}</span>{label}</a>)}
+          </nav>
         <section id="tn-settings-profile" className={sectionClass}>
           <div><p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-cyan-300">01 · Account</p>
           <h3 className="mt-1 text-base font-semibold tracking-tight">Persoonlijk profiel</h3><p className="mt-1 text-xs text-slate-400">Hoe je zichtbaar bent in TeslaNavigation.</p></div>
