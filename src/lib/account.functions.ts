@@ -193,9 +193,19 @@ export const listReportMessages = createServerFn({ method: "GET" })
     if (!report || (report.user_id !== user.id && !user.is_admin)) throw new Error("Geen toegang tot deze melding.");
     const { results } = await db.prepare("SELECT id,report_id,sender_id,is_admin,body,created_at FROM report_messages WHERE report_id = ? ORDER BY created_at ASC")
       .bind(data.reportId).all();
+    if (report.user_id === user.id) {
+      await db.prepare("UPDATE report_messages SET read_by_user_at = CURRENT_TIMESTAMP WHERE report_id = ? AND is_admin = 1 AND read_by_user_at IS NULL")
+        .bind(data.reportId).run();
+    }
     return results;
   });
 
+/** Number of unread replies from the admin across the signed-in user conversations. */
+export const getMyUnreadAdminMessageCount = createServerFn({ method: "GET" }).handler(async () => {
+  const user = await requireUser();
+  const row = await getD1().prepare("SELECT COUNT(*) AS count FROM report_messages rm INNER JOIN charger_reports cr ON cr.id = rm.report_id WHERE cr.user_id = ? AND rm.is_admin = 1 AND rm.read_by_user_at IS NULL").bind(user.id).first<{ count: number }>();
+  return Number(row?.count ?? 0);
+});
 export const sendReportMessage = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => z.object({ reportId: z.string().min(1).max(120), body: z.string().trim().min(1).max(4000) }).parse(input))
   .handler(async ({ data }) => {
