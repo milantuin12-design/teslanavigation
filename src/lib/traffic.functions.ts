@@ -34,6 +34,7 @@ export const fetchTrafficIncidents = createServerFn({ method: "GET" }).handler(a
   if (ndwIncidentCache && ndwIncidentCache.expiresAt > Date.now()) return ndwIncidentCache.incidents;
   const response = await fetch("https://opendata.ndw.nu/actueel_beeld.xml.gz", {
     headers: { Accept: "application/xml, text/xml, */*" },
+    signal: AbortSignal.timeout(8000),
   });
   if (!response.ok) throw new Error("NDW-verkeersfeed niet bereikbaar (HTTP " + response.status + ")");
   // NDW serves this .gz file as application/xml without Content-Encoding.
@@ -145,6 +146,7 @@ export const fetchTrafficRoutes = createServerFn({ method: "POST" })
             "routes.duration,routes.staticDuration,routes.distanceMeters,routes.polyline.encodedPolyline,routes.travelAdvisory.speedReadingIntervals",
         },
         body: JSON.stringify(body),
+        signal: AbortSignal.timeout(4500),
       });
       if (!res.ok) return null;
       const json = (await res.json()) as {
