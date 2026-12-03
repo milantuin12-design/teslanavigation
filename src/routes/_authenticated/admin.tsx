@@ -788,31 +788,46 @@ function AdminPage() {
 
   // Automatische kwaliteitscontrole: alleen hoge en middelhoge prioriteit tonen.
   // Lage prioriteit (zoals ontbrekende drukteprofielen of openingstijden) wordt bewust weggelaten.
-  const dataQualityIssues: { id: string; name: string; country: string; issue: string; severity: "high" | "medium" }[] = [];
-  const seenNames = new Map<string, string>();
-  const seenCoords = new Map<string, string>();
+  const dataQualityIssues: { id: string; name: string; country: string; issue: string; severity: "high" }[] = [];
+  const seenCoords = new Map<string, { id: string; name: string; country: string }>();
+  const seenIdentity = new Map<string, { id: string; name: string }>();
   for (const charger of chargers) {
-    const addIssue = (issue: string, severity: "high" | "medium" = "medium") => {
-      dataQualityIssues.push({ id: charger.id, name: charger.name, country: charger.country || "Onbekend", issue, severity });
+    const addIssue = (issue: string) => {
+      dataQualityIssues.push({ id: charger.id, name: charger.name, country: charger.country || "Onbekend", issue, severity: "high" });
     };
-    const identity = `${charger.name.trim().toLowerCase()}|${(charger.country || "").trim().toLowerCase()}`;
-    const priorName = seenNames.get(identity);
-    if (priorName) addIssue(`Mogelijke dubbele locatie (zelfde naam/land; ook bij ${priorName})`, "high");
-    else seenNames.set(identity, charger.name);
-    const coordKey = `${Number(charger.lat).toFixed(5)},${Number(charger.lng).toFixed(5)}`;
+    const lat = Number(charger.lat);
+    const lng = Number(charger.lng);
+    if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) {
+      addIssue("Ongeldige GPS-coördinaten: breedtegraad of lengtegraad valt buiten het geldige bereik");
+      continue;
+    }
+    if (lat === 0 && lng === 0) addIssue("GPS-coördinaten wijzen naar 0,0 (nulmeridiaan/evenaar); vrijwel zeker een foutieve locatie");
+    // Exact numeric coordinates only: do not merge nearby sites through rounding.
+    const coordKey = lat + "," + lng;
     const priorCoord = seenCoords.get(coordKey);
-    if (priorCoord) addIssue(`Exact dezelfde coördinaten als ${priorCoord}; controleer of dit een duplicaat is`, "high");
-    else seenCoords.set(coordKey, charger.name);
-    if (!Number.isFinite(charger.lat) || !Number.isFinite(charger.lng) || Math.abs(charger.lat) > 90 || Math.abs(charger.lng) > 180) addIssue("Ongeldige GPS-coördinaten", "high");
-    if (!charger.country?.trim()) addIssue("Land ontbreekt", "high");
+    if (priorCoord && priorCoord.id !== charger.id) {
+      addIssue(`Exact dezelfde GPS-coördinaten als ${priorCoord.name} (${priorCoord.country}); controleer op een dubbel record`);
+    } else {
+      seenCoords.set(coordKey, { id: charger.id, name: charger.name, country: charger.country || "Onbekend" });
+    }
+    // Same name + country + city is only considered extreme when the coordinates also match exactly.
+    const identity = [charger.name, charger.city || "", charger.country || ""].map((value) => String(value).trim().normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase()).join("|");
+    const priorIdentity = seenIdentity.get(identity);
+    if (priorIdentity && priorIdentity.id !== charger.id && priorIdentity.name !== charger.name) {
+      addIssue(`Mogelijk dubbel record met dezelfde locatie-identiteit als ${priorIdentity.name}`);
+    } else {
+      seenIdentity.set(identity, { id: charger.id, name: charger.name });
+    }
     const configs = configsForCharger(charger);
-    if (!configs.length || !totalFromConfigs(configs)) addIssue("Aantal laadpunten / laadconfiguratie ontbreekt", "medium");
-    if (!configs.length || !maxSpeedFromConfigs(configs)) addIssue("Maximaal laadvermogen ontbreekt", "medium");
-    if (charger.status === "operational" && !(charger.price_blocks?.length)) addIssue("Geen kWh-laadprijs ingevuld", "medium");
+    if (configs.some((config) => !Number.isFinite(config.count) || config.count <= 0 || !Number.isFinite(config.speedKw) || config.speedKw <= 0 || config.speedKw > 500)) {
+      addIssue("Onmogelijke laadconfiguratie: aantal laadpunten of laadvermogen valt buiten realistische grenzen");
+    }
+    const configuredTotal = configs.reduce((sum, config) => sum + (Number(config.count) || 0), 0);
+    if (configuredTotal > 500) addIssue("Extreem hoog aantal laadpunten op één locatie (meer dan 500)");
   }
   const qualityCounts = {
-    high: dataQualityIssues.filter((issue) => issue.severity === "high").length,
-    medium: dataQualityIssues.filter((issue) => issue.severity === "medium").length,
+    high: dataQualityIssues.length,
+    medium: 0,
   };
   const exportQualityReport = () => {
     const escapeCsv = (value: string) => `"${value.replaceAll('"', '""')}"`;
@@ -927,10 +942,10 @@ function AdminPage() {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <div className="text-sm font-semibold text-cyan-200">Automatische datacontrole Europa</div>
-              <p className="mt-1 text-xs text-slate-400">Controleert dubbele locaties, GPS, laadconfiguraties, prijzen en ontbrekende locatiegegevens. Er wordt niets automatisch aangepast.</p>
+              <p className="mt-1 text-xs text-slate-400">Controleert uitsluitend extreme fouten: dubbele GPS-coördinaten, ongeldige locaties en onmogelijke laadconfiguraties. Ontbrekende prijzen of drukteprofielen tellen nadrukkelijk NIET als probleem. Er wordt niets automatisch aangepast.</p>
               <div className="mt-2 flex flex-wrap gap-2 text-xs">
-                <span className="rounded-md bg-rose-500/15 px-2 py-1 text-rose-300">{qualityCounts.high} belangrijk</span>
-                <span className="rounded-md bg-amber-500/15 px-2 py-1 text-amber-300">{qualityCounts.medium} aandacht</span>
+                <span className="rounded-md bg-rose-500/15 px-2 py-1 text-rose-300">{qualityCounts.high} extreme fout</span>
+                <span className="rounded-md bg-amber-500/15 px-2 py-1 text-amber-300">{qualityCounts.medium} overige signalen</span>
                 <span className="rounded-md bg-slate-700 px-2 py-1 text-slate-300">{dataQualityIssues.length} belangrijke signalen · {chargers.length} locaties</span>
               </div>
             </div>
@@ -940,7 +955,7 @@ function AdminPage() {
             </div>
           </div>
           {qualityOpen && <div className="mt-3 max-h-72 space-y-1 overflow-y-auto border-t border-slate-700 pt-3">
-            {dataQualityIssues.length === 0 ? <p className="text-xs text-emerald-300">Geen middelhoge of hoge dataproblemen gevonden.</p> : dataQualityIssues.slice(0, 250).map((issue, index) => (
+            {dataQualityIssues.length === 0 ? <p className="text-xs text-emerald-300">Geen extreme dataproblemen gevonden.</p> : dataQualityIssues.slice(0, 250).map((issue, index) => (
               <div key={issue.id + issue.issue + index} className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-slate-900/70 px-2 py-1.5 text-xs">
                 <div className="min-w-0"><span className="font-semibold text-white">{issue.name}</span><span className="ml-2 text-slate-500">{issue.country}</span><div className="mt-0.5 text-slate-300">{issue.issue}</div></div>
                 <span className={issue.severity === "high" ? "text-rose-300" : issue.severity === "medium" ? "text-amber-300" : "text-slate-400"}>{issue.severity === "high" ? "Belangrijk" : issue.severity === "medium" ? "Aandacht" : "Controleren"}</span>
