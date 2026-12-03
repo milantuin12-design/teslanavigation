@@ -509,3 +509,32 @@ export const createMyNotificationEvent = createServerFn({ method: "POST" })
       .bind(crypto.randomUUID(), user.id, data.event_type, data.charger_id ?? null, data.dedupe_key, data.title, data.body).run();
     return { ok: true };
   });
+
+/** Store many charger alerts with a small number of D1 batch requests. */
+export const createMyNotificationEvents = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) => z.object({
+    events: z.array(z.object({
+      event_type: z.enum(["price_change", "status_change", "new_location", "closed_location", "favorite_alert"]),
+      charger_id: z.string().max(120).nullable().optional(),
+      dedupe_key: z.string().min(1).max(900),
+      title: z.string().trim().min(1).max(160),
+      body: z.string().trim().min(1).max(1200),
+    })).max(2000),
+  }).parse(input))
+  .handler(async ({ data }) => {
+    const user = await requireUser();
+    const db = getD1();
+    const insertSql = `INSERT OR IGNORE INTO user_notification_events
+      (id,user_id,event_type,charger_id,dedupe_key,title,body,channel,delivery_status)
+      VALUES (?,?,?,?,?,?,?,'in_app','queued')`;
+    for (let offset = 0; offset < data.events.length; offset += 100) {
+      const statements = data.events.slice(offset, offset + 100).map((event) =>
+        db.prepare(insertSql).bind(
+          crypto.randomUUID(), user.id, event.event_type, event.charger_id ?? null,
+          event.dedupe_key, event.title, event.body,
+        )
+      );
+      if (statements.length) await db.batch(statements);
+    }
+    return { ok: true, stored: data.events.length };
+  });
