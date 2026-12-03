@@ -62,7 +62,7 @@ export const fetchTrafficRoutes = createServerFn({ method: "POST" })
             "routes.duration,routes.staticDuration,routes.distanceMeters,routes.polyline.encodedPolyline,routes.travelAdvisory.speedReadingIntervals",
         },
         body: JSON.stringify(body),
-        signal: AbortSignal.timeout(4500),
+        signal: AbortSignal.timeout(3000),
       });
       if (!res.ok) return null;
       const json = (await res.json()) as {
