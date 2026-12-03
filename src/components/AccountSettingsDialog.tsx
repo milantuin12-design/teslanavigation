@@ -65,9 +65,9 @@ const defaults: Settings = {
   },
 };
 
-const fieldClass = "w-full rounded-md border border-slate-700 bg-slate-800 px-3 py-2 text-sm text-white";
-const labelClass = "mb-1 block text-xs text-slate-400";
-const sectionClass = "space-y-3 rounded-2xl border border-slate-700/70 bg-slate-800/35 p-4 sm:p-5";
+const fieldClass = "w-full rounded-xl border border-white/10 bg-slate-950/70 px-3.5 py-2.5 text-sm text-slate-100 shadow-inner shadow-black/10 outline-none transition placeholder:text-slate-500 focus:border-cyan-400/60 focus:ring-2 focus:ring-cyan-400/10";
+const labelClass = "mb-1.5 block text-[11px] font-medium uppercase tracking-[0.12em] text-slate-400";
+const sectionClass = "scroll-mt-5 space-y-4 rounded-3xl border border-white/[0.08] bg-gradient-to-br from-slate-800/80 via-slate-900/80 to-slate-950/90 p-5 shadow-[0_18px_55px_-35px_rgba(0,0,0,0.9)] sm:p-6";
 const colorDefaults: Record<string,string> = {
   "In bedrijf": "#22c55e", "Beschikbaar": "#22c55e", "Tijdelijk gesloten": "#cbd5e1",
   "Permanent gesloten": "#0f172a", "In aanbouw": "#f59e0b", "Plan": "#a855f7",
@@ -285,11 +285,32 @@ export function AccountSettingsDialog({ open, onOpenChange, onSaved }: {
   };
 
   return <Dialog open={open} onOpenChange={onOpenChange}>
-    <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto border-slate-700 bg-slate-900 text-white">
-      <DialogHeader><DialogTitle>Accountinstellingen</DialogTitle></DialogHeader>
-      {loading ? <p className="py-8 text-sm text-slate-400">Instellingen laden…</p> : <div className="space-y-6">
-        <section className="space-y-3">
-          <h3 className="font-semibold">Persoonlijk profiel</h3>
+    <DialogContent className="max-h-[94vh] max-w-6xl overflow-hidden border border-white/10 bg-[#080d18] p-0 text-white shadow-[0_35px_120px_-30px_rgba(0,0,0,0.95)]">
+      <div className="relative overflow-hidden border-b border-white/[0.08] bg-[radial-gradient(ellipse_at_top_left,rgba(34,211,238,0.14),transparent_42%),linear-gradient(115deg,#101a2b,#0b1220_58%,#111827)] px-6 pb-6 pt-6 sm:px-8">
+        <div className="pointer-events-none absolute -right-20 -top-32 h-72 w-72 rounded-full border border-cyan-300/10" />
+        <div className="pointer-events-none absolute -right-8 -top-20 h-52 w-52 rounded-full border border-cyan-300/[0.07]" />
+        <DialogHeader className="relative">
+          <div className="mb-3 flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.28em] text-cyan-300/80"><span className="h-1.5 w-1.5 rounded-full bg-cyan-300 shadow-[0_0_12px_rgba(103,232,249,0.9)]"/> TeslaNavigation · Personal space</div>
+          <DialogTitle className="text-2xl font-semibold tracking-tight text-white sm:text-3xl">Instellingen</DialogTitle>
+          <p className="mt-1 max-w-xl text-sm text-slate-400">Jouw profiel, voertuigen en navigatie. Alles op één plek, precies zoals jij het wilt.</p>
+        </DialogHeader>
+        <div className="relative mt-5 flex items-center gap-3 rounded-2xl border border-white/10 bg-black/20 p-3 backdrop-blur-xl">
+          {settings.preferences.profile_image_url ? <img src={settings.preferences.profile_image_url} alt="" className="h-11 w-11 rounded-xl object-cover ring-1 ring-white/15"/> : <div className="flex h-11 w-11 items-center justify-center rounded-xl text-lg font-semibold text-white ring-1 ring-white/15" style={{backgroundColor:settings.preferences.profile_color??"#e82127"}}>{(settings.display_name.trim()[0]??"T").toUpperCase()}</div>}
+          <div className="min-w-0"><p className="truncate text-sm font-semibold text-white">{settings.display_name.trim() || "Jouw profiel"}</p><p className="text-xs text-slate-400">Persoonlijke instellingen en voorkeuren</p></div>
+          <span className="ml-auto rounded-full border border-cyan-300/20 bg-cyan-300/10 px-2.5 py-1 text-[10px] font-semibold tracking-wide text-cyan-200">ACCOUNT</span>
+        </div>
+      </div>
+      {loading ? <p className="py-12 text-center text-sm text-slate-400">Instellingen laden…</p> : <div className="grid min-h-0 grid-cols-1 gap-0 md:grid-cols-[190px_minmax(0,1fr)]">
+        <nav className="hidden border-r border-white/[0.07] bg-slate-950/50 p-4 md:block">
+          <p className="mb-3 px-3 text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-500">Werkruimte</p>
+          <div className="sticky top-0 space-y-1">
+            {([["profile","Profiel"],["vehicles","Voertuigen"],["appearance","Weergave"],["map","Kaart"],["routes","Routevoorkeuren"],["profiles","Routeprofielen"],["sessions","Laadgeschiedenis"],["notifications","Meldingen"],["backup","Reservekopie"],["security","Beveiliging"]] as const).map(([id,label])=><a key={id} href={`#tn-settings-${id}`} className="flex items-center rounded-xl px-3 py-2.5 text-xs font-medium text-slate-400 transition hover:bg-white/[0.06] hover:text-white">{label}</a>)}
+          </div>
+        </nav>
+        <div className="max-h-[58vh] min-h-0 space-y-4 overflow-y-auto p-4 sm:p-6 md:max-h-[62vh] md:p-7">
+        <section id="tn-settings-profile" className={sectionClass}>
+          <div><p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-cyan-300">01 · Account</p>
+          <h3 className="mt-1 text-base font-semibold tracking-tight">Persoonlijk profiel</h3><p className="mt-1 text-xs text-slate-400">Hoe je zichtbaar bent in TeslaNavigation.</p></div>
           <div><label className={labelClass}>Weergavenaam</label><Input value={settings.display_name} maxLength={80} onChange={e=>setSettings(s=>({...s,display_name:e.target.value}))} className="bg-slate-800 border-slate-700" /></div>
           <div><label className={labelClass}>Eigen begroeting</label><Input value={settings.preferences.greeting ?? ""} maxLength={120} onChange={e=>setPref("greeting",e.target.value)} placeholder="Bijv. Welkom terug!" className="bg-slate-800 border-slate-700" /></div>
           <div className="grid grid-cols-2 gap-3">
@@ -297,11 +318,10 @@ export function AccountSettingsDialog({ open, onOpenChange, onSaved }: {
             <div><label className={labelClass}>Aanspreekvorm</label><select className={fieldClass} value={settings.gender} onChange={e=>setSettings(s=>({...s,gender:e.target.value as Gender}))}><option value="unspecified">Niet instellen</option><option value="male">Man</option><option value="female">Vrouw</option><option value="other">Anders</option></select></div>
           </div>
           <div><label className={labelClass}>Profielfoto uploaden</label><div className="flex items-center gap-3">{settings.preferences.profile_image_url && <img src={settings.preferences.profile_image_url} alt="Profielfoto" className="h-14 w-14 rounded-full object-cover"/>}<input type="file" accept="image/png,image/jpeg,image/webp" onChange={e=>{const file=e.target.files?.[0];if(!file)return;if(file.size>350000){toast.error("Kies een afbeelding kleiner dan 350 KB.");e.currentTarget.value="";return;}const reader=new FileReader();reader.onload=()=>{if(typeof reader.result==="string")setPref("profile_image_url",reader.result);};reader.onerror=()=>toast.error("Afbeelding kon niet worden gelezen.");reader.readAsDataURL(file);}} className="min-w-0 text-xs text-slate-300"/></div><p className="mt-1 text-xs text-slate-500">PNG, JPG of WebP · maximaal 350 KB. De foto wordt bij je account opgeslagen.</p></div>
-          <div><label className={labelClass}>Account-e-mailadres</label><Input value={settings.email} disabled className="bg-slate-800/60 border-slate-700 text-slate-400" /></div>
         </section>
 
-        <section className={sectionClass}>
-          <h3 className="font-semibold">Voertuigen</h3>
+        <section id="tn-settings-vehicles" className={sectionClass}>
+          <div><p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-cyan-300">02 · Garage</p><h3 className="mt-1 text-base font-semibold">Voertuigen</h3></div>
           {vehicles.map(v=><div key={v.id} className="flex items-center justify-between gap-3 rounded-lg border border-slate-700 p-3">
             <div className="flex min-w-0 items-center gap-2">{(v.image_url ?? getDefaultVehiclePhoto(v.model_name)?.url) && <img src={v.image_url ?? getDefaultVehiclePhoto(v.model_name)?.url ?? ""} alt="" className="h-10 w-14 rounded object-cover"/>}<div><p className="font-medium">{v.name}{v.is_default ? " · Standaard" : ""}</p><p className="text-xs text-slate-400">{v.model_name} · {v.model_year ?? "jaar onbekend"} · zomer {v.summer_consumption_kwh100 ?? "—"} / winter {v.winter_consumption_kwh100 ?? "—"} kWh/100 km</p>{!v.image_url && getDefaultVehiclePhoto(v.model_name) && <a href={getDefaultVehiclePhoto(v.model_name)!.sourceUrl} target="_blank" rel="noreferrer" className="text-[10px] text-slate-500 underline">{getDefaultVehiclePhoto(v.model_name)!.credit} · {getDefaultVehiclePhoto(v.model_name)!.license}</a>}</div></div>
             <Button variant="outline" size="sm" className="border-slate-600" onClick={()=>void removeVehicle(v.id)}>Verwijderen</Button>
@@ -349,8 +369,8 @@ export function AccountSettingsDialog({ open, onOpenChange, onSaved }: {
           </div>
 </section>
 
-        <section className={sectionClass}>
-          <h3 className="font-semibold">Weergave en taal</h3>
+        <section id="tn-settings-appearance" className={sectionClass}>
+          <div><p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-cyan-300">03 · Interface</p><h3 className="mt-1 text-base font-semibold">Weergave en taal</h3></div>
           <div className="grid grid-cols-2 gap-3">
             <div><label className={labelClass}>Taal</label><select className={fieldClass} value={settings.preferences.language ?? "nl"} onChange={e=>setPref("language",e.target.value)}><option value="nl">Nederlands</option><option value="en">English</option><option value="de">Deutsch</option><option value="fr">Français</option><option value="tr">Türkçe</option></select></div>
             <div><label className={labelClass}>Eenheden</label><select className={fieldClass} value={settings.preferences.units ?? "metric"} onChange={e=>setPref("units",e.target.value as "metric"|"imperial")}><option value="metric">Metrisch (km, kWh)</option><option value="imperial">Imperial (miles)</option></select></div>
@@ -360,8 +380,8 @@ export function AccountSettingsDialog({ open, onOpenChange, onSaved }: {
           </div>
         </section>
 
-        <section className={sectionClass}>
-          <h3 className="font-semibold">Kaart</h3>
+        <section id="tn-settings-map" className={sectionClass}>
+          <div><p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-cyan-300">04 · Kaart</p><h3 className="mt-1 text-base font-semibold">Kaartinstellingen</h3></div>
           <div className="grid grid-cols-2 gap-3">
             <div><label className={labelClass}>Kaarttype</label><select className={fieldClass} value={settings.preferences.map_type ?? "road"} onChange={e=>setPref("map_type",e.target.value as "road"|"satellite")}><option value="road">Normaal</option><option value="satellite">Satelliet</option></select></div>
             <div><label className={labelClass}>Standaard zoom (3–18)</label><Input type="number" min="3" max="18" value={settings.preferences.map_zoom ?? 7} onChange={e=>setPref("map_zoom",Math.max(3,Math.min(18,Number(e.target.value)||7)))} className="bg-slate-800 border-slate-700" /></div>
@@ -373,22 +393,22 @@ export function AccountSettingsDialog({ open, onOpenChange, onSaved }: {
           <div className="grid grid-cols-2 gap-3">{Object.entries(colorDefaults).map(([status, fallback])=><div key={status} className="flex items-center justify-between gap-2"><label className="text-xs text-slate-400">{status}</label><Input type="color" value={settings.preferences.status_colors?.[status] ?? fallback} onChange={e=>setNested("status_colors",status,e.target.value)} className="h-8 w-14 bg-slate-800 border-slate-700 p-1"/></div>)}</div>
         </section>
 
-        <section className={sectionClass}>
-          <h3 className="font-semibold">Routevoorkeuren</h3>
+        <section id="tn-settings-routes" className={sectionClass}>
+          <div><p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-cyan-300">05 · Navigatie</p><h3 className="mt-1 text-base font-semibold">Routevoorkeuren</h3></div>
           <div className="grid grid-cols-2 gap-3">
             <div><label className={labelClass}>Standaardroute</label><select className={fieldClass} value={settings.preferences.route_preferences?.priority ?? "fastest"} onChange={e=>setNested("route_preferences","priority",e.target.value)}><option value="fastest">Snelste</option><option value="cheapest">Goedkoopste</option><option value="fewest_stops">Minste laadstops</option></select></div>
             {(["default_charge_pause_min","max_detour_km","max_distance_between_stops_km","min_charger_kw"] as const).map(k=><div key={k}><label className={labelClass}>{{default_charge_pause_min:"Standaard laadpauze (min)",max_detour_km:"Max. omrijden (km)",max_distance_between_stops_km:"Max. afstand tussen stops (km)",min_charger_kw:"Min. laadvermogen (kW)"}[k]}</label><Input type="number" value={settings.preferences.route_preferences?.[k] ?? 0} onChange={e=>setNested("route_preferences",k,Number(e.target.value))} className="bg-slate-800 border-slate-700"/></div>)}
           </div>
         </section>
 
-        <section className={sectionClass}>
-          <h3 className="font-semibold">Opgeslagen routeprofielen</h3>
+        <section id="tn-settings-profiles" className={sectionClass}>
+          <div><p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-cyan-300">06 · Profielen</p><h3 className="mt-1 text-base font-semibold">Opgeslagen routeprofielen</h3></div>
           <div className="flex gap-2"><Input value={profileName} onChange={e=>setProfileName(e.target.value)} placeholder="Bijv. Vakantie met aanhanger" className="bg-slate-800 border-slate-700"/><Button onClick={()=>void saveRouteProfile()} disabled={!profileName.trim()} className="bg-red-600 hover:bg-red-700">Opslaan</Button></div>
           {routeProfiles.length===0 ? <p className="text-xs text-slate-500">Nog geen routeprofielen opgeslagen.</p> : routeProfiles.map(p=><div key={p.id} className="flex items-center justify-between gap-2 rounded border border-slate-700 p-2 text-sm"><span>{p.name}</span><div className="flex gap-1"><Button size="sm" variant="outline" className="border-slate-600" onClick={()=>applyRouteProfile(p)}>Gebruiken</Button><Button size="sm" variant="ghost" onClick={()=>void removeRouteProfile(p.id)}>Verwijderen</Button></div></div>)}
         </section>
 
-        <section className={sectionClass}>
-          <h3 className="font-semibold">Laadgeschiedenis</h3>
+        <section id="tn-settings-sessions" className={sectionClass}>
+          <div><p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-cyan-300">07 · Laden</p><h3 className="mt-1 text-base font-semibold">Laadgeschiedenis</h3></div>
           <div className="grid grid-cols-2 gap-2">
             <Input value={sessionDraft.charger_name} onChange={e=>setSessionDraft(v=>({...v,charger_name:e.target.value}))} placeholder="Supercharger / locatie" className="bg-slate-800 border-slate-700"/>
             <Input type="number" value={sessionDraft.energy_kwh} onChange={e=>setSessionDraft(v=>({...v,energy_kwh:e.target.value}))} placeholder="kWh geladen" className="bg-slate-800 border-slate-700"/>
@@ -400,16 +420,16 @@ export function AccountSettingsDialog({ open, onOpenChange, onSaved }: {
           {chargingSessions.slice(0,8).map(session=><div key={session.id} className="flex items-center justify-between gap-2 rounded border border-slate-700 p-2 text-xs"><span>{session.charger_name || "Locatie onbekend"} · {session.energy_kwh} kWh{session.cost_amount != null ? " · €" + Number(session.cost_amount).toFixed(2) : ""}</span><Button size="sm" variant="ghost" onClick={()=>void removeChargingSession(session.id)}>Verwijderen</Button></div>)}
         </section>
 
-        <section className={sectionClass}>
-          <h3 className="font-semibold">Meldingen</h3>
+        <section id="tn-settings-notifications" className={sectionClass}>
+          <div><p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-cyan-300">08 · Updates</p><h3 className="mt-1 text-base font-semibold">Meldingen</h3></div>
           {([
             ["price_changes","Prijswijzigingen bij Superchargers"],["new_locations","Nieuwe locaties"],["closed_locations","Gesloten locaties"],["status_changes","Statuswijzigingen bij Superchargers"],["push_enabled","Pushmeldingen inschakelen"],
           ] as const).map(([key,label])=><label key={key} className="flex items-center gap-2 text-sm text-slate-300"><input type="checkbox" checked={settings.preferences.notifications[key] ?? false} onChange={e=>setNested("notifications",key,e.target.checked)}/>{label}</label>)}
           <p className="text-xs text-amber-300">E-mail- en pushbezorging blijven uitgeschakeld totdat de externe maildienst en pushsleutels veilig zijn ingesteld. Deze keuzes bewaren alleen je voorkeur.</p>
         </section>
 
-        <section className={sectionClass}>
-          <h3 className="font-semibold">Instellingen exporteren / importeren</h3>
+        <section id="tn-settings-backup" className={sectionClass}>
+          <div><p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-cyan-300">09 · Gegevens</p><h3 className="mt-1 text-base font-semibold">Reservekopie</h3></div>
           <p className="text-xs text-slate-400">Maak een reservekopie van je voorkeuren en voertuigen. Importeren voegt voertuigen toe en verwijdert geen bestaande gegevens.</p>
           <div className="flex flex-wrap gap-2">
             <Button variant="outline" className="border-slate-600" onClick={exportAccountData}>Exporteren als JSON</Button>
@@ -417,17 +437,21 @@ export function AccountSettingsDialog({ open, onOpenChange, onSaved }: {
           </div>
         </section>
 
-        <section className={sectionClass}>
-          <h3 className="font-semibold">Wachtwoord wijzigen</h3>
+        <section id="tn-settings-security" className={sectionClass}>
+          <div><p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-cyan-300">10 · Beveiliging</p><h3 className="mt-1 text-base font-semibold">Wachtwoord wijzigen</h3></div>
           <Input type="password" autoComplete="current-password" value={currentPassword} onChange={e=>setCurrentPassword(e.target.value)} placeholder="Huidig wachtwoord" className="bg-slate-800 border-slate-700"/>
           <Input type="password" autoComplete="new-password" value={newPassword} onChange={e=>setNewPassword(e.target.value)} placeholder="Nieuw wachtwoord (minimaal 10 tekens)" className="bg-slate-800 border-slate-700"/>
           <Input type="password" autoComplete="new-password" value={confirmPassword} onChange={e=>setConfirmPassword(e.target.value)} placeholder="Herhaal nieuw wachtwoord" className="bg-slate-800 border-slate-700"/>
           <Button variant="outline" className="border-slate-600" disabled={!currentPassword || newPassword.length<10 || !confirmPassword} onClick={()=>void savePassword()}>Wachtwoord wijzigen</Button>
         </section>
+        </div>
       </div>}
-      <DialogFooter className="sticky bottom-0 -mx-6 border-t border-slate-800 bg-slate-950/95 px-6 py-3 backdrop-blur">
-        <Button variant="ghost" onClick={()=>onOpenChange(false)}>Sluiten</Button>
-        <Button disabled={loading || saving} className="bg-red-600 hover:bg-red-700" onClick={()=>void save()}>{saving?"Opslaan…":"Instellingen opslaan"}</Button>
+      <DialogFooter className="sticky bottom-0 flex-row items-center justify-between border-t border-white/[0.08] bg-[#080d18]/95 px-5 py-4 backdrop-blur-xl sm:px-8">
+        <p className="hidden text-[11px] text-slate-500 sm:block">Wijzigingen worden pas actief nadat je ze opslaat.</p>
+        <div className="ml-auto flex gap-2">
+          <Button variant="ghost" className="rounded-xl text-slate-300 hover:bg-white/[0.06] hover:text-white" onClick={()=>onOpenChange(false)}>Sluiten</Button>
+          <Button disabled={loading || saving} className="rounded-xl border border-cyan-300/20 bg-cyan-400 px-5 font-semibold text-slate-950 shadow-[0_8px_24px_-8px_rgba(34,211,238,0.65)] hover:bg-cyan-300" onClick={()=>void save()}>{saving?"Opslaan…":"Instellingen opslaan"}</Button>
+        </div>
       </DialogFooter>
     </DialogContent>
   </Dialog>;
