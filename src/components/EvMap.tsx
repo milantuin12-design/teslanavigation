@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
+import { useServerFn } from '@tanstack/react-start';
+import { fetchTrafficIncidents, type TrafficIncident } from '@/lib/traffic.functions';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import 'leaflet.markercluster';
@@ -57,6 +59,7 @@ interface EvMapProps {
   mapZoom?: number;
   statusColors?: Record<string, string>;
   markerSize?: number;
+  onlineTraffic?: boolean;
 }
 
 
@@ -198,7 +201,7 @@ function groupChargerConfigs(configs: ChargerConfig[]): string[] {
   });
 }
 
-export default function EvMap({ startCoord, destCoord, superchargers, chargingStops = [], departure, modelName = 'Model 3 Long Range AWD', packKWh, carMaxKwOverride, route, routeVariants, selectedRouteType, currentPosition, isNavigating, heading, headingUp, showDrafts = false, focusCoord, waypoints = [], routeChargersOnly = false, favoriteChargerIds = [], winterSportsMode = false, holidayPeriodMode = false, mapType = "satellite", mapZoom = 7, statusColors = {}, markerSize = 30 }: EvMapProps) {
+export default function EvMap({ startCoord, destCoord, superchargers, chargingStops = [], departure, modelName = 'Model 3 Long Range AWD', packKWh, carMaxKwOverride, route, routeVariants, selectedRouteType, currentPosition, isNavigating, heading, headingUp, showDrafts = false, focusCoord, waypoints = [], routeChargersOnly = false, favoriteChargerIds = [], winterSportsMode = false, holidayPeriodMode = false, mapType = "satellite", mapZoom = 7, statusColors = {}, markerSize = 30, onlineTraffic = false }: EvMapProps) {
   const mapRef = useRef<L.Map | null>(null);
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const baseTileRef = useRef<L.TileLayer | null>(null);
@@ -208,6 +211,9 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
   const routeRef = useRef<L.Polyline | null>(null);
   const routeVariantsRef = useRef<L.LayerGroup>(L.layerGroup());
   const trafficLayerRef = useRef<L.LayerGroup>(L.layerGroup());
+  const incidentsLayerRef = useRef<L.LayerGroup>(L.layerGroup());
+  const fetchTrafficIncidentsFn = useServerFn(fetchTrafficIncidents);
+  const [trafficIncidents, setTrafficIncidents] = useState<TrafficIncident[]>([]);
   const currentMarkerRef = useRef<L.Marker | null>(null);
   const followPausedUntilRef = useRef(0);
   const lastAutoPanRef = useRef(0);
@@ -348,6 +354,7 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
     markersRef.current.addTo(map);
     routeVariantsRef.current.addTo(map);
     trafficLayerRef.current.addTo(map);
+    incidentsLayerRef.current.addTo(map);
     mapRef.current = map;
 
     return () => {
@@ -355,6 +362,70 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
       mapRef.current = null;
     };
   }, []);
+
+
+  // Haal echte actuele meldingen op zodra de bestaande online-schakelaar aanstaat.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    if (!onlineTraffic) {
+      setTrafficIncidents([]);
+      incidentsLayerRef.current.clearLayers();
+      return;
+    }
+    let active = true;
+    const load = async () => {
+      try {
+        const incidents = await fetchTrafficIncidentsFn();
+        if (active) setTrafficIncidents(incidents);
+      } catch {
+        // De kaart blijft bruikbaar als de externe NDW-feed tijdelijk niet reageert.
+      }
+    };
+    void load();
+    const refresh = window.setInterval(() => { void load(); }, 5 * 60 * 1000);
+    return () => { active = false; window.clearInterval(refresh); };
+  }, [onlineTraffic]);
+
+  // Teken files en wegwerkzaamheden onafhankelijk van de route-laag; zo blijven ze
+  // zichtbaar bij kaartbewegingen en wanneer een route opnieuw wordt getekend.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    const layer = incidentsLayerRef.current;
+    const draw = () => {
+      layer.clearLayers();
+      if (!onlineTraffic) return;
+      const bounds = map.getBounds();
+      for (const incident of trafficIncidents) {
+        const points = incident.coordinates.filter(([lat, lng]) => Number.isFinite(lat) && Number.isFinite(lng));
+        if (!points.length) continue;
+        const latLngs = points.map(([lat, lng]) => [lat, lng] as L.LatLngExpression);
+        const incidentBounds = L.latLngBounds(latLngs);
+        if (!bounds.intersects(incidentBounds)) continue;
+        const color = incident.kind === "jam" ? "#dc2626" : incident.kind === "closure" ? "#7c3aed" : "#f59e0b";
+        const symbol = incident.kind === "jam" ? "🚗" : incident.kind === "closure" ? "⛔" : "🚧";
+        const popup = '<div style="min-width:190px;color:#0f172a"><strong>' + escapeHtml(incident.title) + '</strong><div style="margin-top:5px;font-size:12px">' + escapeHtml(incident.description) + '</div><div style="margin-top:6px;font-size:10px;color:#64748b">Bron: NDW · actuele verkeersmelding</div></div>';
+        if (latLngs.length > 1) {
+          L.polyline(latLngs, { color, weight: 7, opacity: 0.88, lineCap: "round" }).bindPopup(popup).addTo(layer);
+        }
+        const middle = points[Math.floor(points.length / 2)];
+        const marker = L.marker([middle[0], middle[1]], {
+          icon: L.divIcon({
+            className: "ndw-traffic-incident",
+            html: '<div style="display:flex;align-items:center;gap:4px;padding:4px 7px;border-radius:999px;background:' + color + ';border:2px solid #fff;box-shadow:0 2px 7px rgba(0,0,0,.4);color:#fff;font:700 11px system-ui;white-space:nowrap">' + symbol + ' ' + escapeHtml(incident.kind === "jam" ? "File" : incident.kind === "closure" ? "Afsluiting" : "Werkzaamheden") + '</div>',
+            iconSize: [112, 28],
+            iconAnchor: [56, 14],
+          }),
+          zIndexOffset: 500,
+        }).bindPopup(popup);
+        layer.addLayer(marker);
+      }
+    };
+    draw();
+    map.on("moveend", draw);
+    return () => { map.off("moveend", draw); };
+  }, [onlineTraffic, trafficIncidents]);
 
   useEffect(() => {
     const map = mapRef.current;
