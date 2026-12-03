@@ -231,7 +231,7 @@ function Index() {
   }, [tripDate, departTime]);
   const isFutureTrip = !!tripDate && tripDate !== new Date().toISOString().slice(0, 10);
   const [manualWeather, setManualWeather] = useState<{ tempC?: number; windMs?: number; precipitationMm?: number }>({});
-  const [hasCcsAdapter, setHasCcsAdapter] = useState(true);
+  const [hasCcsAdapter, setHasCcsAdapter] = useState(false);
   const [autoConsumption, setAutoConsumption] = useState<number | null>(null);
   const [routeWeather, setRouteWeather] = useState<RouteWeather | null>(null);
   const [energySummary, setEnergySummary] = useState<{ usedKWh: number; chargedKWh: number; kWh100: number } | null>(null);
