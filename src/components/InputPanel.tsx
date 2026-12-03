@@ -1354,7 +1354,7 @@ export default function InputPanel({
 
           <label className="flex items-center gap-2 rounded-lg border border-slate-700/60 bg-slate-800/40 p-3 text-xs text-slate-300">
             <input type="checkbox" checked={onlineTraffic} onChange={(e) => onOnlineTrafficChange(e.target.checked)} className="accent-green-500" />
-            Online: files en wegwerkzaamheden meenemen
+            Alleen files tonen
           </label>
 
           {/* Aanhanger / caravan */}
