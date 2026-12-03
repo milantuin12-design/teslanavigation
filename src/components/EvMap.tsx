@@ -398,10 +398,13 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
     const draw = () => {
       layer.clearLayers();
       if (!onlineTraffic) return;
-      // Verkeersmeldingen uitsluitend tonen als ze direct op/naast de berekende route liggen.
-      if (!route || route.coordinates.length < 2) return;
+      // Toon alle actuele NDW-meldingen op de kaart, ook als er geen route is.
+      // Leaflet clipped de geometrie vanzelf op het zichtbare kaartgebied.
       for (const incident of trafficIncidents) {
-        const points = incident.coordinates.filter(([lat, lng]) => Number.isFinite(lat) && Number.isFinite(lng) && distanceToRoute(lat, lng, route.coordinates) <= 0.5);
+        const points = incident.coordinates.filter(([lat, lng]) =>
+          Number.isFinite(lat) && Number.isFinite(lng) &&
+          lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180
+        );
         if (!points.length) continue;
         const latLngs = points.map(([lat, lng]) => [lat, lng] as L.LatLngExpression);
         const color = incident.kind === "jam" ? "#dc2626" : incident.kind === "closure" ? "#7c3aed" : "#f59e0b";
