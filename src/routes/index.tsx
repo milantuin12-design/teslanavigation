@@ -990,6 +990,10 @@ function Index() {
         toast.error(cloudError instanceof Error ? `Route laden mislukt: ${cloudError.message}` : "Route niet gevonden in Cloudflare D1 of lokale opslag");
         return;
       }
+      // Een opgeslagen route moet direct het volledige route-infoscherm openen.
+      setIsNavigating(false);
+      setShowRouteInputs(false);
+      setShowSelfRouteMenu(false);
       setStartCoord({ lat: data.start_lat, lng: data.start_lng });
       setDestCoord({ lat: data.end_lat, lng: data.end_lng });
       setSelectedModel(data.model_name);
