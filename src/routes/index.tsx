@@ -1764,27 +1764,9 @@ function Index() {
     }
   }, [startCoord, destCoord, superchargers, batteryPercent, waypoints, computeRoute, acceptedUnknownIds]);
 
+  // Keep the latest callback available without restarting route calculation when
+  // the optional online traffic overlay is enabled or refreshed.
   useEffect(() => { handleCalculateRef.current = handleCalculate; }, [handleCalculate]);
-  const previousOnlineTrafficRef = useRef(onlineTraffic);
-  useEffect(() => {
-    const wasEnabled = previousOnlineTrafficRef.current;
-    previousOnlineTrafficRef.current = onlineTraffic;
-    // Als verkeer tijdens een bestaande route wordt aangezet, bereken die route direct opnieuw.
-    if (!wasEnabled && onlineTraffic && !isFutureTrip && startCoord && destCoord && route) {
-      const timer = window.setTimeout(() => handleCalculateRef.current?.(), 0);
-      return () => window.clearTimeout(timer);
-    }
-  }, [onlineTraffic, isFutureTrip, startCoord, destCoord, route]);
-
-  const lastClosureRerouteRef = useRef<string>("");
-  useEffect(() => {
-    if (!onlineTraffic || isFutureTrip || !route || !trafficIncidents.length) return;
-    const hit = trafficIncidents.find((incident) => incident.kind === "closure" && incidentTouchesRoute(incident, route));
-    if (!hit || lastClosureRerouteRef.current === hit.id) return;
-    lastClosureRerouteRef.current = hit.id;
-    const timer = window.setTimeout(() => handleCalculateRef.current?.(), 0);
-    return () => window.clearTimeout(timer);
-  }, [onlineTraffic, isFutureTrip, route, trafficIncidents]);
 
   const handleSelectRoute = useCallback((index: number) => {
     const plan = routeOptions[index];
