@@ -807,7 +807,6 @@ function Index() {
   type ElevationWeather = [number[] | null, import("@/lib/energy").RouteWeather | null];
   const elevationWeatherCacheRef = useRef<Map<string, ElevationWeather>>(new Map());
   const elevationWeatherPendingRef = useRef<Map<string, Promise<ElevationWeather>>>(new Map());
-  const fetchTrafficRoutesFn = useServerFn(fetchTrafficRoutes);
   const trailerReductionEffective = trailerEnabled ? trailerReductionPercent : 0;
 
   const catalogueBatteryForRange = packKWh;
