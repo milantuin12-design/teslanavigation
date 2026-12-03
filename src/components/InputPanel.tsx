@@ -273,6 +273,7 @@ function SelfRouteBuilder({
   manualConsumptionKWh100, onManualConsumptionChange,
   selectedModel, onModelChange, vehicleModels, modelYear, onModelYearChange,
   trailerEnabled, trailerReductionPercent, onTrailerChange, preferTrailerFriendly, onPreferTrailerFriendlyChange,
+  manualRangeKm, manualSpeedKw, onManualRangeChange, onManualSpeedChange, hasCcsAdapter, onCcsAdapterChange,
 }: {
   superchargers: Supercharger[];
   onSubmit: (start: Suggestion, dest: Suggestion, stops: SelfRouteDraftStop[]) => void;
@@ -289,7 +290,13 @@ function SelfRouteBuilder({
   modelYear: number; onModelYearChange: (year: number) => void;
   trailerEnabled: boolean; trailerReductionPercent: number; onTrailerChange: (enabled: boolean, reduction: number) => void;
   preferTrailerFriendly: boolean; onPreferTrailerFriendlyChange: (value: boolean) => void;
+  manualRangeKm: number; manualSpeedKw: number; onManualRangeChange?: (km: number) => void; onManualSpeedChange?: (kw: number) => void;
+  hasCcsAdapter: boolean; onCcsAdapterChange: (value: boolean) => void;
 }) {
+  const matchingYearModels = vehicleModels.filter((vehicle) => vehicleKey(vehicle) === selectedModel);
+  const configuredStartYears = matchingYearModels.map((vehicle) => vehicle.yearFrom).filter((year): year is number => typeof year === "number" && Number.isFinite(year));
+  const minVehicleYear = configuredStartYears.length ? Math.min(...configuredStartYears) : minYearForModel(selectedModel);
+  const maxVehicleYear = new Date().getFullYear();
   const [expanded, setExpanded] = useState(true);
   const [savedDraft] = useState(() => {
     try {
@@ -412,7 +419,19 @@ function SelfRouteBuilder({
           {Array.from(new Set([...Object.keys(teslaModels), ...vehicleModels.filter(v => v.brand.toLowerCase() === 'tesla').map(v => vehicleKey(v))])).map(model => <option key={model} value={model}>{model}</option>)}
           <option value="Handmatig">Handmatig</option>
         </select></label>
-        <label className="block text-[11px] text-slate-400">Bouwjaar<input type="number" min="2012" max="2035" value={modelYear} onChange={e => onModelYearChange(Math.max(2012, Math.min(2035, Number(e.target.value) || 2022)))} className="mt-1 w-full rounded border border-slate-600 bg-slate-800 px-3 py-2 text-sm text-white"/></label>
+        {selectedModel !== "Handmatig" && <label className="block text-[11px] text-slate-400">Bouwjaar<input type="number" min={minVehicleYear} max={maxVehicleYear} value={modelYear} onChange={e => onModelYearChange(Number(e.target.value) || minVehicleYear)} onBlur={e => onModelYearChange(Math.max(minVehicleYear, Math.min(maxVehicleYear, Number(e.target.value) || minVehicleYear)))} className="mt-1 w-full rounded border border-slate-600 bg-slate-800 px-3 py-2 text-sm text-white"/></label>}
+        {selectedModel === "Handmatig" && <div className="grid grid-cols-2 gap-2">
+          <label className="text-[11px] text-slate-400">Praktijkbereik (km)<input type="number" min="50" max="1500" value={manualRangeKm} onChange={e => onManualRangeChange?.(Math.max(50, Math.min(1500, Number(e.target.value) || 400)))} className="mt-1 w-full rounded border border-slate-600 bg-slate-800 px-2 py-1.5 text-sm text-white"/></label>
+          <label className="text-[11px] text-slate-400">Max. laadsnelheid (kW)<input type="number" min="11" max="500" value={manualSpeedKw} onChange={e => onManualSpeedChange?.(Math.max(11, Math.min(500, Number(e.target.value) || 250)))} className="mt-1 w-full rounded border border-slate-600 bg-slate-800 px-2 py-1.5 text-sm text-white"/></label>
+        </div>}
+        {new RegExp("model\\s*(s|x)", "i").test(selectedModel) && modelYear <= 2022 && <div className="space-y-2 rounded-lg border border-slate-700/60 bg-slate-800/40 p-2.5">
+          <p className="text-xs font-semibold text-white">Heb je een CCS-adapter?</p>
+          <div className="grid grid-cols-2 gap-2">
+            <button type="button" onClick={() => onCcsAdapterChange(true)} className={`rounded-lg border px-3 py-2 text-xs font-semibold ${hasCcsAdapter ? "border-green-500 bg-green-500/10 text-green-300" : "border-slate-600 bg-slate-800 text-slate-300"}`}>Ja</button>
+            <button type="button" onClick={() => onCcsAdapterChange(false)} className={`rounded-lg border px-3 py-2 text-xs font-semibold ${!hasCcsAdapter ? "border-amber-500 bg-amber-500/10 text-amber-300" : "border-slate-600 bg-slate-800 text-slate-300"}`}>Nee</button>
+          </div>
+          <p className="text-[10px] text-slate-400">{hasCcsAdapter ? "Je kunt ook laden bij CCS-Superchargers." : "Alleen Type 2 (V2)-Superchargers worden gebruikt."}</p>
+        </div>}
         <label className="flex items-center gap-2 text-xs text-slate-200"><input type="checkbox" checked={trailerEnabled} onChange={e => onTrailerChange(e.target.checked, trailerReductionPercent || 40)} className="accent-cyan-400"/> Aanhangermodus inschakelen</label>
         {trailerEnabled && <label className="block text-[11px] text-slate-400">Extra verbruik / bereikverlies: {trailerReductionPercent}%<input type="range" min="5" max="70" value={trailerReductionPercent} onChange={e => onTrailerChange(true, Number(e.target.value))} className="mt-2 w-full accent-cyan-400"/></label>}
         <label className="flex items-center gap-2 text-xs text-slate-200"><input type="checkbox" checked={preferTrailerFriendly} onChange={e => onPreferTrailerFriendlyChange(e.target.checked)} className="accent-cyan-400"/> Geef voorkeur aan Superchargers met aanhangerplekken</label>
@@ -749,6 +768,12 @@ export default function InputPanel({
             onTrailerChange={onTrailerChange}
             preferTrailerFriendly={preferTrailerFriendly}
             onPreferTrailerFriendlyChange={onPreferTrailerFriendlyChange}
+            manualRangeKm={manualRangeKm}
+            manualSpeedKw={manualSpeedKw}
+            onManualRangeChange={onManualRangeChange}
+            onManualSpeedChange={onManualSpeedChange}
+            hasCcsAdapter={hasCcsAdapter}
+            onCcsAdapterChange={onCcsAdapterChange}
           />}
 
           {!selfRouteOpen ? <div className="space-y-4">
