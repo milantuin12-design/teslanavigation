@@ -241,7 +241,27 @@ const vehicleProfileSchema = z.object({
 
 /** Published admin-maintained vehicle catalogue, matched by model and build year. */
 export const listPublishedVehicleModels = createServerFn({ method: "GET" }).handler(async () => {
-  const rows = await getD1().prepare("SELECT id,brand,model,trim,battery_kwh,usable_kwh,range_km,consumption_kwh100,winter_consumption_kwh100,year_from,year_to,max_charge_kw,connectors,image_url FROM vehicle_models WHERE published=1 ORDER BY brand,model,year_from,trim").all<Record<string,unknown>>();
+  // Return one selectable catalogue entry per exact build year. The admin catalogue
+  // stores technical figures in vehicle_year_specs; reading only vehicle_models
+  // silently hid the newly imported year-specific battery and consumption data.
+  const rows = await getD1().prepare(`
+    SELECT
+      m.id || ':' || COALESCE(CAST(y.year AS TEXT), 'range') AS id,
+      m.id AS vehicle_model_id,
+      m.brand,m.model,m.trim,
+      COALESCE(y.year,m.year_to,m.year_from) AS year,
+      COALESCE(y.battery_kwh,m.battery_kwh) AS battery_kwh,
+      COALESCE(y.usable_kwh,m.usable_kwh) AS usable_kwh,
+      COALESCE(y.range_km,m.range_km) AS range_km,
+      COALESCE(y.summer_consumption_kwh100,m.consumption_kwh100) AS consumption_kwh100,
+      COALESCE(y.winter_consumption_kwh100,m.winter_consumption_kwh100) AS winter_consumption_kwh100,
+      COALESCE(y.max_charge_kw,m.max_charge_kw) AS max_charge_kw,
+      m.image_url
+    FROM vehicle_models m
+    LEFT JOIN vehicle_year_specs y ON y.vehicle_model_id=m.id
+    WHERE m.published=1
+    ORDER BY m.brand,m.model,m.trim,year
+  `).all<Record<string,unknown>>();
   return rows.results ?? [];
 });
 
