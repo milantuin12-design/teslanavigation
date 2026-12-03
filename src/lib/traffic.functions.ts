@@ -5,7 +5,7 @@ import { decodeTrafficPolyline, trafficInput } from "./traffic.server";
 
 export type TrafficIncident = {
   id: string;
-  kind: "jam" | "works" | "closure" | "incident";
+  kind: "jam";
   title: string;
   description: string;
   coordinates: [number, number][];
@@ -29,7 +29,7 @@ function xmlValue(record: string, tag: string): string {
   return decodeXmlText(value).replace(/\s+/g, " ").trim();
 }
 
-/** Live files, incidenten, afsluitingen en werkzaamheden uit de gratis NDW-open-datafeed. */
+/** Live files uit de gratis NDW-open-datafeed. */
 export const fetchTrafficIncidents = createServerFn({ method: "GET" }).handler(async (): Promise<TrafficIncident[]> => {
   if (ndwIncidentCache && ndwIncidentCache.expiresAt > Date.now()) return ndwIncidentCache.incidents;
   const response = await fetch("https://opendata.ndw.nu/actueel_beeld.xml.gz", {
@@ -59,10 +59,9 @@ export const fetchTrafficIncidents = createServerFn({ method: "GET" }).handler(a
     const attrs = match[1] ?? "";
     const record = match[2] ?? "";
     const type = (attrs + " " + (record.match(/xsi:type=["']([^"']+)["']/i)?.[1] ?? "")).toLowerCase();
+    // Alleen files tonen; wegwerkzaamheden en afsluitingen volledig negeren.
     const isJam = /abnormaltraffic/.test(type);
-    const isWorks = /roadorcarriagewayorlane|roadworks?|roadwork|maintenanceworks|construction/.test(type);
-    const isClosure = /closure|closed|stoppage/.test(type) || (isWorks && /closed|closure|afsluit/i.test(record));
-    if (!isJam && !isWorks && !isClosure) continue;
+    if (!isJam) continue;
 
     const positionPattern = new RegExp("<(?:[\\w.-]+:)?posList\\b[^>]*>([\\s\\S]*?)<\\/(?:[\\w.-]+:)?posList>", "i");
     const singlePositionPattern = new RegExp("<(?:[\\w.-]+:)?pos\\b[^>]*>([\\s\\S]*?)<\\/(?:[\\w.-]+:)?pos>", "i");
@@ -78,8 +77,8 @@ export const fetchTrafficIncidents = createServerFn({ method: "GET" }).handler(a
     const id = attrs.match(/\bid=["']([^"']+)["']/i)?.[1] ?? "ndw-" + incidents.length;
     const reason = xmlValue(record, "causeDescription") || xmlValue(record, "generalPublicComment") || xmlValue(record, "comment");
     const road = xmlValue(record, "roadName") || xmlValue(record, "roadNumber") || xmlValue(record, "locationName");
-    const kind: TrafficIncident["kind"] = isJam ? "jam" : isClosure ? "closure" : isWorks ? "works" : "incident";
-    const title = kind === "jam" ? "File" : kind === "closure" ? "Wegafsluiting" : "Wegwerkzaamheden";
+    const kind: TrafficIncident["kind"] = "jam";
+    const title = "File";
     incidents.push({ id, kind, title: road ? title + " · " + road : title, description: reason || (road ? "Melding op " + road : "Actuele verkeersmelding van NDW"), coordinates });
   }
   ndwIncidentCache = { expiresAt: Date.now() + 3 * 60 * 1000, incidents };
