@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { signOut } from "@/lib/auth.functions";
-import { getMyAccountSettings } from "@/lib/account.functions";
+import { getMyAccountSettings, getMyUnreadAdminMessageCount } from "@/lib/account.functions";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { User as UserIcon, LogOut, Shield, BookmarkCheck, LogIn, MessageSquare, Settings } from "lucide-react";
@@ -15,6 +15,7 @@ export function AccountMenu() {
   const [profileGreeting, setProfileGreeting] = useState("");
   const [profileColor, setProfileColor] = useState("#e82127");
   const [profileImage, setProfileImage] = useState<string | null>(null);
+  const [unreadAdminMessages, setUnreadAdminMessages] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -32,6 +33,15 @@ export function AccountMenu() {
       if (active) setUser(value);
     }).catch(() => { if (active) setUser(null); });
     return () => { active = false; };
+  }, []);
+  useEffect(() => {
+    let active = true;
+    const refreshUnread = () => {
+      void getMyUnreadAdminMessageCount().then((count) => { if (active) setUnreadAdminMessages(count); }).catch(() => {});
+    };
+    refreshUnread();
+    const timer = window.setInterval(refreshUnread, 12000);
+    return () => { active = false; window.clearInterval(timer); };
   }, []);
   useEffect(() => {
     let active = true;
@@ -70,7 +80,7 @@ export function AccountMenu() {
           <BookmarkCheck className="w-4 h-4 mr-2" /> Mijn routes
         </DropdownMenuItem>
         <DropdownMenuItem onClick={() => window.location.assign("/mijn-meldingen")}>
-          <MessageSquare className="w-4 h-4 mr-2" /> Mijn meldingen
+          <MessageSquare className="w-4 h-4 mr-2" /> Chat met admin {unreadAdminMessages > 0 && <span className="ml-auto inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-red-600 px-1.5 text-xs font-bold text-white" aria-label="Ongelezen chatberichten">!</span>}
         </DropdownMenuItem>
         {user.is_admin && (
           <DropdownMenuItem asChild>
