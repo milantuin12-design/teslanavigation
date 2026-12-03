@@ -7,6 +7,9 @@ import { getMyAccountSettings, updateMyAccountSettings, listMyVehicles, listPubl
 import { changePassword } from "@/lib/auth.functions";
 import { toast } from "sonner";
 import { getDefaultVehiclePhoto } from "@/lib/vehicle-images";
+import { changeLanguage } from "@/components/LanguageProvider";
+import { FALLBACK_LANGUAGES } from "@/lib/i18n";
+import { getEnabledLanguages } from "@/lib/translate.functions";
 
 type Gender = "male" | "female" | "other" | "unspecified";
 type Preferences = {
@@ -91,6 +94,7 @@ export function AccountSettingsDialog({ open, onOpenChange, onSaved }: {
   onSaved: (displayName: string | null, gender: Gender) => void;
 }) {
   const [settings, setSettings] = useState<Settings>(defaults);
+  const [availableLanguages, setAvailableLanguages] = useState(FALLBACK_LANGUAGES);
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [vehicleCatalogue, setVehicleCatalogue] = useState<Array<{id:string;vehicle_model_id:string;brand:string;model:string;trim:string|null;year:number;battery_kwh:number|null;usable_kwh:number|null;range_km:number|null;consumption_kwh100:number|null;winter_consumption_kwh100:number|null;max_charge_kw:number|null;image_url:string|null}>>([]);
   const [selectedCatalogueId, setSelectedCatalogueId] = useState("");
@@ -125,6 +129,12 @@ export function AccountSettingsDialog({ open, onOpenChange, onSaved }: {
     if (!open) return;
     let active = true;
     setLoading(true);
+    void getEnabledLanguages().then((items) => {
+      if (items.length) setAvailableLanguages(items.map((l) => ({
+        code: l.code, name: l.name, nativeName: l.native_name, enabled: l.enabled,
+        isDefault: l.is_default, rtl: l.rtl, sortOrder: l.sort_order,
+      })));
+    }).catch(() => { /* de ingebouwde talenlijst blijft beschikbaar */ });
     void Promise.all([getMyAccountSettings(), listVehiclesFn(), listRouteProfilesFn(), listSessionsFn(), listPublishedVehicleModels().catch(() => [])]).then(([data, list, profiles, sessions, catalogue]) => {
       if (!active) return;
       const p = data.preferences ?? {};
@@ -146,6 +156,23 @@ export function AccountSettingsDialog({ open, onOpenChange, onSaved }: {
 
   const setPref = <K extends keyof Preferences,>(key: K, value: Preferences[K]) =>
     setSettings(old => ({ ...old, preferences: { ...old.preferences, [key]: value } }));
+  const handleLanguageChange = async (code: string) => {
+    const nextPreferences = { ...settings.preferences, language: code };
+    try {
+      await saveSettingsFn({ data: {
+        display_name: settings.display_name.trim() || null,
+        gender: settings.gender,
+        preferences: nextPreferences,
+      } });
+      setSettings(old => ({ ...old, preferences: nextPreferences }));
+      window.dispatchEvent(new CustomEvent("tn-preferences-updated", { detail: nextPreferences }));
+      // changeLanguage bewaart de keuze lokaal en herlaadt de app zodat alle
+      // bestaande React-teksten opnieuw vanuit de gekozen taal vertaald worden.
+      changeLanguage(code);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Taalinstelling opslaan mislukt");
+    }
+  };
   const setNested = (section: "notifications" | "map" | "route_preferences" | "status_colors", key: string, value: unknown) =>
     setSettings(old => ({ ...old, preferences: { ...old.preferences, [section]: { ...((old.preferences[section] ?? {}) as object), [key]: value } } }));
   const save = async () => {
@@ -375,7 +402,7 @@ export function AccountSettingsDialog({ open, onOpenChange, onSaved }: {
         <section id="tn-settings-appearance" className={sectionClass}>
           <div><p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-cyan-300">03 · Interface</p><h3 className="mt-1 text-base font-semibold">Weergave en taal</h3></div>
           <div className="grid grid-cols-2 gap-3">
-            <div><label className={labelClass}>Taal</label><select className={fieldClass} value={settings.preferences.language ?? "nl"} onChange={e=>setPref("language",e.target.value)}><option value="nl">Nederlands</option><option value="en">English</option><option value="de">Deutsch</option><option value="fr">Français</option><option value="tr">Türkçe</option></select></div>
+            <div><label className={labelClass}>Taal</label><select className={fieldClass} value={settings.preferences.language ?? "nl"} onChange={e=>void handleLanguageChange(e.target.value)}>{availableLanguages.filter(l=>l.enabled).sort((a,b)=>a.sortOrder-b.sortOrder).map(l=><option key={l.code} value={l.code}>{l.nativeName}</option>)}</select></div>
             <div><label className={labelClass}>Eenheden</label><select className={fieldClass} value={settings.preferences.units ?? "metric"} onChange={e=>setPref("units",e.target.value as "metric"|"imperial")}><option value="metric">Metrisch (km, kWh)</option><option value="imperial">Imperial (miles)</option></select></div>
             <div><label className={labelClass}>Thema</label><select className={fieldClass} value={settings.preferences.theme ?? "dark"} onChange={e=>setPref("theme",e.target.value as "light"|"dark"|"system")}><option value="dark">Donker</option><option value="light">Licht</option><option value="system">Systeem</option></select></div>
             <div><label className={labelClass}>Weergave</label><select className={fieldClass} value={settings.preferences.display_density ?? "comfortable"} onChange={e=>setPref("display_density",e.target.value as "compact"|"comfortable")}><option value="comfortable">Uitgebreid</option><option value="compact">Compact</option></select></div>
