@@ -1664,30 +1664,15 @@ function Index() {
     }
     if (bases.length === 0) return { ok: false, error: "De routeproviders hebben geen route teruggegeven. Probeer het opnieuw; het aantal alternatieve routes is geen vereiste." };
 
-    // Filter actuele afsluitingen tegen de echte routegeometrie, niet tegen het kaartvenster.
+    // NDW-meldingen zijn indicatief en hun geometrie kan grof of onvolledig zijn.
+    // Gebruik ze om alternatieven te prefereren, maar laat een melding nooit de volledige
+    // routeberekening blokkeren. Als alle kandidaten een melding raken, behoud de routes
+    // en toon de melding op de kaart zodat de bestuurder de actuele situatie kan beoordelen.
     if (onlineTraffic && !isFutureTrip) {
-      const closures = trafficIncidents.filter((incident) => incident.kind === "closure");
+      const closures = trafficIncidents.filter((incident) => incident.kind === "closure" && incident.coordinates.length >= 2);
       if (closures.length) {
         const safeBases = bases.filter((base) => !routeHasClosure(base.route, closures));
-        if (safeBases.length) {
-          bases = safeBases;
-        } else if (corridors.length === 0 && normalVia.length === 0 && bases.length) {
-          const closure = closures.find((incident) => incidentTouchesRoute(incident, bases[0].route));
-          if (!closure || closure.coordinates.length === 0) return { ok: false, error: "Er is een wegafsluiting op de route, maar de locatie kon niet worden bepaald voor een omleiding." };
-          const midLat = closure.coordinates.reduce((sum, p) => sum + p[0], 0) / closure.coordinates.length;
-          const midLng = closure.coordinates.reduce((sum, p) => sum + p[1], 0) / closure.coordinates.length;
-          const first = closure.coordinates[0], last = closure.coordinates[closure.coordinates.length - 1];
-          const dx = (last[1] - first[1]) * Math.max(0.2, Math.cos(midLat * Math.PI / 180));
-          const dy = last[0] - first[0];
-          const norm = Math.hypot(dx, dy) || 1;
-          const bypasses: [number, number][] = [1, -1].map((side) => [midLng + side * (-dy / norm) * 0.025, midLat + side * (dx / norm) * 0.025]);
-          const detours = (await Promise.all(bypasses.map((point) => fetchRouteAlternatives(startPoint, endPoint, [point])))).flat();
-          const safeDetours = detours.filter((base) => !routeHasClosure(base.route, closures));
-          if (safeDetours.length) bases = safeDetours;
-          else return { ok: false, error: "Er staat een wegafsluiting op de route. Ik kon geen veilige omleiding vinden en toon daarom geen route over de afgesloten weg." };
-        } else {
-          return { ok: false, error: "Alle gevonden routes lopen langs een actuele wegafsluiting. Pas je via-punten aan of probeer het later opnieuw." };
-        }
+        if (safeBases.length > 0) bases = safeBases;
       }
     }
 
