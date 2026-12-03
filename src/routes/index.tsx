@@ -1262,7 +1262,7 @@ function Index() {
       `https://routing.openstreetmap.de/routed-car/route/v1/driving/${coordString}?${baseQuery}`,
     ];
 
-    const parse = async (url: string, timeoutMs = 12000): Promise<{ route: RouteResult; steps: RouteStep[] }[]> => {
+    const parse = async (url: string, timeoutMs = 4500): Promise<{ route: RouteResult; steps: RouteStep[] }[]> => {
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
       try {
@@ -1297,7 +1297,7 @@ function Index() {
     if (results.length === 0) {
       const fallbackQuery = "overview=full&geometries=geojson&steps=true&alternatives=false";
       results = (await Promise.all(providers.map((url) =>
-        parse(url.replace(baseQuery, fallbackQuery), 10000),
+        parse(url.replace(baseQuery, fallbackQuery), 4000),
       ))).flat();
     }
 
@@ -1359,12 +1359,24 @@ function Index() {
         });
         elevationWeatherPendingRef.current.set(cacheKey, pending);
       }
-      elevationWeather = await pending;
+      // Weer/hoogte verrijken de berekening, maar mogen de route niet minutenlang ophouden.
+      // De gedeelde aanvraag blijft op de achtergrond lopen en vult de cache voor de volgende berekening.
+      elevationWeather = await Promise.race<ElevationWeather>([
+        pending,
+        new Promise<ElevationWeather>((resolve) => {
+          setTimeout(() => resolve([null, null]), 1600);
+        }),
+      ]);
     }
     if (!elevationWeather) {
-      elevationWeather = await Promise.all([
-        fetchElevationProfile(base.route.coordinates),
-        fetchRouteWeather(base.route.coordinates, tripDate || undefined),
+      elevationWeather = await Promise.race<ElevationWeather>([
+        Promise.all([
+          fetchElevationProfile(base.route.coordinates),
+          fetchRouteWeather(base.route.coordinates, tripDate || undefined),
+        ]),
+        new Promise<ElevationWeather>((resolve) => {
+          setTimeout(() => resolve([null, null]), 1600);
+        }),
       ]);
     }
     const [elevationProfile, fetchedWeather] = elevationWeather;
