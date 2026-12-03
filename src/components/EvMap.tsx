@@ -357,7 +357,15 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
   }, []);
 
 
-  // Tekent rode/oranje stukken en een file-icoon op de geselecteerde route.
+  // Teken uitsluitend filesegmenten die de routeprovider op deze route teruggeeft.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    try {
+      if (routeRef.current) { map.removeLayer(routeRef.current); routeRef.current = null; }
+      routeVariantsRef.current.clearLayers();
+      trafficLayerRef.current.clearLayers();
+
       const drawTraffic = (r: RouteResult) => {
         const segments = r.trafficSegments ?? [];
         if (segments.length === 0) return;
