@@ -535,8 +535,15 @@ export default function InputPanel({
     })[0] ?? null;
   // Het bouwjaar is altijd een aparte invoer. Het gekozen jaar bepaalt welke
   // voertuigvariant/thema actief is; een modelkeuze mag het jaar nooit wijzigen.
-  const minYear = minYearForModel(selectedModel);
   const matchingModels = vehicleModels.filter((vehicle) => vehicleKey(vehicle) === selectedModel);
+  // Het invoerveld loopt van het eerste bouwjaar van deze uitvoering t/m het huidige kalenderjaar.
+  const currentYear = new Date().getFullYear();
+  const configuredStartYears = matchingModels
+    .map((vehicle) => vehicle.yearFrom)
+    .filter((year): year is number => typeof year === "number" && Number.isFinite(year));
+  const minYear = configuredStartYears.length > 0
+    ? Math.min(...configuredStartYears)
+    : minYearForModel(selectedModel);
   const availableVehicleKeys = Array.from(new Set([
     ...Object.keys(teslaModels),
     ...vehicleModels.filter((vehicle) => vehicle.brand.toLowerCase() === "tesla").map((vehicle) => vehicleKey(vehicle)),
@@ -559,7 +566,7 @@ export default function InputPanel({
         availableVehicleKeys.find((key) => baseModelForKey(key) === vehicleBaseSelection && canonicalTrimForBase(key, vehicleBaseSelection) === trim)
           ?? `${vehicleBaseSelection} ${trim}`)
     : [];
-  const maxYear = matchingModels.some((vehicle) => vehicle.productionYearTo == null) ? 2100 : matchingModels.reduce((latest, vehicle) => Math.min(latest, vehicle.productionYearTo ?? latest), 2100);
+  const maxYear = currentYear;
   const parseOrGeocode = useCallback(async (
     input: string,
     setCoord: (c: { lat: number; lng: number } | null) => void,
