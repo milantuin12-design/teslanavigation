@@ -1,6 +1,7 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState, useCallback, useMemo } from "react";
 import { listMySavedRoutes, shareMyRoute, getRouteDestination, deleteMyRoute } from "@/lib/account.functions";
+import { getLocalRoutes, getCachedSavedRouteRow } from "@/lib/local-store";
 import { Button } from "@/components/ui/button";
 import { Trash2, Route as RouteIcon, Share2, Car } from "lucide-react";
 import { toast } from "sonner";
@@ -29,13 +30,33 @@ type SavedRoute = {
 function MyRoutesPage() {
   const [routes, setRoutes] = useState<SavedRoute[]>([]);
   const [loading, setLoading] = useState(true);
-  const navigate = useNavigate();
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
       const data = await listMySavedRoutes();
-      setRoutes(data as SavedRoute[]);
+      const cloudRoutes = data as SavedRoute[];
+      // Merge local-only saves too: a D1 outage must not make a route disappear.
+      const localRoutes = getLocalRoutes().map((local) => {
+        const cached = getCachedSavedRouteRow<Record<string, unknown> & { id: string }>(local.id);
+        return {
+          ...(cached ?? {}),
+          id: local.id,
+          name: local.name,
+          start_address: (cached?.start_address as string | null | undefined) ?? local.startAddress ?? null,
+          end_address: (cached?.end_address as string | null | undefined) ?? local.endAddress ?? null,
+          model_name: (cached?.model_name as string | undefined) ?? local.modelName ?? "",
+          route_type: (cached?.route_type as string | undefined) ?? "saved",
+          total_distance_km: (cached?.total_distance_km as number | null | undefined) ?? local.totalDistanceKm ?? null,
+          total_time_min: (cached?.total_time_min as number | null | undefined) ?? local.totalTimeMin ?? null,
+          created_at: (cached?.created_at as string | undefined) ?? local.createdAt,
+          payload: (cached?.payload as SavedRoute["payload"]) ?? local.payload ?? null,
+        } as SavedRoute;
+      });
+      const byId = new Map<string, SavedRoute>();
+      for (const route of localRoutes) byId.set(route.id, route);
+      for (const route of cloudRoutes) byId.set(route.id, route);
+      setRoutes([...byId.values()].sort((a, b) => b.created_at.localeCompare(a.created_at)));
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Routes laden mislukt");
     }
@@ -159,7 +180,7 @@ function MyRoutesPage() {
                   <div className="text-xs text-slate-500 mt-1">{r.model_name} · {r.route_type} · {r.total_distance_km ?? "?"} km · {r.total_time_min ?? "?"} min</div>
                 </div>
                 <div className="flex flex-wrap gap-2 shrink-0">
-                  <Button size="sm" onClick={() => navigate({ to: "/", search: { load: r.id } as never })} className="bg-red-600 hover:bg-red-700"><RouteIcon className="w-4 h-4 mr-1" /> Openen</Button>
+                  <Button size="sm" onClick={() => { window.location.assign(`/?load=${encodeURIComponent(r.id)}`); }} className="bg-red-600 hover:bg-red-700"><RouteIcon className="w-4 h-4 mr-1" /> Openen</Button>
                   <Button size="sm" variant="outline" className="border-slate-600" onClick={() => share(r.id)}><Share2 className="w-4 h-4 mr-1" /> Delen</Button>
                   <Button size="sm" variant="outline" className="border-slate-600" onClick={() => sendToTesla(r.id)}><Car className="w-4 h-4 mr-1" /> Stuur naar Tesla</Button>
                   <Button size="sm" variant="ghost" onClick={() => remove(r.id)}><Trash2 className="w-4 h-4 text-red-400" /></Button>
