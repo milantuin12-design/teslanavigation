@@ -1637,12 +1637,10 @@ function Index() {
     const basePromise = corridors.length > 0
       ? Promise.all(corridorRoutePromises).then((groups) => groups.flat())
       : fetchRouteAlternatives(startPoint, endPoint, normalVia);
-    // Verkeersroutes bevatten geen corridor-shaping; gebruik ze daarom niet
-    // wanneer "langs punt" actief is, anders kunnen ze geldige kandidaten verdringen.
-    const trafficPromise = onlineTraffic && !isFutureTrip && corridors.length === 0
-      ? fetchTrafficRoutesFn({ data: { origin: fromCoord, destination: toCoord, waypoints: via.map(({ lat, lng }) => ({ lat, lng })), avoidHighways: false, alternatives: true } })
-      : Promise.resolve(null);
-    const [offlineBases, trafficRoutes] = await Promise.all([basePromise, trafficPromise]);
+    // Live verkeersroutes zijn optioneel en mogen de normale routeberekening nooit blokkeren.
+    // NDW-meldingen worden apart op de achtergrond geladen; de wegroute komt direct uit de snelle routeprovider.
+    const offlineBases = await basePromise;
+    const trafficRoutes = null;
     if (calculationId !== calculationIdRef.current) return { ok: false, error: "Berekening vervangen." };
     setCalculationProgress(32);
     let bases = offlineBases;
@@ -1731,7 +1729,7 @@ function Index() {
     applyPlan(0, selectedPlan);
     setCalculationProgress(100);
     return { ok: true, plan: selectedPlan };
-  }, [applyPlan, buildPlan, fetchRouteAlternatives, fetchRouteWithInstructions, fetchTrafficRoutesFn, onlineTraffic, isFutureTrip, trafficIncidents]);
+  }, [applyPlan, buildPlan, fetchRouteAlternatives, fetchRouteWithInstructions, onlineTraffic, isFutureTrip, trafficIncidents]);
 
   const handleCalculate = useCallback(async () => {
     setError("");
