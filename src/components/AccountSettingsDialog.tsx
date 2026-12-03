@@ -331,12 +331,12 @@ export function AccountSettingsDialog({ open, onOpenChange, onSaved }: {
         <nav className="hidden border-r border-white/[0.07] bg-slate-950/50 p-4 md:block">
           <p className="mb-3 px-3 text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-500">Werkruimte</p>
           <div className="sticky top-0 space-y-1">
-            {([["profile","Profiel"],["vehicles","Voertuigen"],["appearance","Weergave"],["map","Kaart"],["routes","Routevoorkeuren"],["profiles","Routeprofielen"],["sessions","Laadgeschiedenis"],["notifications","Meldingen"],["backup","Reservekopie"],["security","Beveiliging"]] as const).map(([id,label])=><a key={id} href={`#tn-settings-${id}`} className="flex items-center rounded-xl px-3 py-2.5 text-xs font-medium text-slate-400 transition hover:bg-white/[0.06] hover:text-white">{label}</a>)}
+            {([["profile","Profiel"],["vehicles","Voertuigen"],["appearance","Weergave"],["map","Kaart"],["routes","Routevoorkeuren"],["profiles","Routeprofielen"],["sessions","Laadgeschiedenis"],["notifications","Chat met admin"],["backup","Reservekopie"],["security","Beveiliging"]] as const).map(([id,label])=><a key={id} href={`#tn-settings-${id}`} className="flex items-center rounded-xl px-3 py-2.5 text-xs font-medium text-slate-400 transition hover:bg-white/[0.06] hover:text-white">{label}</a>)}
           </div>
         </nav>
         <div className="max-h-[58vh] min-h-0 space-y-4 overflow-y-auto p-4 sm:p-6 md:max-h-[62vh] md:p-7">
           <nav aria-label="Instellingencategorieën" className="sticky top-0 z-20 -mx-4 -mt-4 mb-2 flex gap-1.5 overflow-x-auto border-b border-white/[0.08] bg-[#080d18]/95 px-4 py-3 backdrop-blur-xl md:hidden">
-            {([["profile","Profiel"],["vehicles","Voertuigen"],["appearance","Weergave"],["map","Kaart"],["routes","Routes"],["profiles","Profielen"],["sessions","Laden"],["notifications","Meldingen"],["backup","Back-up"],["security","Beveiliging"]] as const).map(([id,label],index)=><a key={id} href={`#tn-settings-${id}`} className="shrink-0 rounded-full border border-white/10 bg-white/[0.04] px-3 py-2 text-[11px] font-medium text-slate-300 transition hover:border-cyan-300/40 hover:bg-cyan-300/10 hover:text-white"><span className="mr-1.5 text-cyan-300/70">{String(index+1).padStart(2,"0")}</span>{label}</a>)}
+            {([["profile","Profiel"],["vehicles","Voertuigen"],["appearance","Weergave"],["map","Kaart"],["routes","Routes"],["profiles","Profielen"],["sessions","Laden"],["notifications","Chat met admin"],["backup","Back-up"],["security","Beveiliging"]] as const).map(([id,label],index)=><a key={id} href={`#tn-settings-${id}`} className="shrink-0 rounded-full border border-white/10 bg-white/[0.04] px-3 py-2 text-[11px] font-medium text-slate-300 transition hover:border-cyan-300/40 hover:bg-cyan-300/10 hover:text-white"><span className="mr-1.5 text-cyan-300/70">{String(index+1).padStart(2,"0")}</span>{label}</a>)}
           </nav>
         <section id="tn-settings-profile" className={sectionClass}>
           <div><p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-cyan-300">01 · Account</p>
@@ -451,13 +451,11 @@ export function AccountSettingsDialog({ open, onOpenChange, onSaved }: {
         </section>
 
         <section id="tn-settings-notifications" className={sectionClass}>
-          <div><p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-cyan-300">08 · Updates</p><h3 className="mt-1 text-base font-semibold">Meldingen</h3></div>
-          {([
-            ["price_changes","Prijswijzigingen bij Superchargers"],["new_locations","Nieuwe locaties"],["closed_locations","Gesloten locaties"],["status_changes","Statuswijzigingen bij Superchargers"],["push_enabled","Pushmeldingen inschakelen"],
-          ] as const).map(([key,label])=><label key={key} className="flex items-center gap-2 text-sm text-slate-300"><input type="checkbox" checked={settings.preferences.notifications[key] ?? false} onChange={e=>setNested("notifications",key,e.target.checked)}/>{label}</label>)}
-          <p className="text-xs text-amber-300">E-mail- en pushbezorging blijven uitgeschakeld totdat de externe maildienst en pushsleutels veilig zijn ingesteld. Deze keuzes bewaren alleen je voorkeur.</p>
-        </section>
-
+           <div><p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-cyan-300">08 · Contact</p><h3 className="mt-1 text-base font-semibold">Chat met admin</h3>
+             <p className="mt-1 text-sm text-slate-400">Gebruik deze plek uitsluitend om rechtstreeks met het beheer van TeslaNavigation te chatten. Prijswijzigingen, nieuwe locaties en statusupdates horen hier niet thuis.</p>
+           </div>
+           <Button onClick={() => window.location.assign("/mijn-meldingen")} className="w-full bg-cyan-500 text-slate-950 hover:bg-cyan-400 sm:w-auto">Open chat met admin</Button>
+         </section>
         <section id="tn-settings-backup" className={sectionClass}>
           <div><p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-cyan-300">09 · Gegevens</p><h3 className="mt-1 text-base font-semibold">Reservekopie</h3></div>
           <p className="text-xs text-slate-400">Maak een reservekopie van je voorkeuren en voertuigen. Importeren voegt voertuigen toe en verwijdert geen bestaande gegevens.</p>
