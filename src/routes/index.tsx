@@ -299,7 +299,13 @@ function Index() {
   const [isLoadingChargers, setIsLoadingChargers] = useState(true);
   const [chargerLoadError, setChargerLoadError] = useState<string | null>(null);
   const liveMapLoadedRef = useRef(false);
-  const chargerSnapshot = (items: Supercharger[]) => new Map(items.filter((item) => item.id).map((item) => [item.id!, JSON.stringify({ status: item.status, available: item.isAvailable, stalls: item.stallStates })]));
+  const chargerSnapshot = (items: Supercharger[]) => new Map(items.filter((item) => item.id).map((item) => [item.id!, JSON.stringify({ status: item.status, available: item.isAvailable, stalls: item.stallStates, configs: item.chargerConfigs })]));
+  const statusLabel = (status?: string, available?: boolean) => {
+    const labels: Record<string, string> = { operational: "In bedrijf", construction: "In aanbouw", works: "Werkzaamheden", works_closed: "Gesloten wegens werkzaamheden", temp_closed: "Tijdelijk Gesloten", long_closed: "Langdurig Gesloten", permit: "Vergunning aangevraagd", expanding: "Uitbreiding", permanent_closed: "Permanent Gesloten", unknown: "Onbekend" };
+    return status ? (labels[status] ?? status) : (available === false ? "Niet beschikbaar" : "Beschikbaar");
+  };
+  const chargerConfigLabel = (config: { count: number; version: string; speedKw: number; isOpen?: boolean }) => `${config.count} ${config.version} ${config.speedKw}KW ${config.isOpen === false ? "Gesloten" : "In bedrijf"}`;
+  const chargerGroupSummary = (charger: Supercharger) => (charger.chargerConfigs ?? []).map((config) => `${config.count} ${config.version}`).join(" + ");
   const [favoriteChargerIds, setFavoriteChargerIds] = useState<string[]>([]);
   // Keep an immediate reference so rapid add/remove clicks cannot reuse stale React state.
   const favoriteIdsRef = useRef<string[]>([]);
@@ -431,25 +437,34 @@ function Index() {
     try { localStorage.setItem(key, JSON.stringify(Object.fromEntries(next))); }
     catch { /* local storage may be disabled */ }
     if (changed.length && currentUser && notifyStatusChanges) {
-      toast.info(`Status gewijzigd bij ${changed.length} Supercharger(s): ${changed.slice(0, 3).map(({ charger }) => charger.name).join(", ")}${changed.length > 3 ? " en meer" : ""}.`);
       const events = changed.flatMap(({ charger, before, after }) => {
-        let oldData: { status?: string; available?: boolean } = {};
-        let newData: { status?: string; available?: boolean } = {};
+        type Config = { count: number; version: string; speedKw: number; isOpen?: boolean };
+        let oldData: { status?: string; available?: boolean; stalls?: unknown; configs?: Config[] } = {};
+        let newData: { status?: string; available?: boolean; stalls?: unknown; configs?: Config[] } = {};
         try { oldData = JSON.parse(before); newData = JSON.parse(after); } catch { return []; }
-        if (oldData.status === newData.status && oldData.available === newData.available) return [];
-        const oldStatus = oldData.status ?? "onbekend";
-        const newStatus = newData.status ?? "onbekend";
-        return [{
-          event_type: "status_change" as const,
-          charger_id: charger.id,
-          dedupe_key: "status:" + charger.id + ":" + before + ":" + after,
-          title: "Status gewijzigd",
-          body: charger.name + ": " + oldStatus + " → " + newStatus,
-        }];
+        const statusChanged = oldData.status !== newData.status || oldData.available !== newData.available;
+        const oldConfigs = oldData.configs ?? [];
+        const newConfigs = newData.configs ?? [];
+        const configKey = (config: Config) => `${config.version}:${config.speedKw}`;
+        const changedConfigs = newConfigs.filter((config) => {
+          const oldConfig = oldConfigs.find((item) => configKey(item) === configKey(config));
+          return oldConfig && oldConfig.isOpen !== config.isOpen;
+        });
+        const details: string[] = [];
+        if (statusChanged) details.push(`${charger.name}: ${statusLabel(oldData.status, oldData.available)} → ${statusLabel(newData.status, newData.available)}`);
+        if (changedConfigs.length) {
+          const groups = chargerGroupSummary(charger);
+          details.push(`${charger.name}${groups ? ` (${groups})` : ""}: ${changedConfigs.map(chargerConfigLabel).join(", ")}`);
+        }
+        if (!details.length && JSON.stringify(oldData.stalls) !== JSON.stringify(newData.stalls)) details.push(`${charger.name}: laadplekstatus gewijzigd`);
+        if (!details.length) return [];
+        return [{ event_type: "status_change" as const, charger_id: charger.id, dedupe_key: "status:" + charger.id + ":" + before + ":" + after, title: "Status gewijzigd", body: details.join("\n") }];
       });
-      if (events.length) void createNotificationsFn({ data: { events } }).catch((error) => {
-        console.error("[TeslaNavigation] Gebundelde statusmeldingen opslaan mislukt:", error);
-      });
+      if (events.length) {
+        const detailLines = events.flatMap((event) => event.body.split("\n"));
+        toast.info(detailLines.slice(0, 3).join(" · ") + (detailLines.length > 3 ? ` · +${detailLines.length - 3} andere wijziging(en)` : ""));
+        void createNotificationsFn({ data: { events } }).catch((error) => { console.error("[TeslaNavigation] Gebundelde statusmeldingen opslaan mislukt:", error); });
+      }
     }
   }, [isLoadingChargers, superchargers, currentUser?.id, notifyStatusChanges]);
 
