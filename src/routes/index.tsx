@@ -701,7 +701,8 @@ function Index() {
         const charger = stop.charger;
         const trailerSpaces = charger.construction?.trailerFriendlyStalls ?? charger.trailerFriendlyStalls ?? (charger.trailerFriendly ? 1 : 0);
         const hasTrailerSpace = trailerSpaces > 0;
-        const accessibleFlag = charger.wheelchairAccessible ?? charger.construction?.wheelchairAccessible;
+        const construction = charger.construction as (typeof charger.construction & { wheelchair_accessible?: unknown }) | undefined;
+        const accessibleFlag = construction?.wheelchairAccessible ?? construction?.wheelchair_accessible;
         const hasWheelchairSpace = accessibleFlag === true || accessibleFlag === 1 || (typeof accessibleFlag === "string" && ["true", "1", "yes"].includes(accessibleFlag.trim().toLowerCase()));
         return score + (preferTrailerFriendly && hasTrailerSpace ? 1 : 0) + (requireAccessibleStalls && hasWheelchairSpace ? 1 : 0);
       }, 0);
