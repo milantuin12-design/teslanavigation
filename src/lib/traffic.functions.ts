@@ -36,7 +36,21 @@ export const fetchTrafficIncidents = createServerFn({ method: "GET" }).handler(a
     headers: { Accept: "application/xml, text/xml, */*" },
   });
   if (!response.ok) throw new Error("NDW-verkeersfeed niet bereikbaar (HTTP " + response.status + ")");
-  const xml = await response.text();
+  // NDW serves this .gz file as application/xml without Content-Encoding.
+  // Therefore fetch() does not transparently decompress it; unzip the bytes explicitly.
+  const payload = await response.arrayBuffer();
+  const bytes = new Uint8Array(payload);
+  let xml: string;
+  if (bytes.length >= 2 && bytes[0] === 0x1f && bytes[1] === 0x8b) {
+    const decompressed = new Blob([payload]).stream().pipeThrough(new DecompressionStream("gzip"));
+    xml = await new Response(decompressed).text();
+  } else {
+    // Also accept a transparently decompressed response from an intermediary.
+    xml = new TextDecoder("utf-8").decode(bytes);
+  }
+  if (!xml.includes("<") || xml.includes("\\u0000")) {
+    throw new Error("NDW-feed kon niet als XML worden gelezen");
+  }
   const incidents: TrafficIncident[] = [];
   const recordPattern = new RegExp("<(?:[\\w.-]+:)?situationRecord\\b([^>]*)>([\\s\\S]*?)<\\/(?:[\\w.-]+:)?situationRecord>", "gi");
   for (const match of xml.matchAll(recordPattern)) {
@@ -45,7 +59,7 @@ export const fetchTrafficIncidents = createServerFn({ method: "GET" }).handler(a
     const record = match[2] ?? "";
     const type = (attrs + " " + (record.match(/xsi:type=["']([^"']+)["']/i)?.[1] ?? "")).toLowerCase();
     const isJam = /abnormaltraffic/.test(type);
-    const isWorks = /roadorcarriagewayorlane|roadworks|roadwork|construction/.test(type);
+    const isWorks = /roadorcarriagewayorlane|roadworks?|roadwork|maintenanceworks|construction/.test(type);
     const isClosure = /closure|closed|stoppage/.test(type) || (isWorks && /closed|closure|afsluit/i.test(record));
     if (!isJam && !isWorks && !isClosure) continue;
 
