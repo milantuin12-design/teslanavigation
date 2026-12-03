@@ -1051,23 +1051,19 @@ export default function InputPanel({
                 </label>
               </div>
             )}
-            {new RegExp("model\\s*(s|x)", "i").test(selectedModel) && modelYear < 2019 && (
+            {new RegExp("model\\s*(s|x)", "i").test(selectedModel) && modelYear <= 2022 && (
               <div className="mt-2 space-y-2 rounded-lg border border-slate-700/60 bg-slate-800/40 p-2.5">
-                {modelYear < 2019 && (
-                  <label className="flex items-center gap-2 text-xs text-slate-300">
-                    <input
-                      type="checkbox"
-                      checked={hasCcsAdapter}
-                      onChange={(e) => onCcsAdapterChange(e.target.checked)}
-                      className="accent-blue-500"
-                    />
-                    CCS-adapter aanwezig
-                  </label>
-                )}
-                {ccsBlocked && (
-                  <p className="text-[10px] text-amber-400/90">
-                    ⚠ Zonder CCS-adapter kan deze auto niet laden op CCS-only Superchargers; die worden overgeslagen.
-                  </p>
+                <p className="text-xs font-semibold text-white">Heb je een CCS-adapter?</p>
+                <div className="grid grid-cols-2 gap-2">
+                  <button type="button" onClick={() => onCcsAdapterChange(true)}
+                    className={`rounded-lg border px-3 py-2 text-xs font-semibold ${hasCcsAdapter ? "border-green-500 bg-green-500/10 text-green-300" : "border-slate-600 bg-slate-800 text-slate-300"}`}>Ja</button>
+                  <button type="button" onClick={() => onCcsAdapterChange(false)}
+                    className={`rounded-lg border px-3 py-2 text-xs font-semibold ${!hasCcsAdapter ? "border-amber-500 bg-amber-500/10 text-amber-300" : "border-slate-600 bg-slate-800 text-slate-300"}`}>Nee</button>
+                </div>
+                {hasCcsAdapter ? (
+                  <p className="text-[10px] text-green-300">Je kunt ook laden bij CCS-Superchargers.</p>
+                ) : (
+                  <p className="text-[10px] text-amber-300">Je kunt alleen laden bij Type 2 (V2)-Superchargers. CCS-Superchargers worden overgeslagen.</p>
                 )}
               </div>
             )}
