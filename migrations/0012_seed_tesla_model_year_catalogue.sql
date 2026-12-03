@@ -3,11 +3,7 @@
 -- Missing figures remain NULL rather than being fabricated.
 PRAGMA foreign_keys = ON;
 
-INSERT INTO vehicle_models (id,brand,model,trim,year_from,year_to,notes,published)
-SELECT v.id,'Tesla',v.model,v.trim,v.year_from,v.year_to,
-       'Indicatieve historische specificaties. Accucapaciteit kan per fabriek, markt en acculeverancier verschillen; controleer de exacte uitvoering.',
-       1
-FROM (VALUES
+WITH variants(id,model,trim,year_from,year_to) AS (VALUES
  ('tn-m3-sr-plus','Model 3','Standard Range Plus',2019,2021),
  ('tn-m3-rwd','Model 3','RWD',2021,2026),
  ('tn-m3-mid-range','Model 3','Mid Range RWD',2018,2018),
@@ -68,7 +64,12 @@ FROM (VALUES
  ('tn-x-dual-motor','Model X','Dual Motor AWD',2022,2025),
  ('tn-x-plaid','Model X','Plaid AWD',2022,2026),
  ('tn-x-awd-2026','Model X','Standard AWD',2026,2026)
-) AS v(id,model,trim,year_from,year_to)
+)
+INSERT INTO vehicle_models (id,brand,model,trim,year_from,year_to,notes,published)
+SELECT v.id,'Tesla',v.model,v.trim,v.year_from,v.year_to,
+       'Indicatieve historische specificaties. Accucapaciteit kan per fabriek, markt en acculeverancier verschillen; controleer de exacte uitvoering.',
+       1
+FROM variants v
 WHERE NOT EXISTS (
  SELECT 1 FROM vehicle_models m
  WHERE lower(m.brand)='tesla' AND lower(m.model)=lower(v.model) AND lower(COALESCE(m.trim,''))=lower(v.trim)
