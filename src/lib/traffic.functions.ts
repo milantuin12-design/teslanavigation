@@ -1,90 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { decodeTrafficPolyline, trafficInput } from "./traffic.server";
 
-
-
-export type TrafficIncident = {
-  id: string;
-  kind: "jam";
-  title: string;
-  description: string;
-  coordinates: [number, number][];
-};
-
-let ndwIncidentCache: { expiresAt: number; incidents: TrafficIncident[] } | null = null;
-
-function decodeXmlText(value: string): string {
-  return value
-    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
-    .replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
-    .replace(/&quot;/g, '"').replace(/&apos;/g, "'")
-    .replace(/&#(\d+);/g, (_match, code: string) => String.fromCodePoint(Number(code)));
-}
-
-function xmlValue(record: string, tag: string): string {
-  const pattern = "<(?:[\\w.-]+:)?" + tag + "\\b[^>]*>([\\s\\S]*?)<\\/(?:[\\w.-]+:)?" + tag + ">";
-  const match = record.match(new RegExp(pattern, "i"));
-  if (!match) return "";
-  const value = match[1].match(/<(?:[\w.-]+:)?value\b[^>]*>([\s\S]*?)<\/(?:[\w.-]+:)?value>/i)?.[1] ?? match[1].replace(/<[^>]+>/g, " ");
-  return decodeXmlText(value).replace(/\s+/g, " ").trim();
-}
-
-/** Live files uit de gratis NDW-open-datafeed. */
-export const fetchTrafficIncidents = createServerFn({ method: "GET" }).handler(async (): Promise<TrafficIncident[]> => {
-  if (ndwIncidentCache && ndwIncidentCache.expiresAt > Date.now()) return ndwIncidentCache.incidents;
-  const response = await fetch("https://opendata.ndw.nu/actueel_beeld.xml.gz", {
-    headers: { Accept: "application/xml, text/xml, */*" },
-    signal: AbortSignal.timeout(8000),
-  });
-  if (!response.ok) throw new Error("NDW-verkeersfeed niet bereikbaar (HTTP " + response.status + ")");
-  // NDW serves this .gz file as application/xml without Content-Encoding.
-  // Therefore fetch() does not transparently decompress it; unzip the bytes explicitly.
-  const payload = await response.arrayBuffer();
-  const bytes = new Uint8Array(payload);
-  let xml: string;
-  if (bytes.length >= 2 && bytes[0] === 0x1f && bytes[1] === 0x8b) {
-    const decompressed = new Blob([payload]).stream().pipeThrough(new DecompressionStream("gzip"));
-    xml = await new Response(decompressed).text();
-  } else {
-    // Also accept a transparently decompressed response from an intermediary.
-    xml = new TextDecoder("utf-8").decode(bytes);
-  }
-  if (!xml.includes("<") || xml.includes("\\u0000")) {
-    throw new Error("NDW-feed kon niet als XML worden gelezen");
-  }
-  const incidents: TrafficIncident[] = [];
-  const recordPattern = new RegExp("<(?:[\\w.-]+:)?situationRecord\\b([^>]*)>([\\s\\S]*?)<\\/(?:[\\w.-]+:)?situationRecord>", "gi");
-  for (const match of xml.matchAll(recordPattern)) {
-    if (incidents.length >= 1800) break;
-    const attrs = match[1] ?? "";
-    const record = match[2] ?? "";
-    const type = (attrs + " " + (record.match(/xsi:type=["']([^"']+)["']/i)?.[1] ?? "")).toLowerCase();
-    // Alleen files tonen; wegwerkzaamheden en afsluitingen volledig negeren.
-    const isJam = /abnormaltraffic/.test(type);
-    if (!isJam) continue;
-
-    const positionPattern = new RegExp("<(?:[\\w.-]+:)?posList\\b[^>]*>([\\s\\S]*?)<\\/(?:[\\w.-]+:)?posList>", "i");
-    const singlePositionPattern = new RegExp("<(?:[\\w.-]+:)?pos\\b[^>]*>([\\s\\S]*?)<\\/(?:[\\w.-]+:)?pos>", "i");
-    const posList = record.match(positionPattern)?.[1] ?? record.match(singlePositionPattern)?.[1] ?? "";
-    const numbers = (posList.match(/-?\d+(?:\.\d+)?/g) ?? []).map(Number).filter(Number.isFinite);
-    const coordinates: [number, number][] = [];
-    for (let i = 0; i + 1 < numbers.length; i += 2) {
-      const lat = numbers[i], lng = numbers[i + 1];
-      if (Math.abs(lat) <= 90 && Math.abs(lng) <= 180) coordinates.push([lat, lng]);
-    }
-    if (!coordinates.length) continue;
-
-    const id = attrs.match(/\bid=["']([^"']+)["']/i)?.[1] ?? "ndw-" + incidents.length;
-    const reason = xmlValue(record, "causeDescription") || xmlValue(record, "generalPublicComment") || xmlValue(record, "comment");
-    const road = xmlValue(record, "roadName") || xmlValue(record, "roadNumber") || xmlValue(record, "locationName");
-    const kind: TrafficIncident["kind"] = "jam";
-    const title = "File";
-    incidents.push({ id, kind, title: road ? title + " · " + road : title, description: reason || (road ? "Melding op " + road : "Actuele verkeersmelding van NDW"), coordinates });
-  }
-  ndwIncidentCache = { expiresAt: Date.now() + 3 * 60 * 1000, incidents };
-  return incidents;
-});
-
 export type TrafficSegment = {
   /** Index in de polyline waar het trage stuk begint. */
   startIndex: number;
@@ -128,7 +44,8 @@ export const fetchTrafficRoutes = createServerFn({ method: "POST" })
         location: { latLng: { latitude: w.lat, longitude: w.lng } },
       })),
       travelMode: "DRIVE",
-      routingPreference: "TRAFFIC_AWARE_OPTIMAL",
+      routingPreference: "TRAFFIC_AWARE",
+      extraComputations: ["TRAFFIC_ON_POLYLINE"],
       computeAlternativeRoutes: data.alternatives && data.waypoints.length === 0,
       routeModifiers: { avoidHighways: data.avoidHighways, avoidTolls: false, avoidFerries: false },
       languageCode: "nl-NL",
@@ -174,7 +91,7 @@ export const fetchTrafficRoutes = createServerFn({ method: "POST" })
           if (!encoded) return null;
           const coordinates = decodeTrafficPolyline(encoded);
           const slowSegments: TrafficSegment[] = (r.travelAdvisory?.speedReadingIntervals ?? [])
-            .filter((i) => i.speed === "SLOW" || i.speed === "TRAFFIC_JAM")
+            .filter((i) => i.speed === "TRAFFIC_JAM")
             .map((i) => ({
               startIndex: Math.max(0, i.startPolylinePointIndex ?? 0),
               endIndex: Math.min(coordinates.length - 1, i.endPolylinePointIndex ?? coordinates.length - 1),
