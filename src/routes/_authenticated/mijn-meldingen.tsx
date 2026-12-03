@@ -7,8 +7,8 @@ export const Route = createFileRoute("/_authenticated/mijn-meldingen")({
   ssr: false,
   head: () => ({
     meta: [
-      { title: "Mijn meldingen — TeslaNavigation" },
-      { name: "description", content: "Volg je meldingen over Superchargers en chat met het beheer." },
+      { title: "Chat met admin — TeslaNavigation" },
+      { name: "description", content: "Chat rechtstreeks met het beheer van TeslaNavigation." },
     ],
   }),
   component: MyReportsPage,
