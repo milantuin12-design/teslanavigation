@@ -509,7 +509,6 @@ export default function InputPanel({
   const [mobileExpanded, setMobileExpanded] = useState(true);
   const [vehiclePickerExpanded, setVehiclePickerExpanded] = useState(false);
   const [vehicleBaseSelection, setVehicleBaseSelection] = useState("");
-  const [selectedSxGeneration, setSelectedSxGeneration] = useState<"pre2022" | "2023plus" | "">("");
   const [manualSummerConsumption, setManualSummerConsumption] = useState(17);
   const [manualWinterConsumption, setManualWinterConsumption] = useState(22);
   const [isGeocoding, setIsGeocoding] = useState(false);
@@ -953,7 +952,7 @@ export default function InputPanel({
                 {teslaBaseModels.map((base) => {
                   const firstVariant = availableVehicleKeys.find((key) => baseModelForKey(key) === base);
                   const image = vehicleModels.find((vehicle) => vehicleKey(vehicle) === firstVariant)?.imageUrl;
-                  return <button key={base} type="button" onClick={() => { setVehicleBaseSelection(base); setSelectedSxGeneration(""); }}
+                  return <button key={base} type="button" onClick={() => { setVehicleBaseSelection(base); }}
                     className={`group overflow-hidden rounded-lg border text-left transition-all ${vehicleBaseSelection === base ? "border-red-400 bg-red-500/10 ring-1 ring-red-500/30" : "border-slate-700 bg-slate-800/60 hover:border-slate-500"}`}>
                     <div className="flex h-16 items-center justify-center bg-gradient-to-br from-slate-700/70 to-slate-950">
                       {image ? <img src={image} alt={base} loading="lazy" className="h-full w-full object-contain p-1"/> : <Car className="h-7 w-7 text-slate-500"/>}
@@ -961,22 +960,15 @@ export default function InputPanel({
                     <div className="px-2 py-1.5 text-xs font-semibold text-white">{base}</div>
                   </button>;
                 })}
-                <button type="button" onClick={() => { onModelChange("Handmatig"); onConsumptionModeChange("manual"); onManualConsumptionChange(weatherMode === "winter" ? manualWinterConsumption : manualSummerConsumption); setVehicleBaseSelection(""); setSelectedSxGeneration(""); setVehiclePickerExpanded(false); }}
+                <button type="button" onClick={() => { onModelChange("Handmatig"); onConsumptionModeChange("manual"); onManualConsumptionChange(weatherMode === "winter" ? manualWinterConsumption : manualSummerConsumption); setVehicleBaseSelection(""); setVehiclePickerExpanded(false); }}
                   className={`rounded-lg border p-2 text-left transition-all ${selectedModel === "Handmatig" ? "border-red-400 bg-red-500/10" : "border-slate-700 bg-slate-800/60 hover:border-slate-500"}`}>
                   <div className="flex h-16 items-center justify-center"><Car className="h-7 w-7 text-slate-500"/></div>
                   <div className="text-xs font-semibold text-white">Handmatig</div>
                   <div className="text-[10px] text-slate-400">Eigen voertuiggegevens</div>
                 </button>
               </div>
-              {vehicleBaseSelection && (vehicleBaseSelection === "Model S" || vehicleBaseSelection === "Model X") && <div className="space-y-2">
-                <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">2. Kies de modelgeneratie</p>
-                <div className="grid grid-cols-2 gap-1.5">
-                  <button type="button" onClick={() => setSelectedSxGeneration("pre2022")} className={`rounded-lg border px-3 py-2 text-xs font-semibold ${selectedSxGeneration === "pre2022" ? "border-red-400 bg-red-500/10 text-white" : "border-slate-700 bg-slate-800/60 text-slate-300"}`}>2022 en eerder</button>
-                  <button type="button" onClick={() => setSelectedSxGeneration("2023plus")} className={`rounded-lg border px-3 py-2 text-xs font-semibold ${selectedSxGeneration === "2023plus" ? "border-red-400 bg-red-500/10 text-white" : "border-slate-700 bg-slate-800/60 text-slate-300"}`}>Vanaf 2023</button>
-                </div>
-              </div>}
-              {vehicleBaseSelection && (!(vehicleBaseSelection === "Model S" || vehicleBaseSelection === "Model X") || !!selectedSxGeneration) && <div className="space-y-2">
-                <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">{vehicleBaseSelection === "Model S" || vehicleBaseSelection === "Model X" ? "3. Kies de uitvoering" : "2. Kies de uitvoering"}</p>
+              {vehicleBaseSelection && <div className="space-y-2">
+                <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">2. Kies de uitvoering</p>
                 <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
                   {variantsForBase.map((variantKey) => {
                     const chosen = selectedModel === variantKey;
@@ -1003,7 +995,6 @@ export default function InputPanel({
                 className="w-full bg-slate-800/70 border border-slate-600/50 rounded-lg px-2 py-1.5 text-sm text-white"
               />
             </div>}
-            {(selectedModel.startsWith("Model S") || selectedModel.startsWith("Model X")) && selectedSxGeneration && ((selectedSxGeneration === "pre2022" && modelYear > 2022) || (selectedSxGeneration === "2023plus" && modelYear < 2023)) && <p className="mt-1 text-[11px] text-amber-300">Dit bouwjaar past niet bij de gekozen generatie. Kies een jaar t/m 2022 of vanaf 2023.</p>}
             {selectedVariant && selectedModel !== "Handmatig" && (() => {
               const battery = selectedVariant.usableKWh ?? selectedVariant.batteryKWh ?? null;
               const seasonalUse = weatherMode === "winter"
