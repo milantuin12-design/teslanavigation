@@ -547,7 +547,7 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
         if (minuteRates.length > 0) {
           const minMinuteRate = Math.min(...minuteRates);
           const maxMinuteRate = Math.max(...minuteRates);
-          const minuteRangeText = minMinuteRate === 0 && maxMinuteRate === 0 ? "GRATIS" : `${new Intl.NumberFormat("nl-NL", { style: "currency", currency: "EUR" }).format(minMinuteRate)}–${new Intl.NumberFormat("nl-NL", { style: "currency", currency: "EUR" }).format(maxMinuteRate)}`;
+          const minuteRangeText = minMinuteRate === 0 && maxMinuteRate === 0 ? "GRATIS" : minMinuteRate === maxMinuteRate ? new Intl.NumberFormat("nl-NL", { style: "currency", currency: "EUR" }).format(minMinuteRate) : `${new Intl.NumberFormat("nl-NL", { style: "currency", currency: "EUR" }).format(minMinuteRate)}–${new Intl.NumberFormat("nl-NL", { style: "currency", currency: "EUR" }).format(maxMinuteRate)}`;
           popup += `<div style="margin-top:6px;padding:6px 8px;border-radius:7px;background:#fff7ed;color:#9a3412;font-weight:700;">⏱️ Actueel tarief: <span data-current-minute-range>${escapeHtml(minuteRangeText)}</span> / min</div>`;
         }
 
@@ -597,9 +597,9 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
               try {
                 const quote = await getCurrencyToEurRate(code);
                 const format = (value: number) => new Intl.NumberFormat("nl-NL", { style: "currency", currency: "EUR" }).format(value * quote.rate);
-                minuteElement.textContent = `${format(minRate)}–${format(maxRate)}`;
+                minuteElement.textContent = minRate === maxRate ? format(minRate) : `${format(minRate)}–${format(maxRate)}`;
               } catch {
-                minuteElement.textContent = `${new Intl.NumberFormat("nl-NL", { style: "currency", currency: code }).format(minRate)}–${new Intl.NumberFormat("nl-NL", { style: "currency", currency: code }).format(maxRate)}`;
+                minuteElement.textContent = minRate === maxRate ? new Intl.NumberFormat("nl-NL", { style: "currency", currency: code }).format(minRate) : `${new Intl.NumberFormat("nl-NL", { style: "currency", currency: code }).format(minRate)}–${new Intl.NumberFormat("nl-NL", { style: "currency", currency: code }).format(maxRate)}`;
               }
             }
           }
