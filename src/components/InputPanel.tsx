@@ -945,7 +945,7 @@ export default function InputPanel({
                     <div className="px-2 py-1.5 text-xs font-semibold text-white">{base}</div>
                   </button>;
                 })}
-                <button type="button" onClick={() => { onModelChange("Handmatig"); setVehicleBaseSelection(""); setVehiclePickerExpanded(false); }}
+                <button type="button" onClick={() => { onModelChange("Handmatig"); onConsumptionModeChange("manual"); onManualConsumptionChange(weatherMode === "winter" ? manualWinterConsumption : manualSummerConsumption); setVehicleBaseSelection(""); setVehiclePickerExpanded(false); }}
                   className={`rounded-lg border p-2 text-left transition-all ${selectedModel === "Handmatig" ? "border-red-400 bg-red-500/10" : "border-slate-700 bg-slate-800/60 hover:border-slate-500"}`}>
                   <div className="flex h-16 items-center justify-center"><Car className="h-7 w-7 text-slate-500"/></div>
                   <div className="text-xs font-semibold text-white">Handmatig</div>
@@ -968,7 +968,7 @@ export default function InputPanel({
               </div>}
             </div>}
 
-            {selectedModel !== "Handmatig" && <div className="mt-2">
+            {selectedModel !== "Handmatig" && (!vehiclePickerExpanded || (Boolean(vehicleBaseSelection) && baseModelForKey(selectedModel) === vehicleBaseSelection)) && <div className="mt-2">
               <label className="text-[11px] text-slate-400">3. Bouwjaar</label>
               <input
                 type="number"
