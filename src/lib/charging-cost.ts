@@ -113,6 +113,9 @@ export function estimateChargingCost(
   const kwhBlocks = blocks.filter((block) => block.type !== "power" && typeof block.pricePerKwh === "number");
   const rawCurrency = (charger.priceCurrency || "EUR").toUpperCase();
   const currency = /^[A-Z]{3}$/.test(rawCurrency) ? rawCurrency : "EUR";
+  // An explicit zero kWh tariff means the charging session is free, even if legacy
+  // minute-price blocks are still present from before the free toggle was enabled.
+  if (charger.pricePerKwh === 0) return { amount: 0, currency, type: "kwh" };
   const capacity = batteryCapacityKWh && batteryCapacityKWh > 0
     ? batteryCapacityKWh
     : (teslaBatteryKWh[modelName] ?? 79);
