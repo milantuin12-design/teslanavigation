@@ -923,7 +923,7 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
           </div>
         </div>
       )}
-      {!isNavigating && <button type="button" onClick={() => setFullscreen((value) => !value)} aria-label={fullscreen ? "Kaart sluiten" : "Kaart fullscreen"} title={fullscreen ? "Terug naar normale kaart" : "Kaart fullscreen"} className="absolute right-3 top-3 z-[1000] rounded-lg border border-slate-300/70 bg-white/95 px-3 py-2 text-sm font-semibold text-slate-800 shadow-lg hover:bg-white">{fullscreen ? "✕ Sluiten" : "⛶ Fullscreen"}</button>}
+      {isNavigating && <button type="button" onClick={() => setFullscreen((value) => !value)} aria-label="Kaart fullscreen" title="Kaart fullscreen" className="absolute right-3 top-3 z-[1000] rounded-lg border border-slate-300/70 bg-white/95 px-3 py-2 text-sm font-semibold text-slate-800 shadow-lg hover:bg-white">⛶ Fullscreen</button>}
       <div
         ref={mapContainerRef}
         className="absolute"
