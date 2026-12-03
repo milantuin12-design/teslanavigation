@@ -166,13 +166,6 @@ function desiredRouteCount(distanceKm: number): number {
   return 1;
 }
 
-function incidentTouchesRoute(incident: TrafficIncident, route: RouteResult, thresholdKm = 0.18): boolean {
-  return incident.coordinates.some(([lat, lng]) => Number.isFinite(lat) && Number.isFinite(lng) && distanceToRoute(lat, lng, route.coordinates) <= thresholdKm);
-}
-
-function routeHasClosure(route: RouteResult, incidents: TrafficIncident[]): boolean {
-  return incidents.some((incident) => incident.kind === "closure" && incidentTouchesRoute(incident, route));
-}
 function Index() {
   const [superchargerLabOpen, setSuperchargerLabOpen] = useState(false);
   const [startCoord, setStartCoord] = useState<{ lat: number; lng: number } | null>(null);
@@ -1732,7 +1725,9 @@ function Index() {
     setCalculationProgress(48);
 
     // Bereken meerdere onderscheidende wegroute-alternatieven; lange ritten krijgen meer opties.
-    const candidates = bases.slice(0, desiredRouteCount(bases[0].route.totalDistanceKm));
+    const routeCount = desiredRouteCount(bases[0].route.totalDistanceKm);
+    // Live verkeersroutes kosten een extra externe aanvraag per alternatief; houd dit beperkt.
+    const candidates = bases.slice(0, onlineTraffic && !isFutureTrip ? Math.min(2, routeCount) : routeCount);
     let completed = 0;
     const plans = (await Promise.all(candidates.map(async (base) => {
       const plan = await buildPlan(base, fromCoord, toCoord, fromBattery, extraWaypoints);
