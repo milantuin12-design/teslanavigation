@@ -790,7 +790,6 @@ function AdminPage() {
   // Lage prioriteit (zoals ontbrekende drukteprofielen of openingstijden) wordt bewust weggelaten.
   const dataQualityIssues: { id: string; name: string; country: string; issue: string; severity: "high" }[] = [];
   const seenCoords = new Map<string, { id: string; name: string; country: string }>();
-  const seenIdentity = new Map<string, { id: string; name: string }>();
   for (const charger of chargers) {
     const addIssue = (issue: string) => {
       dataQualityIssues.push({ id: charger.id, name: charger.name, country: charger.country || "Onbekend", issue, severity: "high" });
@@ -809,14 +808,6 @@ function AdminPage() {
       addIssue(`Exact dezelfde GPS-coördinaten als ${priorCoord.name} (${priorCoord.country}); controleer op een dubbel record`);
     } else {
       seenCoords.set(coordKey, { id: charger.id, name: charger.name, country: charger.country || "Onbekend" });
-    }
-    // Same name + country + city is only considered extreme when the coordinates also match exactly.
-    const identity = [charger.name, charger.city || "", charger.country || ""].map((value) => String(value).trim().normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase()).join("|");
-    const priorIdentity = seenIdentity.get(identity);
-    if (priorIdentity && priorIdentity.id !== charger.id && priorIdentity.name !== charger.name) {
-      addIssue(`Mogelijk dubbel record met dezelfde locatie-identiteit als ${priorIdentity.name}`);
-    } else {
-      seenIdentity.set(identity, { id: charger.id, name: charger.name });
     }
     const configs = configsForCharger(charger);
     if (configs.some((config) => !Number.isFinite(config.count) || config.count <= 0 || !Number.isFinite(config.speedKw) || config.speedKw <= 0 || config.speedKw > 500)) {
