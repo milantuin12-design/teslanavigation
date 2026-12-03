@@ -799,10 +799,15 @@ function Index() {
     ?? (consumptionMode === "manual" && manualConsumptionKWh100 > 0 ? manualConsumptionKWh100 : defaultModelConsumptionKWh100(selectedModel));
   // WLTP- en opgegeven bereikcijfers zijn alleen informatief; ze bepalen nooit het praktijkverbruik of de route.
   const modelRange = Math.round(catalogueBatteryForRange / Math.max(9, configuredBaseConsumption) * 100);
+  const isTesla3OrY = /^Model [3Y](?:\\s|$)/.test(selectedModel);
+  const isTeslaSOrX = /^Model [SX](?:\\s|$)/.test(selectedModel);
   const catalogueHasCcs = selectedCatalogueVehicle?.connectors?.some((connector) => /ccs|combo/i.test(connector)) ?? false;
-  const ccsBlocked = selectedCatalogueVehicle
-    ? (!catalogueHasCcs && !hasCcsAdapter)
-    : (needsCcsAdapter(selectedModel, modelYear) && !hasCcsAdapter);
+  // Aansluitingen volgen de vaste Tesla-regel: Model 3/Y altijd CCS;
+  // Model S/X t/m 2022 Type 2 en vanaf 2023 CCS.
+  const vehicleHasCcs = isTesla3OrY || (isTeslaSOrX ? modelYear >= 2023 : catalogueHasCcs);
+  const ccsBlocked = selectedModel === "Handmatig"
+    ? (needsCcsAdapter(selectedModel, modelYear) && !hasCcsAdapter)
+    : (!vehicleHasCcs && !hasCcsAdapter);
   const [autoConsumptionKWh100State, setAutoConsumptionState] = useState<number | null>(null);
   const effectiveKWh100 = consumptionMode === 'manual' && manualConsumptionKWh100 > 0
     ? manualConsumptionKWh100
