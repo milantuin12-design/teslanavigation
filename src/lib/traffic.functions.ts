@@ -94,7 +94,7 @@ export const fetchTrafficRoutes = createServerFn({ method: "POST" })
             .filter((i) => i.speed === "TRAFFIC_JAM")
             .map((i) => ({
               startIndex: Math.max(0, i.startPolylinePointIndex ?? 0),
-              endIndex: Math.min(coordinates.length - 1, i.endPolylinePointIndex ?? coordinates.length - 1),
+              endIndex: Math.min(coordinates.length - 1, (i.endPolylinePointIndex ?? coordinates.length) - 1),
               severity: (i.speed === "TRAFFIC_JAM" ? "jam" : "slow") as "slow" | "jam",
             }))
             .filter((s) => s.endIndex > s.startIndex);
