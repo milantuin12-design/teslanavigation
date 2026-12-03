@@ -22,10 +22,10 @@ function decodeXmlText(value: string): string {
 }
 
 function xmlValue(record: string, tag: string): string {
-  const match = record.match(new RegExp("<(?:[\\w.-]+:)?" + tag + "\\b[^>]*>([\\s\\S]*?)<\\/(?:[\\w.-]+:)?" + tag + ">", "i"));
+  const match = record.match(new RegExp("<(?:[\\w.-]+:)?" + tag + "\\b[^>]*>([\s\S]*?)<\\/(?:[\\w.-]+:)?" + tag + ">", "i"));
   if (!match) return "";
-  const value = match[1].match(/<(?:[\\w.-]+:)?value\\b[^>]*>([\\s\\S]*?)<\\/(?:[\\w.-]+:)?value>/i)?.[1] ?? match[1].replace(/<[^>]+>/g, " ");
-  return decodeXmlText(value).replace(/\\s+/g, " ").trim();
+  const value = match[1].match(/<(?:[\\w.-]+:)?value\\b[^>]*>([\s\S]*?)<\\/(?:[\\w.-]+:)?value>/i)?.[1] ?? match[1].replace(/<[^>]+>/g, " ");
+  return decodeXmlText(value).replace(/\s+/g, " ").trim();
 }
 
 /** Actuele files, incidenten, afsluitingen en werkzaamheden uit de gratis NDW-open-datafeed. */
@@ -37,7 +37,7 @@ export const fetchTrafficIncidents = createServerFn({ method: "GET" }).handler(a
   if (!response.ok) throw new Error(`NDW-verkeersfeed niet bereikbaar (HTTP ${response.status})`);
   const xml = await response.text();
   const incidents: TrafficIncident[] = [];
-  const records = xml.matchAll(/<(?:[\\w.-]+:)?situationRecord\\b([^>]*)>([\\s\\S]*?)<\\/(?:[\\w.-]+:)?situationRecord>/gi);
+  const records = xml.matchAll(/<(?:[\w.-]+:)?situationRecord\b([^>]*)>([\s\S]*?)<\\/(?:[\\w.-]+:)?situationRecord>/gi);
   for (const match of records) {
     if (incidents.length >= 1800) break;
     const attrs = match[1] ?? "";
@@ -48,10 +48,10 @@ export const fetchTrafficIncidents = createServerFn({ method: "GET" }).handler(a
     const isClosure = /closure|closed|stoppage/.test(type) || (isWorks && /closed|closure|afsluit/i.test(record));
     if (!isJam && !isWorks && !isClosure) continue;
 
-    const posList = record.match(/<(?:[\\w.-]+:)?posList\\b[^>]*>([\\s\\S]*?)<\\/(?:[\\w.-]+:)?posList>/i)?.[1]
-      ?? record.match(/<(?:[\\w.-]+:)?pos\\b[^>]*>([\\s\\S]*?)<\\/(?:[\\w.-]+:)?pos>/i)?.[1]
+    const posList = record.match(/<(?:[\w.-]+:)?posList\b[^>]*>([\s\S]*?)<\\/(?:[\\w.-]+:)?posList>/i)?.[1]
+      ?? record.match(/<(?:[\w.-]+:)?pos\b[^>]*>([\s\S]*?)<\\/(?:[\\w.-]+:)?pos>/i)?.[1]
       ?? "";
-    const numbers = (posList.match(/-?\\d+(?:\\.\\d+)?/g) ?? []).map(Number).filter(Number.isFinite);
+    const numbers = (posList.match(/-?\d+(?:\.\d+)?/g) ?? []).map(Number).filter(Number.isFinite);
     const coordinates: [number, number][] = [];
     for (let i = 0; i + 1 < numbers.length; i += 2) {
       const lat = numbers[i], lng = numbers[i + 1];
@@ -59,7 +59,7 @@ export const fetchTrafficIncidents = createServerFn({ method: "GET" }).handler(a
     }
     if (!coordinates.length) continue;
 
-    const id = attrs.match(/\\bid=["']([^"']+)["']/i)?.[1] ?? `ndw-${incidents.length}`;
+    const id = attrs.match(/\bid=["']([^"']+)["']/i)?.[1] ?? `ndw-${incidents.length}`;
     const reason = xmlValue(record, "causeDescription") || xmlValue(record, "generalPublicComment") || xmlValue(record, "comment");
     const road = xmlValue(record, "roadName") || xmlValue(record, "roadNumber") || xmlValue(record, "locationName");
     const kind: TrafficIncident["kind"] = isJam ? "jam" : isClosure ? "closure" : isWorks ? "works" : "incident";
