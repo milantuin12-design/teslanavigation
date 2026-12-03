@@ -1771,6 +1771,16 @@ function Index() {
   }, [startCoord, destCoord, superchargers, batteryPercent, waypoints, computeRoute, acceptedUnknownIds]);
 
   useEffect(() => { handleCalculateRef.current = handleCalculate; }, [handleCalculate]);
+  const previousOnlineTrafficRef = useRef(onlineTraffic);
+  useEffect(() => {
+    const wasEnabled = previousOnlineTrafficRef.current;
+    previousOnlineTrafficRef.current = onlineTraffic;
+    // Als verkeer tijdens een bestaande route wordt aangezet, bereken die route direct opnieuw.
+    if (!wasEnabled && onlineTraffic && !isFutureTrip && startCoord && destCoord && route) {
+      const timer = window.setTimeout(() => handleCalculateRef.current?.(), 0);
+      return () => window.clearTimeout(timer);
+    }
+  }, [onlineTraffic, isFutureTrip, startCoord, destCoord, route]);
 
   const handleSelectRoute = useCallback((index: number) => {
     const plan = routeOptions[index];
