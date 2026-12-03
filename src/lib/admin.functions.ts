@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import type { ChargerOwner, SiteUpdate } from "./tesla-types";
+import { getDefaultVehiclePhoto } from "./vehicle-images";
 
 /** Normalize Cloudflare D1/TanStack response envelopes without treating a missing result as an empty list. */
 function requireD1Rows<T>(response: unknown, label: string): T[] {
@@ -524,7 +525,7 @@ export const adminListVehicleModels = createServerFn({method:"GET"}).handler(asy
   ]);
   const byParent=new Map<string,Record<string,unknown>[]>();
   for(const spec of specs.results??[]){const key=String(spec.vehicle_model_id);byParent.set(key,[...(byParent.get(key)??[]),spec]);}
-  return (parents.results??[]).map(parent=>({...parent,year_specs:byParent.get(String(parent.id))??[]}));
+  return (parents.results??[]).map(parent=>({...parent,image_url:parent.image_url??getDefaultVehiclePhoto(String(parent.model))?.url??null,year_specs:byParent.get(String(parent.id))??[]}));
 });
 export const adminSaveVehicleModel = createServerFn({method:"POST"})
   .inputValidator((input:unknown)=>z.object({
@@ -535,10 +536,11 @@ export const adminSaveVehicleModel = createServerFn({method:"POST"})
   }).parse(input))
   .handler(async({data})=>{
     const user=await requireD1Admin(), id=data.id??crypto.randomUUID();
+    const imageUrl=data.image_url??getDefaultVehiclePhoto(data.model)?.url??null;
     await getD1().prepare(`INSERT INTO vehicle_models (id,brand,model,trim,year_from,year_to,image_url,notes,published,updated_at)
       VALUES (?,?,?,?,?,?,?,?,?,CURRENT_TIMESTAMP)
       ON CONFLICT(id) DO UPDATE SET brand=excluded.brand,model=excluded.model,trim=excluded.trim,year_from=excluded.year_from,year_to=excluded.year_to,image_url=excluded.image_url,notes=excluded.notes,published=excluded.published,updated_at=CURRENT_TIMESTAMP`)
-      .bind(id,data.brand,data.model,data.trim??null,data.year_from,data.year_to??null,data.image_url??null,data.notes??null,data.published?1:0).run();
+      .bind(id,data.brand,data.model,data.trim??null,data.year_from,data.year_to??null,imageUrl,data.notes??null,data.published?1:0).run();
     await d1Audit(user.id,"vehicle_model_save",1,{id,brand:data.brand,model:data.model});
     return {id};
   });
