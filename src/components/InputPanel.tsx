@@ -1003,6 +1003,7 @@ export default function InputPanel({
                 className="w-full bg-slate-800/70 border border-slate-600/50 rounded-lg px-2 py-1.5 text-sm text-white"
               />
             </div>}
+            {(selectedModel.startsWith("Model S") || selectedModel.startsWith("Model X")) && selectedSxGeneration && ((selectedSxGeneration === "pre2022" && modelYear > 2022) || (selectedSxGeneration === "2023plus" && modelYear < 2023)) && <p className="mt-1 text-[11px] text-amber-300">Dit bouwjaar past niet bij de gekozen generatie. Kies een jaar t/m 2022 of vanaf 2023.</p>}
             {selectedVariant && selectedModel !== "Handmatig" && (() => {
               const battery = selectedVariant.usableKWh ?? selectedVariant.batteryKWh ?? null;
               const seasonalUse = weatherMode === "winter"
