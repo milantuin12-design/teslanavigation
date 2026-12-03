@@ -655,6 +655,7 @@ function Index() {
   const [route, setRoute] = useState<RouteResult | null>(null);
   const [showRouteInputs, setShowRouteInputs] = useState(true);
   const [showSelfRouteMenu, setShowSelfRouteMenu] = useState(false);
+  const [isSelfRoute, setIsSelfRoute] = useState(false);
   const [routeOptions, setRouteOptions] = useState<RoutePlan[]>([]);
   const [selectedRouteIndex, setSelectedRouteIndex] = useState(0);
   const [eurRates, setEurRates] = useState<EuroRates>({});
@@ -2108,16 +2109,16 @@ function Index() {
           >
             {route && !showRouteInputs && (
               <div className="px-4 pt-4">
-                <button type="button" onClick={() => setShowRouteInputs(true)} className="w-full rounded-xl border border-white/15 bg-slate-800/70 px-3 py-2 text-sm font-medium text-slate-200 transition-colors hover:bg-slate-700/80">
-                  Route aanpassen
+                <button type="button" onClick={() => { setShowRouteInputs(true); setShowSelfRouteMenu(isSelfRoute); }} className="w-full rounded-xl border border-white/15 bg-slate-800/70 px-3 py-2 text-sm font-semibold text-slate-100 transition-colors hover:bg-slate-700/80">
+                  ROUTE AANPASSEN
                 </button>
               </div>
             )}
-            <div className="px-4 pt-3">
-              <button type="button" onClick={() => { setShowRouteInputs(true); setShowSelfRouteMenu(v => !v); }} className={`w-full rounded-xl border px-4 py-3 text-sm font-bold tracking-wide transition-colors ${showSelfRouteMenu ? "border-cyan-300 bg-cyan-400/15 text-cyan-100" : "border-cyan-500/50 bg-cyan-500/10 text-cyan-200 hover:bg-cyan-500/20"}`}>
+            {(!route || showRouteInputs) && <div className="px-4 pt-3">
+              <button type="button" onClick={() => { setShowRouteInputs(true); setShowSelfRouteMenu(v => { setIsSelfRoute(!v); return !v; }); }} className={`w-full rounded-xl border px-4 py-3 text-sm font-bold tracking-wide transition-colors ${showSelfRouteMenu ? "border-cyan-300 bg-cyan-400/15 text-cyan-100" : "border-cyan-500/50 bg-cyan-500/10 text-cyan-200 hover:bg-cyan-500/20"}`}>
                 {showSelfRouteMenu ? "← TERUG NAAR ROUTEPLANNER" : "＋ ZELF ROUTE MAKEN"}
               </button>
-            </div>
+            </div>}
             {(!route || showRouteInputs) && <>
 {savedVehicles.length > 0 && <div className="px-4 pt-3"><label className="mb-1 block text-xs font-medium text-slate-400">Voertuigprofiel</label><select value={selectedVehicleId} onChange={(event) => { const id = event.target.value; setSelectedVehicleId(id); const vehicle = savedVehicles.find((item) => item.id === id); if (vehicle) applySavedVehicle(vehicle); }} className="w-full rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-sm text-white"><option value="">Gebruik standaard modelkeuze</option>{savedVehicles.map((vehicle) => <option key={vehicle.id} value={vehicle.id}>{vehicle.name}{vehicle.is_default ? " · standaard" : ""}</option>)}</select></div>}
 <InputPanel
@@ -2127,6 +2128,7 @@ function Index() {
               onWaypointsChange={setWaypoints}
               selfRouteOpen={showSelfRouteMenu}
               onSelfRouteSubmit={(start, dest, stops) => {
+                setIsSelfRoute(true);
                 setStartCoord({ lat: start.lat, lng: start.lng });
                 setDestCoord({ lat: dest.lat, lng: dest.lng });
                 setWaypoints(stops.map((stop) => ({
@@ -2238,7 +2240,7 @@ function Index() {
           </div>
 
 
-          <div className={`border-t border-slate-700/50 overflow-y-auto ${route && !showRouteInputs ? "flex-1 min-h-0" : "max-h-[40vh]"}`}>
+          {route && !showRouteInputs && <div className="border-t border-slate-700/50 flex-1 min-h-0 overflow-y-auto">
             <ChargingStops
               stops={chargingStops}
               holidayMode={holidayPeriodMode}
@@ -2271,7 +2273,7 @@ function Index() {
                 return sum + waitMin;
               }, 0)}
             />
-          </div>
+          </div>}
         </div>
       )}
 
