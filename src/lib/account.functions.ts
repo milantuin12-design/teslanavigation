@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { getD1 } from "./d1.server";
 import { getCurrentD1User } from "./auth-d1.server";
+import { getDefaultVehiclePhoto } from "./vehicle-images";
 
 async function requireUser() {
   const user = await getCurrentD1User();
@@ -262,7 +263,7 @@ export const listPublishedVehicleModels = createServerFn({ method: "GET" }).hand
     WHERE m.published=1
     ORDER BY m.brand,m.model,m.trim,year
   `).all<Record<string,unknown>>();
-  return rows.results ?? [];
+  return (rows.results ?? []).map((row) => ({ ...row, image_url: row.image_url ?? getDefaultVehiclePhoto(String(row.model))?.url ?? null }));
 });
 
 export const listMyVehicles = createServerFn({ method: "GET" }).handler(async () => {
