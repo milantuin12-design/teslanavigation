@@ -28,8 +28,8 @@ function trafficApiKey(): string | undefined {
 }
 
 /**
- * Live routes met files en wegwerkzaamheden. Geeft null terug als er geen
- * verkeersbron beschikbaar is, zodat de client op de offline berekening terugvalt.
+ * Europese live verkeersroutes. Alleen files worden als verkeerssegment teruggegeven.
+ * Geeft null terug als de verkeersbron niet beschikbaar is.
  */
 export const fetchTrafficRoutes = createServerFn({ method: "POST" })
   .inputValidator((raw: unknown) => trafficInput.parse(raw))
