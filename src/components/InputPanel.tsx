@@ -291,17 +291,28 @@ function SelfRouteBuilder({
   preferTrailerFriendly: boolean; onPreferTrailerFriendlyChange: (value: boolean) => void;
 }) {
   const [expanded, setExpanded] = useState(true);
-  const [startText, setStartText] = useState('');
-  const [destText, setDestText] = useState('');
-  const [start, setStart] = useState<Suggestion | null>(null);
-  const [dest, setDest] = useState<Suggestion | null>(null);
+  const [savedDraft] = useState(() => {
+    try {
+      const raw = localStorage.getItem('teslanavigation:self-route-draft');
+      return raw ? JSON.parse(raw) as { startText?: string; destText?: string; start?: Suggestion | null; dest?: Suggestion | null; stops?: SelfRouteDraftStop[] } : null;
+    } catch { return null; }
+  });
+  const [startText, setStartText] = useState(savedDraft?.startText ?? '');
+  const [destText, setDestText] = useState(savedDraft?.destText ?? '');
+  const [start, setStart] = useState<Suggestion | null>(savedDraft?.start ?? null);
+  const [dest, setDest] = useState<Suggestion | null>(savedDraft?.dest ?? null);
   const [search, setSearch] = useState('');
-  const [stops, setStops] = useState<SelfRouteDraftStop[]>([]);
+  const [stops, setStops] = useState<SelfRouteDraftStop[]>(Array.isArray(savedDraft?.stops) ? savedDraft.stops : []);
   const [startSuggestions, setStartSuggestions] = useState<Suggestion[]>([]);
   const [destSuggestions, setDestSuggestions] = useState<Suggestion[]>([]);
   const [chargerSearch, setChargerSearch] = useState('');
   const [error, setError] = useState('');
   const [chargerResultsOpen, setChargerResultsOpen] = useState(false);
+  useEffect(() => {
+    try {
+      localStorage.setItem('teslanavigation:self-route-draft', JSON.stringify({ startText, destText, start, dest, stops }));
+    } catch { /* Draft persistence is best-effort; route calculation remains available. */ }
+  }, [startText, destText, start, dest, stops]);
   const findPlaces = async (q: string) => {
     if (q.trim().length < 3) return [];
     try {
