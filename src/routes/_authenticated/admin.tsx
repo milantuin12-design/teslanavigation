@@ -937,7 +937,7 @@ function AdminPage() {
               <div className="mt-2 flex flex-wrap gap-2 text-xs">
                 <span className="rounded-md bg-rose-500/15 px-2 py-1 text-rose-300">{qualityCounts.high} extreme fout</span>
                 <span className="rounded-md bg-amber-500/15 px-2 py-1 text-amber-300">{qualityCounts.medium} overige signalen</span>
-                <span className="rounded-md bg-slate-700 px-2 py-1 text-slate-300">{dataQualityIssues.length} belangrijke signalen · {chargers.length} locaties</span>
+                <span className="rounded-md bg-slate-700 px-2 py-1 text-slate-300">{dataQualityIssues.length} extreme fouten · {chargers.length} locaties</span>
               </div>
             </div>
             <div className="flex gap-2">
