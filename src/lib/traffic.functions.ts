@@ -1,6 +1,75 @@
 import { createServerFn } from "@tanstack/react-start";
 import { decodeTrafficPolyline, trafficInput } from "./traffic.server";
 
+
+
+export type TrafficIncident = {
+  id: string;
+  kind: "jam" | "works" | "closure" | "incident";
+  title: string;
+  description: string;
+  coordinates: [number, number][];
+};
+
+let ndwIncidentCache: { expiresAt: number; incidents: TrafficIncident[] } | null = null;
+
+function decodeXmlText(value: string): string {
+  return value
+    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
+    .replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"').replace(/&apos;/g, "'")
+    .replace(/&#(\d+);/g, (_match, code: string) => String.fromCodePoint(Number(code)));
+}
+
+function xmlValue(record: string, tag: string): string {
+  const match = record.match(new RegExp("<(?:[\\w.-]+:)?" + tag + "\\b[^>]*>([\\s\\S]*?)<\\/(?:[\\w.-]+:)?" + tag + ">", "i"));
+  if (!match) return "";
+  const value = match[1].match(/<(?:[\\w.-]+:)?value\\b[^>]*>([\\s\\S]*?)<\\/(?:[\\w.-]+:)?value>/i)?.[1] ?? match[1].replace(/<[^>]+>/g, " ");
+  return decodeXmlText(value).replace(/\\s+/g, " ").trim();
+}
+
+/** Actuele files, incidenten, afsluitingen en werkzaamheden uit de gratis NDW-open-datafeed. */
+export const fetchTrafficIncidents = createServerFn({ method: "GET" }).handler(async (): Promise<TrafficIncident[]> => {
+  if (ndwIncidentCache && ndwIncidentCache.expiresAt > Date.now()) return ndwIncidentCache.incidents;
+  const response = await fetch("https://opendata.ndw.nu/actueel_beeld.xml.gz", {
+    headers: { Accept: "application/xml, text/xml, */*" },
+  });
+  if (!response.ok) throw new Error(`NDW-verkeersfeed niet bereikbaar (HTTP ${response.status})`);
+  const xml = await response.text();
+  const incidents: TrafficIncident[] = [];
+  const records = xml.matchAll(/<(?:[\\w.-]+:)?situationRecord\\b([^>]*)>([\\s\\S]*?)<\\/(?:[\\w.-]+:)?situationRecord>/gi);
+  for (const match of records) {
+    if (incidents.length >= 1800) break;
+    const attrs = match[1] ?? "";
+    const record = match[2] ?? "";
+    const type = (attrs + " " + (record.match(/xsi:type=["']([^"']+)["']/i)?.[1] ?? "")).toLowerCase();
+    const isJam = /abnormaltraffic/.test(type);
+    const isWorks = /roadorcarriagewayorlane|roadworks|roadwork|construction/.test(type);
+    const isClosure = /closure|closed|stoppage/.test(type) || (isWorks && /closed|closure|afsluit/i.test(record));
+    if (!isJam && !isWorks && !isClosure) continue;
+
+    const posList = record.match(/<(?:[\\w.-]+:)?posList\\b[^>]*>([\\s\\S]*?)<\\/(?:[\\w.-]+:)?posList>/i)?.[1]
+      ?? record.match(/<(?:[\\w.-]+:)?pos\\b[^>]*>([\\s\\S]*?)<\\/(?:[\\w.-]+:)?pos>/i)?.[1]
+      ?? "";
+    const numbers = (posList.match(/-?\\d+(?:\\.\\d+)?/g) ?? []).map(Number).filter(Number.isFinite);
+    const coordinates: [number, number][] = [];
+    for (let i = 0; i + 1 < numbers.length; i += 2) {
+      const lat = numbers[i], lng = numbers[i + 1];
+      if (Math.abs(lat) <= 90 && Math.abs(lng) <= 180) coordinates.push([lat, lng]);
+    }
+    if (!coordinates.length) continue;
+
+    const id = attrs.match(/\\bid=["']([^"']+)["']/i)?.[1] ?? `ndw-${incidents.length}`;
+    const reason = xmlValue(record, "causeDescription") || xmlValue(record, "generalPublicComment") || xmlValue(record, "comment");
+    const road = xmlValue(record, "roadName") || xmlValue(record, "roadNumber") || xmlValue(record, "locationName");
+    const kind: TrafficIncident["kind"] = isJam ? "jam" : isClosure ? "closure" : isWorks ? "works" : "incident";
+    const title = kind === "jam" ? "File" : kind === "closure" ? "Wegafsluiting" : "Wegwerkzaamheden";
+    incidents.push({ id, kind, title: road ? `${title} · ${road}` : title, description: reason || (road ? `Melding op ${road}` : "Actuele verkeersmelding van NDW"), coordinates });
+  }
+  ndwIncidentCache = { expiresAt: Date.now() + 3 * 60 * 1000, incidents };
+  return incidents;
+});
+
 export type TrafficSegment = {
   /** Index in de polyline waar het trage stuk begint. */
   startIndex: number;
