@@ -1664,18 +1664,6 @@ function Index() {
     }
     if (bases.length === 0) return { ok: false, error: "De routeproviders hebben geen route teruggegeven. Probeer het opnieuw; het aantal alternatieve routes is geen vereiste." };
 
-    // NDW-meldingen zijn indicatief en hun geometrie kan grof of onvolledig zijn.
-    // Gebruik ze om alternatieven te prefereren, maar laat een melding nooit de volledige
-    // routeberekening blokkeren. Als alle kandidaten een melding raken, behoud de routes
-    // en toon de melding op de kaart zodat de bestuurder de actuele situatie kan beoordelen.
-    if (onlineTraffic && !isFutureTrip) {
-      const closures = trafficIncidents.filter((incident) => incident.kind === "closure" && incident.coordinates.length >= 2);
-      if (closures.length) {
-        const safeBases = bases.filter((base) => !routeHasClosure(base.route, closures));
-        if (safeBases.length > 0) bases = safeBases;
-      }
-    }
-
     // "Langs punt": accepteer uitsluitend routes die werkelijk binnen iedere ingestelde straal lopen.
     if (corridors.length > 0) {
       const withinCorridor = bases.filter((base) =>
@@ -1725,7 +1713,7 @@ function Index() {
     applyPlan(0, selectedPlan);
     setCalculationProgress(100);
     return { ok: true, plan: selectedPlan };
-  }, [applyPlan, buildPlan, fetchRouteAlternatives, fetchRouteWithInstructions, onlineTraffic, isFutureTrip, trafficIncidents]);
+  }, [applyPlan, buildPlan, fetchRouteAlternatives, fetchRouteWithInstructions]);
 
   const handleCalculate = useCallback(async () => {
     setError("");
