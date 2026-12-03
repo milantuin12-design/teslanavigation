@@ -809,10 +809,17 @@ function AdminPage() {
     } else {
       seenCoords.set(coordKey, { id: charger.id, name: charger.name, country: charger.country || "Onbekend" });
     }
-    const configs = configsForCharger(charger);
-    if (configs.some((config) => !Number.isFinite(config.count) || config.count <= 0 || !Number.isFinite(config.speedKw) || config.speedKw <= 0 || config.speedKw > 500)) {
+    // Inspecteer de onbewerkte D1-configuratie: normalizeConfigs filtert kapotte regels
+    // bewust weg voor de kaart, maar de admin-audit moet ze juist kunnen signaleren.
+    const rawConfigs = Array.isArray(charger.charger_configs) ? charger.charger_configs : [];
+    if (rawConfigs.some((config) => {
+      const count = Number(config.count);
+      const speed = Number(config.speedKw);
+      return !Number.isFinite(count) || count <= 0 || !Number.isFinite(speed) || speed <= 0 || speed > 500;
+    })) {
       addIssue("Onmogelijke laadconfiguratie: aantal laadpunten of laadvermogen valt buiten realistische grenzen");
     }
+    const configs = configsForCharger(charger);
     const configuredTotal = configs.reduce((sum, config) => sum + (Number(config.count) || 0), 0);
     if (configuredTotal > 500) addIssue("Extreem hoog aantal laadpunten op één locatie (meer dan 500)");
   }
