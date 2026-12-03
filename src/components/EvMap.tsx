@@ -60,6 +60,7 @@ interface EvMapProps {
   statusColors?: Record<string, string>;
   markerSize?: number;
   onlineTraffic?: boolean;
+  onTrafficIncidentsChange?: (incidents: TrafficIncident[]) => void;
 }
 
 
@@ -201,7 +202,7 @@ function groupChargerConfigs(configs: ChargerConfig[]): string[] {
   });
 }
 
-export default function EvMap({ startCoord, destCoord, superchargers, chargingStops = [], departure, modelName = 'Model 3 Long Range AWD', packKWh, carMaxKwOverride, route, routeVariants, selectedRouteType, currentPosition, isNavigating, heading, headingUp, showDrafts = false, focusCoord, waypoints = [], routeChargersOnly = false, favoriteChargerIds = [], winterSportsMode = false, holidayPeriodMode = false, mapType = "satellite", mapZoom = 7, statusColors = {}, markerSize = 30, onlineTraffic = false }: EvMapProps) {
+export default function EvMap({ startCoord, destCoord, superchargers, chargingStops = [], departure, modelName = 'Model 3 Long Range AWD', packKWh, carMaxKwOverride, route, routeVariants, selectedRouteType, currentPosition, isNavigating, heading, headingUp, showDrafts = false, focusCoord, waypoints = [], routeChargersOnly = false, favoriteChargerIds = [], winterSportsMode = false, holidayPeriodMode = false, mapType = "satellite", mapZoom = 7, statusColors = {}, markerSize = 30, onlineTraffic = false, onTrafficIncidentsChange }: EvMapProps) {
   const mapRef = useRef<L.Map | null>(null);
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const baseTileRef = useRef<L.TileLayer | null>(null);
@@ -370,6 +371,7 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
     if (!map) return;
     if (!onlineTraffic) {
       setTrafficIncidents([]);
+      onTrafficIncidentsChange?.([]);
       incidentsLayerRef.current.clearLayers();
       return;
     }
@@ -377,7 +379,7 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
     const load = async () => {
       try {
         const incidents = await fetchTrafficIncidentsFn();
-        if (active) setTrafficIncidents(incidents);
+        if (active) { setTrafficIncidents(incidents); onTrafficIncidentsChange?.(incidents); }
       } catch {
         // De kaart blijft bruikbaar als de externe NDW-feed tijdelijk niet reageert.
       }
@@ -385,7 +387,7 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
     void load();
     const refresh = window.setInterval(() => { void load(); }, 5 * 60 * 1000);
     return () => { active = false; window.clearInterval(refresh); };
-  }, [onlineTraffic]);
+  }, [onlineTraffic, onTrafficIncidentsChange]);
 
   // Teken files en wegwerkzaamheden onafhankelijk van de route-laag; zo blijven ze
   // zichtbaar bij kaartbewegingen en wanneer een route opnieuw wordt getekend.
