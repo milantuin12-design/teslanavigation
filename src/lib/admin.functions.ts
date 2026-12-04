@@ -556,16 +556,14 @@ export const adminSaveVehicleModel = createServerFn({method:"POST"})
   .inputValidator((input:unknown)=>z.object({
     id:z.string().optional(),brand:z.string().trim().min(1).max(80),model:z.string().trim().min(1).max(120),
     trim:z.string().max(120).nullable().optional(),year_from:z.number().int().min(1990).max(2100),year_to:z.number().int().min(1990).max(2100).nullable().optional(),
-    image_url:z.string().max(500000).nullable().optional().refine(value=>!value||value.startsWith("https://")||value.startsWith("http://")||value.startsWith("data:image/jpeg;base64,")||value.startsWith("data:image/png;base64,")||value.startsWith("data:image/webp;base64,"),{message:"Gebruik een http(s)-afbeeldingslink of een geüploade afbeelding."}),
     notes:z.string().max(2000).nullable().optional(),published:z.boolean().default(true)
   }).parse(input))
   .handler(async({data})=>{
     const user=await requireD1Admin(), id=data.id??crypto.randomUUID();
-    const imageUrl=data.image_url??getDefaultVehiclePhoto(data.model)?.url??null;
     await getD1().prepare(`INSERT INTO vehicle_models (id,brand,model,trim,year_from,year_to,image_url,notes,published,updated_at)
-      VALUES (?,?,?,?,?,?,?,?,?,CURRENT_TIMESTAMP)
-      ON CONFLICT(id) DO UPDATE SET brand=excluded.brand,model=excluded.model,trim=excluded.trim,year_from=excluded.year_from,year_to=excluded.year_to,image_url=excluded.image_url,notes=excluded.notes,published=excluded.published,updated_at=CURRENT_TIMESTAMP`)
-      .bind(id,data.brand,data.model,data.trim??null,data.year_from,data.year_to??null,imageUrl,data.notes??null,data.published?1:0).run();
+      VALUES (?,?,?,?,?,?,NULL,?,?,CURRENT_TIMESTAMP)
+      ON CONFLICT(id) DO UPDATE SET brand=excluded.brand,model=excluded.model,trim=excluded.trim,year_from=excluded.year_from,year_to=excluded.year_to,notes=excluded.notes,published=excluded.published,updated_at=CURRENT_TIMESTAMP`)
+      .bind(id,data.brand,data.model,data.trim??null,data.year_from,data.year_to??null,data.notes??null,data.published?1:0).run();
     await d1Audit(user.id,"vehicle_model_save",1,{id,brand:data.brand,model:data.model});
     return {id};
   });
