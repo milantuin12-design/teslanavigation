@@ -498,10 +498,12 @@ const decodeConnectors = (value: unknown): string[] => {
 };
 export const listPublishedVehicleModels = createServerFn({method:"GET"}).handler(async()=>{
   const db=getD1();
-  const [parents,specs]=await Promise.all([
+  const [parents,specs,photoRows]=await Promise.all([
     db.prepare("SELECT * FROM vehicle_models WHERE published=1 ORDER BY brand,model,trim").all<Record<string,unknown>>(),
-    db.prepare("SELECT s.* FROM vehicle_year_specs s INNER JOIN vehicle_models m ON m.id=s.vehicle_model_id WHERE m.published=1 ORDER BY s.year").all<Record<string,unknown>>()
+    db.prepare("SELECT s.* FROM vehicle_year_specs s INNER JOIN vehicle_models m ON m.id=s.vehicle_model_id WHERE m.published=1 ORDER BY s.year").all<Record<string,unknown>>(),
+    db.prepare("SELECT model_name,image_url FROM vehicle_model_photos").all<{model_name:string;image_url:string}>()
   ]);
+  const modelPhotos=new Map((photoRows.results??[]).map(row=>[row.model_name,row.image_url]));
   const byParent=new Map<string,Record<string,unknown>[]>();
   for(const spec of specs.results??[]){const key=String(spec.vehicle_model_id);byParent.set(key,[...(byParent.get(key)??[]),spec]);}
   return (parents.results??[]).flatMap((parent)=>{
@@ -513,19 +515,42 @@ export const listPublishedVehicleModels = createServerFn({method:"GET"}).handler
       rangeKm:spec.range_km==null?null:Number(spec.range_km),summerRangeKm:spec.summer_range_km==null?null:Number(spec.summer_range_km),winterRangeKm:spec.winter_range_km==null?null:Number(spec.winter_range_km),
       consumptionKWh100:spec.summer_consumption_kwh100==null?(parent.consumption_kwh100==null?null:Number(parent.consumption_kwh100)):Number(spec.summer_consumption_kwh100),winterConsumptionKWh100:spec.winter_consumption_kwh100==null?(parent.winter_consumption_kwh100==null?null:Number(parent.winter_consumption_kwh100)):Number(spec.winter_consumption_kwh100),
       yearFrom:Number(spec.year),yearTo:Number(spec.year),productionYearTo:parent.year_to==null?null:Number(parent.year_to),maxChargeKw:spec.max_charge_kw==null?null:Number(spec.max_charge_kw),
-      connectors:decodeConnectors(spec.connectors),imageUrl:parent.image_url==null?null:String(parent.image_url),notes:parent.notes==null?null:String(parent.notes),published:true
+      connectors:decodeConnectors(spec.connectors),imageUrl:modelPhotos.get(String(parent.model))??getDefaultVehiclePhoto(String(parent.model))?.url??null,notes:parent.notes==null?null:String(parent.notes),published:true
     }));
   });
 });
+export const adminListVehicleModelPhotos = createServerFn({method:"GET"}).handler(async()=>{
+  await requireD1Admin();
+  const rows=await getD1().prepare("SELECT model_name,image_url FROM vehicle_model_photos ORDER BY model_name").all<{model_name:string;image_url:string}>();
+  return rows.results??[];
+});
+export const adminSaveVehicleModelPhoto = createServerFn({method:"POST"})
+  .inputValidator((input:unknown)=>z.object({
+    model:z.enum(["Model 3","Model S","Model X","Model Y"]),
+    image_url:z.string().max(500000).nullable().refine(value=>!value||value.startsWith("https://")||value.startsWith("http://")||value.startsWith("data:image/jpeg;base64,")||value.startsWith("data:image/png;base64,")||value.startsWith("data:image/webp;base64,"),{message:"Gebruik een http(s)-afbeeldingslink of een geüploade afbeelding."})
+  }).parse(input))
+  .handler(async({data})=>{
+    const user=await requireD1Admin();
+    if(data.image_url===null){
+      await getD1().prepare("DELETE FROM vehicle_model_photos WHERE model_name=?").bind(data.model).run();
+    }else{
+      await getD1().prepare(`INSERT INTO vehicle_model_photos (model_name,image_url,updated_at) VALUES (?,?,CURRENT_TIMESTAMP)
+        ON CONFLICT(model_name) DO UPDATE SET image_url=excluded.image_url,updated_at=CURRENT_TIMESTAMP`).bind(data.model,data.image_url).run();
+    }
+    await d1Audit(user.id,"vehicle_model_photo_save",1,{model:data.model,hasPhoto:data.image_url!==null});
+    return {ok:true};
+  });
 export const adminListVehicleModels = createServerFn({method:"GET"}).handler(async()=>{
   await requireD1Admin(); const db=getD1();
-  const [parents,specs]=await Promise.all([
+  const [parents,specs,photoRows]=await Promise.all([
     db.prepare("SELECT * FROM vehicle_models ORDER BY brand,model,trim").all<Record<string,unknown>>(),
-    db.prepare("SELECT * FROM vehicle_year_specs ORDER BY year").all<Record<string,unknown>>()
+    db.prepare("SELECT * FROM vehicle_year_specs ORDER BY year").all<Record<string,unknown>>(),
+    db.prepare("SELECT model_name,image_url FROM vehicle_model_photos").all<{model_name:string;image_url:string}>()
   ]);
+  const modelPhotos=new Map((photoRows.results??[]).map(row=>[row.model_name,row.image_url]));
   const byParent=new Map<string,Record<string,unknown>[]>();
   for(const spec of specs.results??[]){const key=String(spec.vehicle_model_id);byParent.set(key,[...(byParent.get(key)??[]),spec]);}
-  return (parents.results??[]).map(parent=>({...parent,image_url:parent.image_url??getDefaultVehiclePhoto(String(parent.model))?.url??null,year_specs:byParent.get(String(parent.id))??[]}));
+  return (parents.results??[]).map(parent=>({...parent,image_url:modelPhotos.get(String(parent.model))??getDefaultVehiclePhoto(String(parent.model))?.url??null,year_specs:byParent.get(String(parent.id))??[]}));
 });
 export const adminSaveVehicleModel = createServerFn({method:"POST"})
   .inputValidator((input:unknown)=>z.object({
