@@ -1735,40 +1735,37 @@ function Index() {
     const endPoint: [number, number] = [toCoord.lng, toCoord.lat];
     const normalVia = via.map((w) => [w.lng, w.lat] as [number, number]);
 
-    // "Langs punt" is een nabijheidsvoorwaarde, geen verplichte tussenstop.
-    // Neem altijd ook de normale routes mee: een snelwegroute die al binnen de
-    // ingestelde straal loopt, moet ongewijzigd kunnen blijven.
-    const corridorRoutePromises: Promise<{ route: RouteResult; steps: RouteStep[] }[]>[] = [];
+    // "Langs punt" is uitsluitend een maximale afstand, nooit een opdracht
+    // om naar de rand van de cirkel te rijden. Controleer daarom EERST de
+    // normale route-alternatieven. Als de snelweg al binnen de ingestelde km
+    // ligt, behouden we die routes exact en maken we geen omweg-kandidaten.
+    let bases = await fetchRouteAlternatives(startPoint, endPoint, normalVia);
     if (corridors.length > 0) {
-      corridorRoutePromises.push(fetchRouteAlternatives(startPoint, endPoint, normalVia));
-      // Extra kandidaten sturen de router naar een berijdbare weg aan de rand
-      // van de cirkel, niet naar de ingevoerde pin. De werkelijke routeafstand
-      // tot elk punt wordt hieronder gecontroleerd.
-      const bearings = [0, 45, 90, 135, 180, 225, 270, 315];
-      for (const bearing of bearings) {
-        const shapedVia: [number, number][] = corridors.map((point, pointIndex) => {
-          const angle = ((bearing + pointIndex * 137.5) * Math.PI) / 180;
-          const distanceKm = Math.max(0.05, point.radiusKm * 0.95);
-          const latOffset = (distanceKm * Math.cos(angle)) / 111.32;
-          const lngScale = Math.max(0.2, Math.cos((point.lat * Math.PI) / 180));
-          const lngOffset = (distanceKm * Math.sin(angle)) / (111.32 * lngScale);
-          return [point.lng + lngOffset, point.lat + latOffset];
-        });
-        corridorRoutePromises.push(fetchRouteAlternatives(
-          startPoint,
-          endPoint,
-          [...normalVia, ...shapedVia],
-        ));
+      const normalRoutesWithinCorridor = bases.filter((base) =>
+        corridors.every((c) => distanceToRoute(c.lat, c.lng, base.route.coordinates) <= c.radiusKm),
+      );
+      if (normalRoutesWithinCorridor.length > 0) {
+        bases = normalRoutesWithinCorridor;
+      } else {
+        // Alleen als geen normale route binnen de straal valt, zoeken we
+        // alternatieven via berijdbare wegen binnen de ingestelde corridor.
+        const bearings = [0, 45, 90, 135, 180, 225, 270, 315];
+        const corridorGroups = await Promise.all(bearings.map((bearing) => {
+          const shapedVia: [number, number][] = corridors.map((point, pointIndex) => {
+            const angle = ((bearing + pointIndex * 137.5) * Math.PI) / 180;
+            const distanceKm = Math.max(0.05, point.radiusKm * 0.95);
+            const latOffset = (distanceKm * Math.cos(angle)) / 111.32;
+            const lngScale = Math.max(0.2, Math.cos((point.lat * Math.PI) / 180));
+            const lngOffset = (distanceKm * Math.sin(angle)) / (111.32 * lngScale);
+            return [point.lng + lngOffset, point.lat + latOffset];
+          });
+          return fetchRouteAlternatives(startPoint, endPoint, [...normalVia, ...shapedVia]);
+        }));
+        bases = [...bases, ...corridorGroups.flat()];
       }
     }
-    // Haal voor gewone ritten meerdere echte wegroute-alternatieven op.
-    // De "Langs punt"-routes worden achteraf uitsluitend op afstand gecontroleerd.
-    const basePromise = corridors.length > 0
-      ? Promise.all(corridorRoutePromises).then((groups) => groups.flat())
-      : fetchRouteAlternatives(startPoint, endPoint, normalVia);
-    // De gewone routeproviders leveren snel de basisroute; de actuele Europese
-    // file-informatie wordt later per definitieve route met laadstops opgehaald.
-    let bases = await basePromise;
+    // De routeproviders leveren eerst normale wegroute-alternatieven; extra
+    // corridor-aanvragen gebeuren alleen wanneer dat echt nodig is.
     if (calculationId !== calculationIdRef.current) return { ok: false, error: "Berekening vervangen." };
     setCalculationProgress(32);
     if (bases.length === 0) return { ok: false, error: "De routeproviders hebben geen route teruggegeven. Probeer het opnieuw; het aantal alternatieve routes is geen vereiste." };
