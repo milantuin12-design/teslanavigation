@@ -419,14 +419,14 @@ function SelfRouteBuilder({
           {chargerResultsOpen && filteredChargers.length > 0 && <div className="absolute z-40 mt-1 max-h-56 w-full overflow-auto rounded-lg border border-slate-700 bg-slate-900 shadow-xl">
             {filteredChargers.map(charger => <button type="button" key={charger.id ?? charger.name} onClick={() => addCharger(charger)}
               className="flex w-full items-start justify-between gap-2 px-3 py-2 text-left hover:bg-white/10">
-              <span className="min-w-0"><span className="block truncate text-xs font-semibold text-white">{charger.name}</span><span className="block text-[10px] text-slate-400">{[charger.city, charger.province, charger.country].filter(Boolean).join(', ')}</span></span>
+              <span className="min-w-0"><span data-no-translate className="block truncate text-xs font-semibold text-white">{charger.name}</span><span className="block text-[10px] text-slate-400">{[charger.city, charger.province, charger.country].filter(Boolean).join(', ')}</span></span>
               <Plus size={15} className="mt-1 shrink-0 text-cyan-300" />
             </button>)}
           </div>}
         </div>
         {chargerSearch.trim().length > 0 && filteredChargers.length === 0 && <p className="text-[11px] text-slate-500">Geen extra Superchargers gevonden.</p>}
         {stops.map((stop, index) => <div key={stop.charger.id ?? stop.charger.name} className="space-y-2 rounded-xl border border-slate-700 bg-slate-950/50 p-3">
-          <div className="flex items-start justify-between gap-2"><div className="min-w-0"><div className="text-xs font-semibold text-white">{index + 1}. {stop.charger.name}</div><div className="text-[10px] text-slate-400">{[stop.charger.city, stop.charger.country].filter(Boolean).join(', ')}</div></div>
+          <div className="flex items-start justify-between gap-2"><div className="min-w-0"><div className="text-xs font-semibold text-white"><span data-no-translate>{stop.charger.name}</span></div><div className="text-[10px] text-slate-400">{[stop.charger.city, stop.charger.country].filter(Boolean).join(', ')}</div></div>
             <div className="flex shrink-0 gap-1"><button type="button" disabled={index === 0} onClick={() => moveStop(index, -1)} className="rounded p-1 text-slate-400 hover:bg-white/10 disabled:opacity-30" title="Omhoog"><ChevronUp size={15}/></button><button type="button" disabled={index === stops.length - 1} onClick={() => moveStop(index, 1)} className="rounded p-1 text-slate-400 hover:bg-white/10 disabled:opacity-30" title="Omlaag"><ChevronDown size={15}/></button><button type="button" onClick={() => setStops(prev => prev.filter((_, i) => i !== index))} className="rounded p-1 text-red-300 hover:bg-red-500/10" title="Verwijderen"><X size={15}/></button></div>
           </div>
           <div className="grid grid-cols-2 gap-2"><label className="text-[11px] text-slate-400">Laadinstelling<select value={stop.chargeMode} onChange={e => updateStop(index, { chargeMode: e.target.value as 'percent' | 'minutes' })} className="mt-1 w-full rounded border border-slate-600 bg-slate-800 px-2 py-1.5 text-xs text-white"><option value="percent">Tot percentage</option><option value="minutes">Vaste laadtijd</option></select></label>
@@ -946,7 +946,7 @@ export default function InputPanel({
                         <label className="block text-[11px] text-slate-300">Welke Supercharger?
                           <select value={wp.chargerId ?? ''} onChange={e => updateWaypoint(wp.id, { chargerId: e.target.value || null, locked: !!e.target.value })} className="mt-1 w-full rounded border border-slate-600 bg-slate-700 px-2 py-1.5 text-xs text-white">
                             <option value="">Automatisch dichtstbijzijnde bij dit punt</option>
-                            {sortedChargers.map((charger) => <option key={charger.id ?? charger.name} value={charger.id ?? ''}>{charger.name}{charger.city ? ` · ${charger.city}` : ''}</option>)}
+                            {sortedChargers.map((charger) => <option data-no-translate key={charger.id ?? charger.name} value={charger.id ?? ''}>{charger.name}{charger.city ? ` · ${charger.city}` : ''}</option>)}
                           </select>
                         </label>
                         <label className="block text-[11px] text-slate-300">Laadinstelling

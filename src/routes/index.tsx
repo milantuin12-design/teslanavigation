@@ -1735,27 +1735,34 @@ function Index() {
     const endPoint: [number, number] = [toCoord.lng, toCoord.lat];
     const normalVia = via.map((w) => [w.lng, w.lat] as [number, number]);
 
-    // "Langs punt" stuurt de route via een berijdbare weg binnen de ingestelde cirkel.
-    // We gebruiken punten op een ring binnen de straal als routeringshulp, nooit de pin zelf.
-    // De router mag dus een geschikte doorgaande weg kiezen zonder naar de exacte locatie te rijden.
+    // "Langs punt" is een nabijheidsvoorwaarde, geen verplichte tussenstop.
+    // Neem altijd ook de normale routes mee: een snelwegroute die al binnen de
+    // ingestelde straal loopt, moet ongewijzigd kunnen blijven.
     const corridorRoutePromises: Promise<{ route: RouteResult; steps: RouteStep[] }[]>[] = [];
     if (corridors.length > 0) {
+      corridorRoutePromises.push(fetchRouteAlternatives(startPoint, endPoint, normalVia));
+      // Extra kandidaten sturen de router naar een berijdbare weg aan de rand
+      // van de cirkel, niet naar de ingevoerde pin. De werkelijke routeafstand
+      // tot elk punt wordt hieronder gecontroleerd.
       const bearings = [0, 45, 90, 135, 180, 225, 270, 315];
       for (const bearing of bearings) {
-        const angle = (bearing * Math.PI) / 180;
-        const shapedVia: [number, number][] = extraWaypoints.map((point) => {
-          if (!point.corridor) return [point.lng, point.lat];
-          const distanceKm = Math.max(0.05, point.radiusKm * 0.8);
+        const shapedVia: [number, number][] = corridors.map((point, pointIndex) => {
+          const angle = ((bearing + pointIndex * 137.5) * Math.PI) / 180;
+          const distanceKm = Math.max(0.05, point.radiusKm * 0.95);
           const latOffset = (distanceKm * Math.cos(angle)) / 111.32;
           const lngScale = Math.max(0.2, Math.cos((point.lat * Math.PI) / 180));
           const lngOffset = (distanceKm * Math.sin(angle)) / (111.32 * lngScale);
           return [point.lng + lngOffset, point.lat + latOffset];
         });
-        corridorRoutePromises.push(fetchRouteAlternatives(startPoint, endPoint, shapedVia));
+        corridorRoutePromises.push(fetchRouteAlternatives(
+          startPoint,
+          endPoint,
+          [...normalVia, ...shapedVia],
+        ));
       }
     }
     // Haal voor gewone ritten meerdere echte wegroute-alternatieven op.
-    // Corridorroutes blijven afzonderlijk gevormd via de gekozen "langs punt"-straal.
+    // De "Langs punt"-routes worden achteraf uitsluitend op afstand gecontroleerd.
     const basePromise = corridors.length > 0
       ? Promise.all(corridorRoutePromises).then((groups) => groups.flat())
       : fetchRouteAlternatives(startPoint, endPoint, normalVia);

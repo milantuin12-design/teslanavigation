@@ -407,7 +407,7 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
 </style><div class="tn-sc-popup" style="font-family:system-ui;font-size:13px;min-width:240px;color:#0f172a;">
           <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding-right:2px;">
             <div style="min-width:0;flex:1;">
-              <strong style="font-size:15px;display:block;">${escapeHtml(charger.name || 'Onbekend')}</strong>
+              <strong data-no-translate="true" style="font-size:15px;display:block;">${escapeHtml(charger.name || 'Onbekend')}</strong>
               ${place ? `<div style="color:#64748b;font-size:11px;">${escapeHtml(place)}</div>` : ''}
             </div>
             <button type="button" data-favorite-id="${escapeHtml(charger.id ?? '')}" aria-label="${isFavorite ? "Favoriet verwijderen" : "Favoriet maken"}" title="${isFavorite ? "Favoriet verwijderen" : "Favoriet maken"}" style="all:unset;box-sizing:border-box;flex:none;width:22px;height:22px;margin:-2px -4px 0 0;display:flex;align-items:center;justify-content:center;border:0;background:transparent;color:${isFavorite ? "#f59e0b" : "#94a3b8"};font-size:18px;line-height:1;cursor:pointer;">${isFavorite ? "★" : "☆"}</button>
@@ -655,7 +655,7 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
           const hasPowerPricing = powerPriceBlocks.length > 0;
           const hasRegularPricing = charger.pricePerKwh != null || charger.pricePerKwhPeak != null || !!charger.peakHours;
           let d = `<div style="font-family:system-ui;font-size:13px;min-width:260px;color:#0f172a;display:grid;gap:4px;">
-            <strong style="font-size:15px;">${escapeHtml(charger.name || 'Onbekend')}</strong>`;
+            <strong data-no-translate="true" style="font-size:15px;">${escapeHtml(charger.name || 'Onbekend')}</strong>`;
           if (hasTimeBasedPricing) {
             d += `<div style="font-weight:700;margin-top:4px;">⚡ Prijzen per tijdsblok</div>
               ${priceBlocks.map((b) => row(escapeHtml(`${b.days ?? 'Dagelijks'} ${b.from ?? ''}–${b.to ?? ''}`), eur(b.pricePerKwh))).join('')}`;
@@ -723,7 +723,7 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
           } catch (error) {
             console.error('Supercharger details popup failed:', error);
             const errorMessage = error instanceof Error ? error.message : String(error);
-            const fallback = `<div style="font-family:system-ui;font-size:14px;min-width:220px;"><strong>${escapeHtml(charger.name || 'Supercharger')}</strong><div style="margin-top:6px;">Fout bij laden details: ${escapeHtml(errorMessage)}</div></div>`;
+            const fallback = `<div style="font-family:system-ui;font-size:14px;min-width:220px;"><strong data-no-translate="true">${escapeHtml(charger.name || 'Supercharger')}</strong><div style="margin-top:6px;">Fout bij laden details: ${escapeHtml(errorMessage)}</div></div>`;
             L.popup({ maxWidth: 360 }).setLatLng([charger.lat, charger.lng]).setContent(fallback).openOn(map);
           }
         });

@@ -330,7 +330,7 @@ export default function ChargingStops({ stops, holidayMode = false, winterSports
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
                     <div className="flex flex-wrap items-center gap-2">
-                    <div className="text-sm font-semibold text-white">{stop.charger.name}</div>
+                    <div data-no-translate className="text-sm font-semibold text-white">{stop.charger.name}</div>
 
                   </div>
                   </div>
