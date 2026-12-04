@@ -2360,7 +2360,7 @@ function Index() {
                 {favoriteChargers.length === 0 ? <p className="px-2 py-3 text-xs text-slate-400">Nog geen favorieten. Open een Supercharger op de kaart en tik op de ster.</p> : favoriteChargers.map((charger) => (
                   <div key={charger.id} className="flex items-center gap-2 rounded-lg px-2 py-2 hover:bg-white/5">
                     <button type="button" className="min-w-0 flex-1 text-left" onClick={() => { setFocusCoord({ lat: charger.lat, lng: charger.lng }); setShowFavoriteList(false); }}>
-                      <span className="block truncate text-xs font-medium text-white">{charger.name}</span>
+                      <span data-no-translate className="block truncate text-xs font-medium text-white">{charger.name}</span>
                       <span className="block truncate text-[10px] text-slate-400">{[charger.city, charger.country].filter(Boolean).join(", ")}</span>
                     </button>
                     <button type="button" aria-label={charger.name + " uit favorieten verwijderen"} title="Uit favorieten verwijderen" className="rounded-md px-2 py-1 text-lg leading-none text-amber-400 hover:bg-amber-400/10" onClick={() => toggleFavoriteCharger(charger.id!)}>★</button>
