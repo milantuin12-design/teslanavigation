@@ -1768,7 +1768,7 @@ function Index() {
       : fetchRouteAlternatives(startPoint, endPoint, normalVia);
     // De gewone routeproviders leveren snel de basisroute; de actuele Europese
     // file-informatie wordt later per definitieve route met laadstops opgehaald.
-    const bases = await basePromise;
+    let bases = await basePromise;
     if (calculationId !== calculationIdRef.current) return { ok: false, error: "Berekening vervangen." };
     setCalculationProgress(32);
     if (bases.length === 0) return { ok: false, error: "De routeproviders hebben geen route teruggegeven. Probeer het opnieuw; het aantal alternatieve routes is geen vereiste." };
