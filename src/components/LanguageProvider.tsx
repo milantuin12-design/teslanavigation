@@ -77,6 +77,10 @@ export function LanguageProvider() {
     };
 
     const translateNode = (node: Text) => {
+      // Namen van Superchargers en andere dynamische gegevens blijven altijd
+      // exact zoals aangeleverd. Dit moet ook gelden voor losse textnodes die
+      // door de MutationObserver rechtstreeks opnieuw worden aangeboden.
+      if (node.parentElement?.closest("[data-no-translate],.leaflet-tile-pane")) return;
       const raw = node.nodeValue ?? "";
       const known = original.current.get(node);
       // React kan de tekst vervangen: dan is dat het nieuwe origineel
@@ -91,6 +95,7 @@ export function LanguageProvider() {
     };
 
     const translateAttr = (el: Element) => {
+      if (el.closest("[data-no-translate],.leaflet-tile-pane")) return;
       for (const attr of ["placeholder", "title", "aria-label"]) {
         const v = el.getAttribute(attr);
         if (!v) continue;
@@ -110,7 +115,13 @@ export function LanguageProvider() {
         if (SKIP.has(el.tagName.toUpperCase()) || el.closest("[data-no-translate],.leaflet-tile-pane")) return;
         translateAttr(el);
         const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT, {
-          acceptNode: (n) => n.nodeType === Node.ELEMENT_NODE && SKIP.has((n as Element).tagName.toUpperCase()) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT,
+          acceptNode: (n) => {
+            if (n.nodeType !== Node.ELEMENT_NODE) return NodeFilter.FILTER_ACCEPT;
+            const child = n as Element;
+            return SKIP.has(child.tagName.toUpperCase()) || child.hasAttribute("data-no-translate") || child.closest("[data-no-translate],.leaflet-tile-pane")
+              ? NodeFilter.FILTER_REJECT
+              : NodeFilter.FILTER_ACCEPT;
+          },
         });
         let n: Node | null = walker.nextNode();
         while (n) {
