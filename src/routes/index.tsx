@@ -112,6 +112,58 @@ interface OSRMRoute {
   legs?: RouteLeg[];
 }
 
+/**
+ * Wereldwijde reserve-router voor gebieden waar de twee OSRM-diensten geen
+ * route teruggeven. De openbare Valhalla-demo gebruikt een volledige OSM-
+ * planeetgrafiek; deze wordt alleen als fallback aangeroepen.
+ */
+async function fetchValhallaRoutes(
+  points: [number, number][],
+  alternatives = 0,
+  avoidMotorway = false,
+): Promise<{ route: RouteResult; steps: RouteStep[] }[]> {
+  if (points.length < 2) return [];
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 9000);
+  try {
+    const response = await fetch("https://valhalla1.openstreetmap.de/route", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Client-Id": "TeslaNavigation/1.0 (https://teslanavigation.milantuin12.workers.dev)",
+      },
+      body: JSON.stringify({
+        locations: points.map(([lon, lat]) => ({ lat, lon })),
+        costing: "auto",
+        ...(avoidMotorway ? { costing_options: { auto: { use_highways: 0 } } } : {}),
+        units: "km",
+        language: "nl-NL",
+        format: "osrm",
+        shape_format: "geojson",
+        directions_type: "instructions",
+        alternates: points.length === 2 ? Math.max(0, Math.min(2, alternatives)) : 0,
+      }),
+      signal: controller.signal,
+    });
+    if (!response.ok) return [];
+    const data = await response.json() as { routes?: OSRMRoute[] };
+    return (data.routes ?? [])
+      .filter((route) => Array.isArray(route.geometry?.coordinates) && route.geometry.coordinates.length > 1)
+      .map((route) => ({
+        route: {
+          coordinates: route.geometry.coordinates,
+          totalDistanceKm: route.distance / 1000,
+          totalTimeMin: route.duration / 60,
+        },
+        steps: (route.legs ?? []).flatMap((leg) => leg.steps ?? []),
+      }));
+  } catch {
+    return [];
+  } finally {
+    clearTimeout(timeoutId);
+  }
+}
+
 interface RoutePlan {
   route: RouteResult;
   steps: RouteStep[];
@@ -1216,6 +1268,11 @@ function Index() {
     const direct = routed.find((result): result is { route: RouteResult; steps: RouteStep[] } => result !== null);
     if (direct) return direct;
 
+    // Reserve: probeer dezelfde punten via de wereldwijde Valhalla-router.
+    const valhallaDirect = await fetchValhallaRoutes(allPoints, 0, avoidMotorway);
+    const valhallaRoute = valhallaDirect[Math.min(alternativeIndex, Math.max(0, valhallaDirect.length - 1))];
+    if (valhallaRoute) return valhallaRoute;
+
     // Sommige publieke routers weigeren lange aanvragen met veel via-punten.
     // Routeer dan ieder deeltraject afzonderlijk, zodat geen laadstop wordt overgeslagen.
     const segmentQuery = "overview=full&geometries=geojson&steps=true&alternatives=false";
@@ -1226,7 +1283,9 @@ function Index() {
         `https://routing.openstreetmap.de/routed-car/route/v1/driving/${pair}?${segmentQuery}`,
       ];
       const responses = await Promise.all(urls.map(parseResponse));
-      return responses.find((result): result is { route: RouteResult; steps: RouteStep[] } => result !== null) ?? null;
+      const osrmRoute = responses.find((result): result is { route: RouteResult; steps: RouteStep[] } => result !== null);
+      if (osrmRoute) return osrmRoute;
+      return (await fetchValhallaRoutes([from, to], 0))[0] ?? null;
     };
     const segments: { route: RouteResult; steps: RouteStep[] }[] = [];
     for (let index = 0; index < allPoints.length - 1; index += 1) {
@@ -1294,9 +1353,11 @@ function Index() {
     // parallel een lichte standaardroute, zodat één providerstoring niet alles blokkeert.
     if (results.length === 0) {
       const fallbackQuery = "overview=full&geometries=geojson&steps=true&alternatives=false";
-      results = (await Promise.all(providers.map((url) =>
-        parse(url.replace(baseQuery, fallbackQuery), 4000),
-      ))).flat();
+      const [osrmFallback, valhallaFallback] = await Promise.all([
+        Promise.all(providers.map((url) => parse(url.replace(baseQuery, fallbackQuery), 4000))).then((groups) => groups.flat()),
+        fetchValhallaRoutes([start, ...via, end], via.length === 0 ? 2 : 0),
+      ]);
+      results = [...osrmFallback, ...valhallaFallback];
     }
 
     // Verwijder alleen routes die vrijwel hetzelfde traject volgen.

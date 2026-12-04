@@ -4,7 +4,7 @@ import { translateTexts } from "@/lib/translate.functions";
 import { DEFAULT_LANGUAGE, FALLBACK_LANGUAGES, getStoredLanguage, setStoredLanguage, type AppLanguage } from "@/lib/i18n";
 import { Globe } from "lucide-react";
 
-const CACHE_PREFIX = "tn-i18n-v2-";
+const CACHE_PREFIX = "tn-i18n-v3-";
 const SKIP = new Set(["SCRIPT", "STYLE", "NOSCRIPT", "CODE", "TEXTAREA", "INPUT", "SVG", "PATH"]);
 const listeners = new Set<(l: string) => void>();
 let currentLang = DEFAULT_LANGUAGE;
@@ -61,7 +61,7 @@ export function LanguageProvider() {
     const flush = async () => {
       if (busy || pending.size === 0) return;
       busy = true;
-      const batch = Array.from(pending).slice(0, 120);
+      const batch = Array.from(pending).slice(0, 30);
       batch.forEach((t) => pending.delete(t));
       try {
         const res = await translateTexts({ data: { lang, texts: batch } });
