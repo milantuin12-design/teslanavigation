@@ -299,8 +299,25 @@ function SelfRouteBuilder({
   const maxVehicleYear = new Date().getFullYear();
   const vehicleBaseModels = ["Model Y", "Model 3", "Model S", "Model X"];
   const vehicleKeys = Array.from(new Set([...Object.keys(teslaModels), ...vehicleModels.filter((vehicle) => vehicle.brand.toLowerCase() === "tesla").map(vehicleKey)]));
-  const variantsForBase = (base: string) => vehicleKeys.filter((key) => key === base || key.startsWith(base + " "));
+  const baseModelForSelfRoute = (key: string) => vehicleBaseModels.find((base) => key === base || key.startsWith(base + " ")) ?? "";
+  const canonicalSelfRouteTrim = (key: string, base: string) => {
+    const raw = key.slice(base.length).trim().toLowerCase().replace(/[^a-z0-9]+/g, " ");
+    if (base === "Model S" || base === "Model X") return raw.includes("plaid") ? "Plaid" : "AWD";
+    if (raw.includes("performance")) return "Performance";
+    if (raw.includes("long range") && /(rwd|rear wheel)/.test(raw)) return "Long Range RWD";
+    if (raw.includes("long range")) return "Long Range AWD";
+    return "RWD";
+  };
+  const fixedSelfRouteTrims = (base: string) => base === "Model S" || base === "Model X"
+    ? ["AWD", "Plaid"]
+    : ["RWD", "Long Range RWD", "Long Range AWD", "Performance"];
+  const variantsForBase = (base: string) => fixedSelfRouteTrims(base).map((trim) =>
+    vehicleKeys.find((key) => baseModelForSelfRoute(key) === base && canonicalSelfRouteTrim(key, base) === trim)
+      ?? `${base} ${trim}`);
   const [vehicleBaseSelection, setVehicleBaseSelection] = useState<string | null>(() => vehicleBaseModels.find((base) => selectedModel === base || selectedModel.startsWith(base + " ")) ?? null);
+  useEffect(() => {
+    setVehicleBaseSelection(vehicleBaseModels.find((base) => selectedModel === base || selectedModel.startsWith(base + " ")) ?? null);
+  }, [selectedModel]);
   const [expanded, setExpanded] = useState(true);
   const [savedDraft] = useState(() => {
     try {
@@ -423,16 +440,16 @@ function SelfRouteBuilder({
           <label className="block text-[11px] font-semibold text-slate-300">Voertuig · kies eerst het model</label>
           <div className="grid grid-cols-2 gap-1.5">
             {vehicleBaseModels.map((base) => {
-              const firstKey = variantsForBase(base)[0];
-              const photo = vehicleModels.find((vehicle) => vehicleKey(vehicle) === firstKey)?.imageUrl;
+              const photo = vehicleModels.find((vehicle) => vehicle.brand.toLowerCase() === "tesla" && baseModelForSelfRoute(vehicleKey(vehicle)) === base)?.imageUrl;
               return <button type="button" key={base} onClick={() => setVehicleBaseSelection(base)} className={`rounded-lg border p-2 text-left ${vehicleBaseSelection === base ? "border-cyan-400 bg-cyan-500/10" : "border-slate-700 bg-slate-800"}`}>
                 <span className="flex h-12 items-center justify-center">{photo ? <img src={photo} alt={base} className="h-full max-w-full object-contain"/> : <Car size={22} className="text-slate-500"/>}</span>
                 <span className="mt-1 block text-xs font-semibold text-white">{base}</span>
               </button>;
             })}
-            <button type="button" onClick={() => { onModelChange("Handmatig"); setVehicleBaseSelection(null); }} className={`rounded-lg border p-2 text-left ${selectedModel === "Handmatig" ? "border-cyan-400 bg-cyan-500/10" : "border-slate-700 bg-slate-800"}`}>
-              <span className="flex h-12 items-center justify-center"><Car size={22} className="text-slate-500"/></span>
-              <span className="mt-1 block text-xs font-semibold text-white">Handmatig</span>
+            <button type="button" onClick={() => { onModelChange("Handmatig"); setVehicleBaseSelection(null); }} className={`col-span-2 flex w-full items-center gap-3 rounded-lg border px-4 py-3 text-left ${selectedModel === "Handmatig" ? "border-cyan-400 bg-cyan-500/10" : "border-slate-700 bg-slate-800"}`}>
+              <Car size={22} className="shrink-0 text-slate-400"/>
+              <span className="text-sm font-semibold text-white">Handmatig</span>
+              <span className="ml-auto text-xs text-slate-400">Eigen voertuiggegevens</span>
             </button>
           </div>
           {vehicleBaseSelection && <div className="space-y-1.5">
@@ -447,7 +464,7 @@ function SelfRouteBuilder({
           </div>}
         </div>
         {selectedModel !== "Handmatig" && <label className="block text-[11px] text-slate-400">Bouwjaar<input type="number" min={minVehicleYear} max={maxVehicleYear} value={modelYear} onChange={e => onModelYearChange(Number(e.target.value) || minVehicleYear)} onBlur={e => onModelYearChange(Math.max(minVehicleYear, Math.min(maxVehicleYear, Number(e.target.value) || minVehicleYear)))} className="mt-1 w-full rounded border border-slate-600 bg-slate-800 px-3 py-2 text-sm text-white"/></label>}
-        {selectedModel === "Handmatig" && <div className="grid grid-cols-2 gap-2">
+        {selectedModel === "Handmatig" && <div className="grid grid-cols-1 gap-2">
           <label className="text-[11px] text-slate-400">Praktijkbereik (km)<input type="number" min="50" max="1500" value={manualRangeKm} onChange={e => onManualRangeChange?.(Math.max(50, Math.min(1500, Number(e.target.value) || 400)))} className="mt-1 w-full rounded border border-slate-600 bg-slate-800 px-2 py-1.5 text-sm text-white"/></label>
           <label className="text-[11px] text-slate-400">Max. laadsnelheid (kW)<input type="number" min="11" max="500" value={manualSpeedKw} onChange={e => onManualSpeedChange?.(Math.max(11, Math.min(500, Number(e.target.value) || 250)))} className="mt-1 w-full rounded border border-slate-600 bg-slate-800 px-2 py-1.5 text-sm text-white"/></label>
         </div>}
@@ -1031,10 +1048,10 @@ export default function InputPanel({
                   </button>;
                 })}
                 <button type="button" onClick={() => { onModelChange("Handmatig"); onConsumptionModeChange("manual"); onManualConsumptionChange(weatherMode === "winter" ? manualWinterConsumption : manualSummerConsumption); setVehicleBaseSelection(""); setVehiclePickerExpanded(false); }}
-                  className={`rounded-lg border p-2 text-left transition-all ${selectedModel === "Handmatig" ? "border-red-400 bg-red-500/10" : "border-slate-700 bg-slate-800/60 hover:border-slate-500"}`}>
-                  <div className="flex h-16 items-center justify-center"><Car className="h-7 w-7 text-slate-500"/></div>
-                  <div className="text-xs font-semibold text-white">Handmatig</div>
-                  <div className="text-[10px] text-slate-400">Eigen voertuiggegevens</div>
+                  className={`col-span-2 flex w-full items-center gap-3 rounded-lg border px-4 py-3 text-left transition-all ${selectedModel === "Handmatig" ? "border-red-400 bg-red-500/10" : "border-slate-700 bg-slate-800/60 hover:border-slate-500"}`}>
+                  <Car className="h-6 w-6 shrink-0 text-slate-400"/>
+                  <span className="text-sm font-semibold text-white">Handmatig</span>
+                  <span className="ml-auto text-xs text-slate-400">Eigen voertuiggegevens</span>
                 </button>
               </div>
               {vehicleBaseSelection && <div className="space-y-2">
