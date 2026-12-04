@@ -858,7 +858,6 @@ export default function InputPanel({
             {startError && <p className="text-red-400 text-xs mt-1">{startError}</p>}
           </div>
 
-          {waypoints.length > 0 && <div className="rounded-lg border border-blue-500/30 bg-blue-500/10 p-2.5 text-xs text-blue-100"><strong>Zelf route samenstellen</strong><p className="mt-1 text-blue-200/80">Voeg via-punten en laadstops in de gewenste volgorde toe. Kies per laadstop een Supercharger en laad tot een percentage of gedurende een vaste tijd.</p></div>}
           {waypoints.map((wp, idx) => (
             <div key={wp.id} className="rounded-lg border border-slate-700/60 bg-slate-800/40 p-2.5 space-y-2">
               <label className="flex items-center justify-between text-xs font-medium text-slate-400">
