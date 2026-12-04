@@ -883,9 +883,10 @@ function Index() {
     ? (needsCcsAdapter(selectedModel, modelYear) && !hasCcsAdapter)
     : (!vehicleHasCcs && !hasCcsAdapter);
   const [autoConsumptionKWh100State, setAutoConsumptionState] = useState<number | null>(null);
-  const effectiveKWh100 = consumptionMode === 'manual' && manualConsumptionKWh100 > 0
-    ? manualConsumptionKWh100
-    : (autoConsumptionKWh100State ?? configuredBaseConsumption);
+  // Na een routeberekening is dit de volledig gecorrigeerde praktijkwaarde:
+  // basisverbruik + snelheid/verkeer + weer + hoogte + voertuig-/aanhangerextra's.
+  // Vóór de eerste route gebruiken we de ingestelde seizoens-/handmatige basis.
+  const effectiveKWh100 = autoConsumptionKWh100State ?? configuredBaseConsumption;
   const fullEnergyRangeKm = Math.max(50, (packKWh / effectiveKWh100) * 100);
   const availableRange = fullEnergyRangeKm * batteryPercent / 100;
 
@@ -1454,20 +1455,34 @@ function Index() {
     const elevation = elevationProfile
       ? elevationConsumptionMultiplier(elevationProfile, base.route.totalDistanceKm)
       : { multiplier: 1, ascentM: 0, descentM: 0 };
-    const avgSpeedKmh = base.route.totalTimeMin > 0
-      ? (base.route.totalDistanceKm / base.route.totalTimeMin) * 60
+    // Gebruik, wanneer live files zijn ingeschakeld, dezelfde verkeersroute
+    // en reistijd ook voor het energieverbruik. Zo wordt stapvoets verkeer
+    // niet behandeld alsof de auto de vrije-doorstromingssnelheid rijdt.
+    const trafficRouteForEnergy = onlineTraffic && !isFutureTrip && !extraWaypoints.some((point) => point.corridor)
+      ? await fetchTrafficRoutesFn({
+          origin: fromCoord,
+          destination: toCoord,
+          waypoints: extraWaypoints.filter((point) => !point.corridor).slice(0, 20).map((point) => ({ lat: point.lat, lng: point.lng })),
+          avoidHighways: false,
+          alternatives: false,
+        }).then((routes) => routes?.[0] ?? null).catch(() => null)
+      : null;
+    const speedDistanceKm = trafficRouteForEnergy?.totalDistanceKm ?? base.route.totalDistanceKm;
+    const speedTimeMin = trafficRouteForEnergy?.totalTimeMin ?? base.route.totalTimeMin;
+    const avgSpeedKmh = speedTimeMin > 0
+      ? (speedDistanceKm / speedTimeMin) * 60
       : 90;
     const vehicleSeasonalConsumption = activeVehicle ? (weatherMode === "winter" ? activeVehicle.winter_consumption_kwh100 : activeVehicle.summer_consumption_kwh100) : null;
     const vehicleExtraPercent = activeVehicle ? (activeVehicle.roof_or_rack_extra_percent ?? 0) + (activeVehicle.winter_tires_extra_percent ?? 0) : 0;
     const catalogueBase = weatherMode === "winter"
       ? selectedCatalogueVehicle?.winterConsumptionKWh100
       : (selectedCatalogueVehicle?.summerConsumptionKWh100 ?? selectedCatalogueVehicle?.consumptionKWh100);
-    const selectedBaseConsumption = vehicleSeasonalConsumption && vehicleSeasonalConsumption > 0
-      ? vehicleSeasonalConsumption
-      : catalogueBase && catalogueBase > 0
-        ? catalogueBase
-        : consumptionMode === "manual" && manualConsumptionKWh100 > 0
-          ? manualConsumptionKWh100
+    const selectedBaseConsumption = consumptionMode === "manual" && manualConsumptionKWh100 > 0
+      ? manualConsumptionKWh100
+      : vehicleSeasonalConsumption && vehicleSeasonalConsumption > 0
+        ? vehicleSeasonalConsumption
+        : catalogueBase && catalogueBase > 0
+          ? catalogueBase
           : defaultModelConsumptionKWh100(selectedModel);
     const auto = estimateConsumption({
       modelName: selectedModel,
@@ -1482,11 +1497,11 @@ function Index() {
       weather,
     });
     const baseConsumptionKWh100 = auto.kWh100;
-    const consumptionKWh100 = (consumptionMode === "manual" && manualConsumptionKWh100 > 0
-      ? manualConsumptionKWh100
-      : baseConsumptionKWh100) * (1 + vehicleExtraPercent / 100);
+    // Ook handmatig ingevoerd verbruik is een basiswaarde, geen uitschakeling
+    // van de correcties voor snelheid/verkeer, weer, hoogte en aanhanger.
+    const consumptionKWh100 = baseConsumptionKWh100 * (1 + vehicleExtraPercent / 100);
     setAutoConsumption(auto.kWh100);
-    setAutoConsumptionState(auto.kWh100);
+    setAutoConsumptionState(consumptionKWh100);
     setRouteWeather(weather);
     setElevProfile(elevationProfile);
     const folkestone = distanceToRoute(51.096, 1.132, base.route.coordinates) < 15;
@@ -1594,7 +1609,7 @@ function Index() {
     if (result.stops.length === 0) {
       if (onlineTraffic && !isFutureTrip && !extraWaypoints.some((point) => point.corridor)) {
         const waypoints = extraWaypoints.filter((point) => !point.corridor).slice(0, 20).map((point) => ({ lat: point.lat, lng: point.lng }));
-        const trafficRoute = await fetchTrafficRoutesFn({
+        const trafficRoute = trafficRouteForEnergy ?? await fetchTrafficRoutesFn({
           origin: fromCoord,
           destination: toCoord,
           waypoints,
