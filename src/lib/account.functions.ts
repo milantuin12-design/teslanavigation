@@ -273,13 +273,15 @@ export const listPublishedVehicleModels = createServerFn({ method: "GET" }).hand
       COALESCE(y.summer_consumption_kwh100,m.consumption_kwh100) AS consumption_kwh100,
       COALESCE(y.winter_consumption_kwh100,m.winter_consumption_kwh100) AS winter_consumption_kwh100,
       COALESCE(y.max_charge_kw,m.max_charge_kw) AS max_charge_kw,
+      y.wheel_sizes AS wheel_sizes,
+      y.default_wheel_size AS default_wheel_size,
       m.image_url
     FROM vehicle_models m
     LEFT JOIN vehicle_year_specs y ON y.vehicle_model_id=m.id
     WHERE m.published=1
     ORDER BY m.brand,m.model,m.trim,year
   `).all<Record<string,unknown>>();
-  return (rows.results ?? []).map((row) => ({ ...row, image_url: row.image_url ?? getDefaultVehiclePhoto(String(row.model))?.url ?? null }));
+  return (rows.results ?? []).map((row) => ({ ...row, wheelSizes: (() => { try { return JSON.parse(String(row.wheel_sizes ?? "[]")); } catch { return []; } })(), defaultWheelSize: row.default_wheel_size == null ? null : Number(row.default_wheel_size), image_url: row.image_url ?? getDefaultVehiclePhoto(String(row.model))?.url ?? null }));
 });
 
 export const listMyVehicles = createServerFn({ method: "GET" }).handler(async () => {
