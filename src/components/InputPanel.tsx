@@ -113,6 +113,8 @@ interface InputPanelProps {
   routeAdvice: string[];
   onApplyRouteAdvice: (index: number) => void;
   modelYear: number;
+  wheelSize: number | null;
+  onWheelSizeChange: (size: number) => void;
   tripDate: string;
   onTripDateChange: (value: string) => void;
   departTime: string;
@@ -273,7 +275,7 @@ function SelfRouteBuilder({
   superchargers, onSubmit, isCalculating, batteryPercent, onBatteryChange,
   arrivalTarget, onArrivalTargetChange, consumptionMode, onConsumptionModeChange,
   manualConsumptionKWh100, onManualConsumptionChange,
-  selectedModel, onModelChange, vehicleModels, modelYear, onModelYearChange,
+  selectedModel, onModelChange, vehicleModels, modelYear, onModelYearChange, wheelSize, onWheelSizeChange,
   trailerEnabled, trailerReductionPercent, onTrailerChange, preferTrailerFriendly, onPreferTrailerFriendlyChange,
   manualRangeKm, manualSpeedKw, onManualRangeChange, onManualSpeedChange, hasCcsAdapter, onCcsAdapterChange,
 }: {
@@ -290,6 +292,7 @@ function SelfRouteBuilder({
   onManualConsumptionChange: (value: number) => void;
   selectedModel: string; onModelChange: (model: string) => void; vehicleModels: VehicleModel[];
   modelYear: number; onModelYearChange: (year: number) => void;
+  wheelSize: number | null; onWheelSizeChange: (size: number) => void;
   trailerEnabled: boolean; trailerReductionPercent: number; onTrailerChange: (enabled: boolean, reduction: number) => void;
   preferTrailerFriendly: boolean; onPreferTrailerFriendlyChange: (value: boolean) => void;
   manualRangeKm: number; manualSpeedKw: number; onManualRangeChange?: (km: number) => void; onManualSpeedChange?: (kw: number) => void;
@@ -299,6 +302,8 @@ function SelfRouteBuilder({
   const configuredStartYears = matchingYearModels.map((vehicle) => vehicle.yearFrom).filter((year): year is number => typeof year === "number" && Number.isFinite(year));
   const minVehicleYear = configuredStartYears.length ? Math.min(...configuredStartYears) : minYearForModel(selectedModel);
   const maxVehicleYear = new Date().getFullYear();
+  const selectedYearVariant = matchingYearModels.find((vehicle) => (vehicle.yearFrom == null || modelYear >= vehicle.yearFrom) && (vehicle.yearTo == null || modelYear <= vehicle.yearTo));
+  const wheelOptions = selectedYearVariant?.wheelSizes ?? [];
   const vehicleBaseModels = ["Model Y", "Model 3", "Model S", "Model X"];
   const vehicleKeys = Array.from(new Set([...Object.keys(teslaModels), ...vehicleModels.filter((vehicle) => vehicle.brand.toLowerCase() === "tesla").map(vehicleKey)]));
   const baseModelForSelfRoute = (key: string) => vehicleBaseModels.find((base) => key === base || key.startsWith(base + " ")) ?? "";
@@ -811,6 +816,8 @@ export default function InputPanel({
             vehicleModels={vehicleModels}
             modelYear={modelYear}
             onModelYearChange={onModelYearChange}
+            wheelSize={wheelSize}
+            onWheelSizeChange={onWheelSizeChange}
             trailerEnabled={trailerEnabled}
             trailerReductionPercent={trailerReductionPercent}
             onTrailerChange={onTrailerChange}
@@ -1085,6 +1092,11 @@ export default function InputPanel({
                 className="w-full bg-slate-800/70 border border-slate-600/50 rounded-lg px-2 py-1.5 text-sm text-white"
               />
             </div>}
+            {selectedVariant && selectedModel !== "Handmatig" && selectedVariant.wheelSizes && selectedVariant.wheelSizes.length > 0 && <label className="mt-2 block text-[11px] text-slate-400">Wielmaat
+              <select value={wheelSize != null && selectedVariant.wheelSizes.includes(wheelSize) ? wheelSize : (selectedVariant.defaultWheelSize ?? selectedVariant.wheelSizes[0])} onChange={(e) => onWheelSizeChange(Number(e.target.value))} className="mt-1 w-full rounded-lg border border-slate-600/50 bg-slate-800/70 px-2 py-2 text-sm text-white">
+                {selectedVariant.wheelSizes.map((size) => <option key={size} value={size}>{size} inch{size === selectedVariant.defaultWheelSize ? " · standaard" : ""}</option>)}
+              </select>
+            </label>}
             {selectedVariant && selectedModel !== "Handmatig" && (() => {
               const battery = selectedVariant.usableKWh ?? selectedVariant.batteryKWh ?? null;
               const seasonalUse = weatherMode === "winter"
