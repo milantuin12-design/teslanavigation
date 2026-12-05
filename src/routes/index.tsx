@@ -234,6 +234,7 @@ function Index() {
   const [manualRangeKm, setManualRangeKm] = useState(400);
   const [manualSpeedKw, setManualSpeedKw] = useState(250);
   const [modelYear, setModelYear] = useState<number>(2022);
+  const [wheelSize, setWheelSize] = useState<number | null>(null);
   const selectedCatalogueVehicle = catalogueVehicles
     .filter((vehicle) => vehicle.brand.toLowerCase() === "tesla" && vehicleKey(vehicle) === selectedModel && (vehicle.yearFrom == null || modelYear >= vehicle.yearFrom) && (vehicle.yearTo == null || modelYear <= vehicle.yearTo))
     .sort((a, b) => {
@@ -242,6 +243,7 @@ function Index() {
       if (aExact !== bExact) return bExact - aExact;
       return ((a.yearTo ?? 2100) - (a.yearFrom ?? 1900)) - ((b.yearTo ?? 2100) - (b.yearFrom ?? 1900));
     })[0] ?? null;
+  const effectiveWheelSize = selectedCatalogueVehicle?.wheelSizes?.includes(wheelSize ?? -1) ? wheelSize : (selectedCatalogueVehicle?.defaultWheelSize ?? selectedCatalogueVehicle?.wheelSizes?.[0] ?? null);
   const carMaxKwOverride = activeVehicle?.max_charge_kw ?? selectedCatalogueVehicle?.maxChargeKw ?? (selectedModel === "Handmatig" ? manualSpeedKw : undefined);
   const vehicleBatteryHealth = Math.max(40, Math.min(100, activeVehicle?.battery_health_percent ?? 100)) / 100;
   const packKWh = activeVehicle?.battery_kwh ? activeVehicle.battery_kwh * vehicleBatteryHealth : (selectedCatalogueVehicle?.usableKWh ?? selectedCatalogueVehicle?.batteryKWh ?? (selectedModel === "Handmatig" ? Math.max(40, Math.round(manualRangeKm * 0.18)) : (teslaBatteryKWh[selectedModel] || 79)));
@@ -2273,7 +2275,9 @@ function Index() {
 
 
               modelYear={modelYear}
-              onModelYearChange={setModelYear}
+              onModelYearChange={(year) => { setModelYear(year); setWheelSize(null); }}
+              wheelSize={effectiveWheelSize}
+              onWheelSizeChange={setWheelSize}
 
 
 
