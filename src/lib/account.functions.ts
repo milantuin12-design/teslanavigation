@@ -275,13 +275,46 @@ export const listPublishedVehicleModels = createServerFn({ method: "GET" }).hand
       COALESCE(y.max_charge_kw,m.max_charge_kw) AS max_charge_kw,
       y.wheel_sizes AS wheel_sizes,
       y.default_wheel_size AS default_wheel_size,
+      m.connectors_json AS connectors_json,
       m.image_url
     FROM vehicle_models m
     LEFT JOIN vehicle_year_specs y ON y.vehicle_model_id=m.id
     WHERE m.published=1
     ORDER BY m.brand,m.model,m.trim,year
   `).all<Record<string,unknown>>();
-  return (rows.results ?? []).map((row) => ({ ...row, wheelSizes: (() => { try { return JSON.parse(String(row.wheel_sizes ?? "[]")); } catch { return []; } })(), defaultWheelSize: row.default_wheel_size == null ? null : Number(row.default_wheel_size), image_url: row.image_url ?? getDefaultVehiclePhoto(String(row.model))?.url ?? null }));
+  return (rows.results ?? []).map((row) => {
+    const year = row.year == null ? null : Number(row.year);
+    const parseArray = (value: unknown): string[] => {
+      try { const parsed = JSON.parse(String(value ?? "[]")); return Array.isArray(parsed) ? parsed.map(String) : []; }
+      catch { return []; }
+    };
+    const wheelSizes = (() => {
+      try {
+        const parsed = JSON.parse(String(row.wheel_sizes ?? "[]"));
+        return Array.isArray(parsed) ? parsed.map(Number).filter((size) => Number.isFinite(size) && size > 0) : [];
+      } catch { return []; }
+    })();
+    return {
+      id: String(row.id),
+      brand: String(row.brand ?? ""),
+      model: String(row.model ?? ""),
+      trim: row.trim == null ? null : String(row.trim),
+      yearFrom: year,
+      yearTo: year,
+      batteryKWh: row.battery_kwh == null ? null : Number(row.battery_kwh),
+      usableKWh: row.usable_kwh == null ? null : Number(row.usable_kwh),
+      rangeKm: row.range_km == null ? null : Number(row.range_km),
+      summerConsumptionKWh100: row.consumption_kwh100 == null ? null : Number(row.consumption_kwh100),
+      consumptionKWh100: row.consumption_kwh100 == null ? null : Number(row.consumption_kwh100),
+      winterConsumptionKWh100: row.winter_consumption_kwh100 == null ? null : Number(row.winter_consumption_kwh100),
+      maxChargeKw: row.max_charge_kw == null ? null : Number(row.max_charge_kw),
+      wheelSizes,
+      defaultWheelSize: row.default_wheel_size == null ? null : Number(row.default_wheel_size),
+      connectors: parseArray(row.connectors_json),
+      imageUrl: row.image_url ?? getDefaultVehiclePhoto(String(row.model))?.url ?? null,
+      published: true,
+    };
+  });
 });
 
 export const listMyVehicles = createServerFn({ method: "GET" }).handler(async () => {
