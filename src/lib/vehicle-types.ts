@@ -15,6 +15,8 @@ export interface VehicleModel {
   yearTo?: number | null;
   productionYearTo?: number | null;
   maxChargeKw?: number | null;
+  wheelSizes?: number[];
+  defaultWheelSize?: number | null;
   connectors: string[];
   imageUrl?: string | null;
   notes?: string | null;
