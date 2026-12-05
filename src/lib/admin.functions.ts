@@ -578,20 +578,22 @@ export const adminSaveVehicleYearSpec = createServerFn({method:"POST"})
     summer_consumption_kwh100:z.preprocess(value=>value===""||(typeof value==="number"&&!Number.isFinite(value))?null:value,z.number().positive().max(120).nullable().optional()),
     winter_consumption_kwh100:z.preprocess(value=>value===""||(typeof value==="number"&&!Number.isFinite(value))?null:value,z.number().positive().max(120).nullable().optional()),
     max_charge_kw:z.preprocess(value=>value===""||(typeof value==="number"&&!Number.isFinite(value))?null:value,z.number().int().positive().max(1000).nullable().optional()),
+    wheel_sizes:z.array(z.number().int().min(15).max(24)).max(8).default([]),
+    default_wheel_size:z.number().int().min(15).max(24).nullable().optional(),
     connectors:z.array(z.string().max(30)).max(10).default(["Type 2","CCS"])
   }).parse(input))
   .handler(async({data})=>{
     const user=await requireD1Admin(), db=getD1();
-    const values=[data.battery_kwh??null,data.usable_kwh??null,data.range_km??null,data.summer_range_km??null,data.winter_range_km??null,data.summer_consumption_kwh100??null,data.winter_consumption_kwh100??null,data.max_charge_kw??null,JSON.stringify(data.connectors)];
+    const values=[data.battery_kwh??null,data.usable_kwh??null,data.range_km??null,data.summer_range_km??null,data.winter_range_km??null,data.summer_consumption_kwh100??null,data.winter_consumption_kwh100??null,data.max_charge_kw??null,JSON.stringify(data.connectors),JSON.stringify(data.wheel_sizes),data.default_wheel_size??null];
     // The model + year pair is the stable identity. Never reuse a possibly stale
     // client ID for an INSERT: that can collide with another row's primary key.
     const existing=await db.prepare("SELECT id FROM vehicle_year_specs WHERE vehicle_model_id=? AND year=?")
       .bind(data.vehicle_model_id,data.year).first<{id:string}>();
     if(existing){
-      await db.prepare("UPDATE vehicle_year_specs SET battery_kwh=?,usable_kwh=?,range_km=?,summer_range_km=?,winter_range_km=?,summer_consumption_kwh100=?,winter_consumption_kwh100=?,max_charge_kw=?,connectors=?,updated_at=CURRENT_TIMESTAMP WHERE id=?")
+      await db.prepare("UPDATE vehicle_year_specs SET battery_kwh=?,usable_kwh=?,range_km=?,summer_range_km=?,winter_range_km=?,summer_consumption_kwh100=?,winter_consumption_kwh100=?,max_charge_kw=?,connectors=?,wheel_sizes=?,default_wheel_size=?,updated_at=CURRENT_TIMESTAMP WHERE id=?")
         .bind(...values,existing.id).run();
     }else{
-      await db.prepare("INSERT INTO vehicle_year_specs (id,vehicle_model_id,year,battery_kwh,usable_kwh,range_km,summer_range_km,winter_range_km,summer_consumption_kwh100,winter_consumption_kwh100,max_charge_kw,connectors,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,CURRENT_TIMESTAMP)")
+      await db.prepare("INSERT INTO vehicle_year_specs (id,vehicle_model_id,year,battery_kwh,usable_kwh,range_km,summer_range_km,winter_range_km,summer_consumption_kwh100,winter_consumption_kwh100,max_charge_kw,connectors,wheel_sizes,default_wheel_size,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,CURRENT_TIMESTAMP)")
         .bind(crypto.randomUUID(),data.vehicle_model_id,data.year,...values).run();
     }
     await d1Audit(user.id,"vehicle_year_spec_save",1,{vehicle_model_id:data.vehicle_model_id,year:data.year});
