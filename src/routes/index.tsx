@@ -870,9 +870,15 @@ function Index() {
   const configuredBaseConsumption = savedSeasonalConsumption
     ?? catalogueSeasonalConsumptionEffective
     ?? (consumptionMode === "manual" && manualConsumptionKWh100 > 0 ? manualConsumptionKWh100 : defaultModelConsumptionKWh100(selectedModel));
+  // Larger factory wheel options generally increase rolling/aerodynamic losses.
+  // Estimate 2.5% extra consumption per inch above the catalogue standard wheel.
+  const wheelConsumptionFactor = effectiveWheelSize != null && selectedCatalogueVehicle?.defaultWheelSize != null
+    ? 1 + (effectiveWheelSize - selectedCatalogueVehicle.defaultWheelSize) * 0.025
+    : 1;
+  const wheelAdjustedBaseConsumption = configuredBaseConsumption * Math.max(0.9, wheelConsumptionFactor);
   // WLTP- en opgegeven bereikcijfers zijn alleen informatief; ze bepalen nooit het praktijkverbruik of de route.
   // De bestaande praktijkactieradius bij 80% wordt voortaan de 100%-basis voor alle uitvoeringen.
-  const modelRange = Math.round((catalogueBatteryForRange / Math.max(9, configuredBaseConsumption) * 100) * 0.88);
+  const modelRange = Math.round((catalogueBatteryForRange / Math.max(9, wheelAdjustedBaseConsumption) * 100) * 0.88);
   const isTesla3OrY = /^Model [3Y](?:\\s|$)/.test(selectedModel);
   const isTeslaSOrX = /^Model [SX](?:\\s|$)/.test(selectedModel);
   const catalogueHasCcs = selectedCatalogueVehicle?.connectors?.some((connector) => /ccs|combo/i.test(connector)) ?? false;
@@ -887,7 +893,7 @@ function Index() {
   // basisverbruik + snelheid/verkeer + weer + hoogte + voertuig-/aanhangerextra's.
   // Vóór de eerste route gebruiken we de ingestelde seizoens-/handmatige basis.
   const fallbackTrailerFactor = trailerEnabled && trailerReductionEffective > 0 ? 1 / (1 - Math.min(60, trailerReductionEffective) / 100) : 1;
-  const effectiveKWh100 = autoConsumptionKWh100State ?? configuredBaseConsumption * fallbackTrailerFactor;
+  const effectiveKWh100 = (autoConsumptionKWh100State ?? wheelAdjustedBaseConsumption) * fallbackTrailerFactor;
   // Gebruik dezelfde 80%-basis als 100%-actieradius; alle actuele accupercentages rekenen hiervan af.
   const fullEnergyRangeKm = Math.max(50, (packKWh / effectiveKWh100) * 88);
   const availableRange = fullEnergyRangeKm * batteryPercent / 100;
