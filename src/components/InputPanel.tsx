@@ -471,6 +471,11 @@ function SelfRouteBuilder({
           </div>}
         </div>
         {selectedModel !== "Handmatig" && <label className="block text-[11px] text-slate-400">Bouwjaar<input type="number" min={minVehicleYear} max={maxVehicleYear} value={modelYear} onChange={e => onModelYearChange(Number(e.target.value) || minVehicleYear)} onBlur={e => onModelYearChange(Math.max(minVehicleYear, Math.min(maxVehicleYear, Number(e.target.value) || minVehicleYear)))} className="mt-1 w-full rounded border border-slate-600 bg-slate-800 px-3 py-2 text-sm text-white"/></label>}
+        {wheelOptions.length > 0 && <label className="block text-[11px] text-slate-400">Wielmaat
+          <select value={wheelSize != null && wheelOptions.includes(wheelSize) ? wheelSize : (selectedYearVariant?.defaultWheelSize ?? wheelOptions[0])} onChange={e => onWheelSizeChange(Number(e.target.value))} className="mt-1 w-full rounded border border-slate-600 bg-slate-800 px-3 py-2 text-sm text-white">
+            {wheelOptions.map(size => <option key={size} value={size}>{size} inch{size === selectedYearVariant?.defaultWheelSize ? " · standaard" : ""}</option>)}
+          </select>
+        </label>}
         {selectedModel === "Handmatig" && <div className="grid grid-cols-1 gap-2">
           <label className="text-[11px] text-slate-400">Praktijkbereik (km)<input type="number" min="50" max="1500" value={manualRangeKm} onChange={e => onManualRangeChange?.(Math.max(50, Math.min(1500, Number(e.target.value) || 400)))} className="mt-1 w-full rounded border border-slate-600 bg-slate-800 px-2 py-1.5 text-sm text-white"/></label>
           <label className="text-[11px] text-slate-400">Max. laadsnelheid (kW)<input type="number" min="11" max="500" value={manualSpeedKw} onChange={e => onManualSpeedChange?.(Math.max(11, Math.min(500, Number(e.target.value) || 250)))} className="mt-1 w-full rounded border border-slate-600 bg-slate-800 px-2 py-1.5 text-sm text-white"/></label>
