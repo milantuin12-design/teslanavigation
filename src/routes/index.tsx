@@ -1747,25 +1747,24 @@ function Index() {
     const endPoint: [number, number] = [toCoord.lng, toCoord.lat];
     const normalVia = via.map((w) => [w.lng, w.lat] as [number, number]);
 
-    // "Langs punt" is uitsluitend een maximale afstand, nooit een opdracht
-    // om naar de rand van de cirkel te rijden. Controleer daarom EERST de
-    // normale route-alternatieven. Als de snelweg al binnen de ingestelde km
-    // ligt, behouden we die routes exact en maken we geen omweg-kandidaten.
+    // "Langs punt": de ingestelde afstand is de MINIMALE afstand tot het punt.
+    // Een route die dichterbij komt dan de gekozen afstand is dus niet geldig.
+    // Normale alternatieven die al ver genoeg uit de buurt blijven, behouden we.
     let bases = await fetchRouteAlternatives(startPoint, endPoint, normalVia);
     if (corridors.length > 0) {
-      const normalRoutesWithinCorridor = bases.filter((base) =>
-        corridors.every((c) => distanceToRoute(c.lat, c.lng, base.route.coordinates) <= c.radiusKm),
+      const normalRoutesFarEnough = bases.filter((base) =>
+        corridors.every((c) => distanceToRoute(c.lat, c.lng, base.route.coordinates) >= c.radiusKm),
       );
-      if (normalRoutesWithinCorridor.length > 0) {
-        bases = normalRoutesWithinCorridor;
+      if (normalRoutesFarEnough.length > 0) {
+        bases = normalRoutesFarEnough;
       } else {
-        // Alleen als geen normale route binnen de straal valt, zoeken we
-        // alternatieven via berijdbare wegen binnen de ingestelde corridor.
+        // Geen normale route houdt voldoende afstand: vraag alternatieven aan
+        // via punten buiten de minimale afstand en controleer daarna de echte route.
         const bearings = [0, 45, 90, 135, 180, 225, 270, 315];
         const corridorGroups = await Promise.all(bearings.map((bearing) => {
           const shapedVia: [number, number][] = corridors.map((point, pointIndex) => {
             const angle = ((bearing + pointIndex * 137.5) * Math.PI) / 180;
-            const distanceKm = Math.max(0.05, point.radiusKm * 0.95);
+            const distanceKm = Math.max(0.1, point.radiusKm * 1.2);
             const latOffset = (distanceKm * Math.cos(angle)) / 111.32;
             const lngScale = Math.max(0.2, Math.cos((point.lat * Math.PI) / 180));
             const lngOffset = (distanceKm * Math.sin(angle)) / (111.32 * lngScale);
@@ -1782,25 +1781,22 @@ function Index() {
     setCalculationProgress(32);
     if (bases.length === 0) return { ok: false, error: "De routeproviders hebben geen route teruggegeven. Probeer het opnieuw; het aantal alternatieve routes is geen vereiste." };
 
-    // "Langs punt": accepteer uitsluitend routes die werkelijk binnen iedere ingestelde straal lopen.
+    // Valideer de werkelijke afstand tot ieder "Langs punt"-punt.
+    // Routes die ook maar één ingestelde minimale afstand onderschrijden vallen af.
     if (corridors.length > 0) {
-      const withinCorridor = bases.filter((base) =>
-        corridors.every((c) => distanceToRoute(c.lat, c.lng, base.route.coordinates) <= c.radiusKm),
+      const farEnough = bases.filter((base) =>
+        corridors.every((c) => distanceToRoute(c.lat, c.lng, base.route.coordinates) >= c.radiusKm),
       );
-      if (withinCorridor.length > 0) {
-        // Kies routes die binnen de ingestelde corridor vallen.
-        // Een corridor is nadrukkelijk GEEN verplicht route-waypoint.
-        bases = withinCorridor;
+      if (farEnough.length > 0) {
+        bases = farEnough;
       } else {
-        // Weiger een route buiten de straal; toon nooit alsof de corridor is gehaald.
-        const nearestDistance = Math.min(          ...bases.map((base) => Math.max(
-            ...corridors.map((c) => distanceToRoute(c.lat, c.lng, base.route.coordinates)),
-          )),
-        );
-        const limit = Math.min(...corridors.map((c) => c.radiusKm));
+        const farthestDistance = Math.max(...bases.map((base) =>
+          Math.min(...corridors.map((c) => distanceToRoute(c.lat, c.lng, base.route.coordinates))),
+        ));
+        const limit = Math.max(...corridors.map((c) => c.radiusKm));
         return {
           ok: false,
-          error: `De route kon niet binnen ${limit} km van het punt worden gelegd. Dichtstbij gevonden: ${nearestDistance.toFixed(1)} km. Probeer een grotere straal of een punt dichter bij een berijdbare weg.`,
+          error: `Geen route houdt minimaal ${limit} km afstand van het punt. De beste gevonden route blijft ${farthestDistance.toFixed(1)} km weg. Kies een andere route of een grotere afstand.`,
         };
       }
     }
