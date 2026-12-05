@@ -209,13 +209,10 @@ type SavedVehicle = { id: string; name: string; model_name: string; model_year?:
 const OFF_ROUTE_KM_THRESHOLD = 0.2; // 200m
 const OFF_ROUTE_PERSIST_MS = 8000; // off-route for 8s before rerouting
 
-function desiredRouteCount(distanceKm: number): number {
-  if (distanceKm > 1000) return Math.min(10, 6 + Math.floor((distanceKm - 1000) / 500));
-  if (distanceKm > 500) return 5;
-  if (distanceKm > 250) return 4;
-  if (distanceKm > 100) return 3;
-  if (distanceKm > 10) return 2;
-  return 1;
+function desiredRouteCount(_distanceKm: number): number {
+  // Toon maximaal drie duidelijke alternatieven; lange ritten mogen niet
+  // ineens zes of meer routes opleveren.
+  return 3;
 }
 
 function Index() {
