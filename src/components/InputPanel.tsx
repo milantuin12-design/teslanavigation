@@ -575,6 +575,8 @@ export default function InputPanel({
   routeAdvice,
   onApplyRouteAdvice,
   modelYear,
+  wheelSize,
+  onWheelSizeChange,
   tripDate,
   onTripDateChange,
   departTime,
@@ -1085,8 +1087,22 @@ export default function InputPanel({
               </div>}
             </div>}
 
+            {selectedModel !== "Handmatig" && (!vehiclePickerExpanded || (Boolean(vehicleBaseSelection) && baseModelForKey(selectedModel) === vehicleBaseSelection)) && selectedVariant?.wheelSizes && selectedVariant.wheelSizes.length > 0 && <div className="mt-2">
+              <label className="mb-1.5 block text-[11px] font-medium text-slate-400">3. Wielmaat</label>
+              <div className={selectedVariant.wheelSizes.length === 1 ? "grid grid-cols-1" : "grid grid-cols-2 gap-1.5"}>
+                {selectedVariant.wheelSizes.map((size) => {
+                  const activeSize = wheelSize != null && selectedVariant.wheelSizes.includes(wheelSize) ? wheelSize : (selectedVariant.defaultWheelSize ?? selectedVariant.wheelSizes[0]);
+                  const chosen = activeSize === size;
+                  return <button key={size} type="button" onClick={() => onWheelSizeChange(size)}
+                    className={`rounded-lg border px-3 py-2 text-left text-xs transition-all ${chosen ? "border-red-400 bg-red-500/10 text-white ring-1 ring-red-500/20" : "border-slate-700 bg-slate-800/60 text-slate-300 hover:border-slate-500"}`}>
+                    <span className="font-semibold">{size} inch</span>
+                    {size === selectedVariant.defaultWheelSize && <span className="ml-1 text-[10px] text-slate-400">Standaard</span>}
+                  </button>;
+                })}
+              </div>
+            </div>}
             {selectedModel !== "Handmatig" && (!vehiclePickerExpanded || (Boolean(vehicleBaseSelection) && baseModelForKey(selectedModel) === vehicleBaseSelection)) && <div className="mt-2">
-              <label className="text-[11px] text-slate-400">3. Bouwjaar</label>
+              <label className="text-[11px] text-slate-400">4. Bouwjaar</label>
               <input
                 type="number"
                 min={minYear}
@@ -1097,11 +1113,6 @@ export default function InputPanel({
                 className="w-full bg-slate-800/70 border border-slate-600/50 rounded-lg px-2 py-1.5 text-sm text-white"
               />
             </div>}
-            {selectedVariant && selectedModel !== "Handmatig" && selectedVariant.wheelSizes && selectedVariant.wheelSizes.length > 0 && <label className="mt-2 block text-[11px] text-slate-400">Wielmaat
-              <select value={wheelSize != null && selectedVariant.wheelSizes.includes(wheelSize) ? wheelSize : (selectedVariant.defaultWheelSize ?? selectedVariant.wheelSizes[0])} onChange={(e) => onWheelSizeChange(Number(e.target.value))} className="mt-1 w-full rounded-lg border border-slate-600/50 bg-slate-800/70 px-2 py-2 text-sm text-white">
-                {selectedVariant.wheelSizes.map((size) => <option key={size} value={size}>{size} inch{size === selectedVariant.defaultWheelSize ? " · standaard" : ""}</option>)}
-              </select>
-            </label>}
             {selectedVariant && selectedModel !== "Handmatig" && (() => {
               const battery = selectedVariant.usableKWh ?? selectedVariant.batteryKWh ?? null;
               const seasonalUse = weatherMode === "winter"
