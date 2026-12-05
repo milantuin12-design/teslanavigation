@@ -870,7 +870,7 @@ function Index() {
     ?? (consumptionMode === "manual" && manualConsumptionKWh100 > 0 ? manualConsumptionKWh100 : defaultModelConsumptionKWh100(selectedModel));
   // WLTP- en opgegeven bereikcijfers zijn alleen informatief; ze bepalen nooit het praktijkverbruik of de route.
   // De bestaande praktijkactieradius bij 80% wordt voortaan de 100%-basis voor alle uitvoeringen.
-  const modelRange = Math.round((catalogueBatteryForRange / Math.max(9, configuredBaseConsumption) * 100) * 0.8);
+  const modelRange = Math.round((catalogueBatteryForRange / Math.max(9, configuredBaseConsumption) * 100) * 0.88);
   const isTesla3OrY = /^Model [3Y](?:\\s|$)/.test(selectedModel);
   const isTeslaSOrX = /^Model [SX](?:\\s|$)/.test(selectedModel);
   const catalogueHasCcs = selectedCatalogueVehicle?.connectors?.some((connector) => /ccs|combo/i.test(connector)) ?? false;
@@ -887,7 +887,7 @@ function Index() {
   const fallbackTrailerFactor = trailerEnabled && trailerReductionEffective > 0 ? 1 / (1 - Math.min(60, trailerReductionEffective) / 100) : 1;
   const effectiveKWh100 = autoConsumptionKWh100State ?? configuredBaseConsumption * fallbackTrailerFactor;
   // Gebruik dezelfde 80%-basis als 100%-actieradius; alle actuele accupercentages rekenen hiervan af.
-  const fullEnergyRangeKm = Math.max(50, (packKWh / effectiveKWh100) * 80);
+  const fullEnergyRangeKm = Math.max(50, (packKWh / effectiveKWh100) * 88);
   const availableRange = fullEnergyRangeKm * batteryPercent / 100;
 
   // De kaart leest live uit dezelfde Cloudflare D1-database als het Admin-paneel.
