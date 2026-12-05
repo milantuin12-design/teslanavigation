@@ -883,7 +883,8 @@ function Index() {
   // Na een routeberekening is dit de volledig gecorrigeerde praktijkwaarde:
   // basisverbruik + snelheid/verkeer + weer + hoogte + voertuig-/aanhangerextra's.
   // Vóór de eerste route gebruiken we de ingestelde seizoens-/handmatige basis.
-  const effectiveKWh100 = autoConsumptionKWh100State ?? configuredBaseConsumption;
+  const fallbackTrailerFactor = trailerEnabled && trailerReductionEffective > 0 ? 1 / (1 - Math.min(60, trailerReductionEffective) / 100) : 1;
+  const effectiveKWh100 = autoConsumptionKWh100State ?? configuredBaseConsumption * fallbackTrailerFactor;
   const fullEnergyRangeKm = Math.max(50, (packKWh / effectiveKWh100) * 100);
   const availableRange = fullEnergyRangeKm * batteryPercent / 100;
 
@@ -2235,7 +2236,7 @@ function Index() {
               preferTrailerFriendly={preferTrailerFriendly}
               onPreferTrailerFriendlyChange={setPreferTrailerFriendly}
 
-              onTrailerChange={(enabled, pct) => { setTrailerEnabled(enabled); setTrailerReductionPercent(pct); }}
+              onTrailerChange={(enabled, pct) => { setTrailerEnabled(enabled); setTrailerReductionPercent(pct); setAutoConsumptionState(null); }}
               onWeatherModeChange={setWeatherMode}
               onTimeModeChange={setTimeMode}
               onMinChargerSpeedChange={setMinChargerSpeedKw}
@@ -2277,6 +2278,8 @@ function Index() {
 
 
               autoConsumptionKWh100={autoConsumption}
+              practicalRangeKm={fullEnergyRangeKm}
+              practicalConsumptionKWh100={effectiveKWh100}
               routeWeather={routeWeather}
               energySummary={energySummary}
               routeAdvice={routeAdvice}
