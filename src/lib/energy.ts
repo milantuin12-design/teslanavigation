@@ -73,9 +73,18 @@ export function estimateConsumption(input: ConsumptionInputs): ConsumptionResult
     factors.push({ label, effectPercent: Math.round((factor - 1) * 100) });
   };
 
-  // Wegtype/snelheid: luchtweerstand groeit kwadratisch met de snelheid.
+  // Conservatieve praktijkinschatting voor snelheid en wegtype.
+  // De vorige formule liet het verbruik bij lage gemiddelde snelheid tot
+  // circa 20% dalen. Dat maakte stadsverkeer en files onrealistisch zuinig
+  // en overschatte de actieradius. Lage snelheid verlaagt de basis daarom
+  // niet; snelwegtempo verhoogt het verbruik geleidelijk.
   const v = Math.min(140, Math.max(30, input.avgSpeedKmh || 90));
-  add('Snelheid & wegtype', 0.78 + Math.pow(v / 100, 2) * 0.28);
+  const speedFactor = 1 + Math.pow(Math.max(0, v - 70) / 70, 1.35) * 0.28;
+  add('Snelheid & wegtype', speedFactor);
+
+  // Praktijkmarge: de theoretische berekening houdt nooit volledig rekening
+  // met kleine afwijkingen in bandenspanning, belading, HVAC en rijstijl.
+  add('Praktijkmarge', 1.05);
 
   // Temperatuur: koud kost verwarming + slechtere accuchemie.
   const tempC = input.weather?.tempC ?? (input.weatherMode === 'winter' ? 0 : input.weatherMode === 'fog' ? 8 : 18);
