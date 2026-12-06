@@ -58,7 +58,7 @@ VALUES
 )
 UPDATE vehicle_year_specs
 SET
-  wheel_sizes = (
+  wheel_sizes = COALESCE((
     SELECT CASE
       WHEN lower(m.model) = 'model 3' THEN
         CASE WHEN lower(COALESCE(m.trim,'')) LIKE '%performance%'
@@ -88,8 +88,8 @@ SET
     WHERE m.id = vehicle_year_specs.vehicle_model_id
       AND lower(m.brand) = 'tesla'
       AND lower(m.model) IN ('model 3','model y','model s','model x')
-  ),
-  default_wheel_size = (
+  ), COALESCE(wheel_sizes, '[]')),
+  default_wheel_size = COALESCE((
     SELECT CASE
       WHEN lower(m.model) = 'model 3' THEN
         CASE WHEN lower(COALESCE(m.trim,'')) LIKE '%performance%'
@@ -119,7 +119,7 @@ SET
     WHERE m.id = vehicle_year_specs.vehicle_model_id
       AND lower(m.brand) = 'tesla'
       AND lower(m.model) IN ('model 3','model y','model s','model x')
-  )
+  ), default_wheel_size)
 WHERE EXISTS (
   SELECT 1 FROM vehicle_models m
   WHERE m.id = vehicle_year_specs.vehicle_model_id
