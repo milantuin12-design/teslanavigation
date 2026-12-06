@@ -1087,8 +1087,20 @@ export default function InputPanel({
               </div>}
             </div>}
 
+            {selectedModel !== "Handmatig" && (!vehiclePickerExpanded || (Boolean(vehicleBaseSelection) && baseModelForKey(selectedModel) === vehicleBaseSelection)) && <div className="mt-2">
+              <label className="text-[11px] text-slate-400">3. Bouwjaar</label>
+              <input
+                type="number"
+                min={minYear}
+                max={maxYear}
+                value={modelYear}
+                onChange={(e) => onModelYearChange(parseInt(e.target.value) || minYear)}
+                onBlur={(e) => { const y = parseInt(e.target.value) || minYear; onModelYearChange(Math.max(minYear, Math.min(maxYear, y))); }}
+                className="w-full bg-slate-800/70 border border-slate-600/50 rounded-lg px-2 py-1.5 text-sm text-white"
+              />
+            </div>}
             {selectedModel !== "Handmatig" && (!vehiclePickerExpanded || (Boolean(vehicleBaseSelection) && baseModelForKey(selectedModel) === vehicleBaseSelection)) && selectedVariant?.wheelSizes && selectedVariant.wheelSizes.length > 0 && <div className="mt-2">
-              <label className="mb-1.5 block text-[11px] font-medium text-slate-400">3. Wielmaat</label>
+              <label className="mb-1.5 block text-[11px] font-medium text-slate-400">4. Wielmaat</label>
               <div className={selectedVariant.wheelSizes.length === 1 ? "grid grid-cols-1" : "grid grid-cols-2 gap-1.5"}>
                 {selectedVariant.wheelSizes.map((size) => {
                   const activeSize = wheelSize != null && selectedVariant.wheelSizes.includes(wheelSize) ? wheelSize : (selectedVariant.defaultWheelSize ?? selectedVariant.wheelSizes[0]);
@@ -1100,18 +1112,6 @@ export default function InputPanel({
                   </button>;
                 })}
               </div>
-            </div>}
-            {selectedModel !== "Handmatig" && (!vehiclePickerExpanded || (Boolean(vehicleBaseSelection) && baseModelForKey(selectedModel) === vehicleBaseSelection)) && <div className="mt-2">
-              <label className="text-[11px] text-slate-400">4. Bouwjaar</label>
-              <input
-                type="number"
-                min={minYear}
-                max={maxYear}
-                value={modelYear}
-                onChange={(e) => onModelYearChange(parseInt(e.target.value) || 2022)}
-                onBlur={(e) => { const y = parseInt(e.target.value) || minYear; onModelYearChange(Math.max(minYear, Math.min(maxYear, y))); }}
-                className="w-full bg-slate-800/70 border border-slate-600/50 rounded-lg px-2 py-1.5 text-sm text-white"
-              />
             </div>}
             {selectedVariant && selectedModel !== "Handmatig" && (() => {
               const battery = selectedVariant.usableKWh ?? selectedVariant.batteryKWh ?? null;
