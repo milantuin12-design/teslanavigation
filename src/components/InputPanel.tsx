@@ -471,11 +471,20 @@ function SelfRouteBuilder({
           </div>}
         </div>
         {selectedModel !== "Handmatig" && <label className="block text-[11px] text-slate-400">Bouwjaar<input type="number" min={minVehicleYear} max={maxVehicleYear} value={modelYear} onChange={e => onModelYearChange(Number(e.target.value) || minVehicleYear)} onBlur={e => onModelYearChange(Math.max(minVehicleYear, Math.min(maxVehicleYear, Number(e.target.value) || minVehicleYear)))} className="mt-1 w-full rounded border border-slate-600 bg-slate-800 px-3 py-2 text-sm text-white"/></label>}
-        {wheelOptions.length > 0 && <label className="block text-[11px] text-slate-400">Wielmaat
-          <select value={wheelSize != null && wheelOptions.includes(wheelSize) ? wheelSize : (selectedYearVariant?.defaultWheelSize ?? wheelOptions[0])} onChange={e => onWheelSizeChange(Number(e.target.value))} className="mt-1 w-full rounded border border-slate-600 bg-slate-800 px-3 py-2 text-sm text-white">
-            {wheelOptions.map(size => <option key={size} value={size}>{size} inch{size === selectedYearVariant?.defaultWheelSize ? " · standaard" : ""}</option>)}
-          </select>
-        </label>}
+        {wheelOptions.length > 0 && <div>
+          <label className="mb-1.5 block text-[11px] font-medium text-slate-400">Wielmaat</label>
+          <div className={wheelOptions.length === 1 ? "grid grid-cols-1" : "grid grid-cols-2 gap-1.5"}>
+            {wheelOptions.map(size => {
+              const activeSize = wheelSize != null && wheelOptions.includes(wheelSize) ? wheelSize : (selectedYearVariant?.defaultWheelSize ?? wheelOptions[0]);
+              const chosen = activeSize === size;
+              return <button key={size} type="button" onClick={() => onWheelSizeChange(size)}
+                className={`rounded-lg border px-3 py-2 text-left text-xs transition-all ${chosen ? "border-red-400 bg-red-500/10 text-white ring-1 ring-red-500/20" : "border-slate-700 bg-slate-800/60 text-slate-300 hover:border-slate-500"}`}>
+                <span className="font-semibold">{size} inch</span>
+                {size === selectedYearVariant?.defaultWheelSize && <span className="ml-1 text-[10px] text-slate-400">Standaard</span>}
+              </button>;
+            })}
+          </div>
+        </div>}
         {selectedModel === "Handmatig" && <div className="grid grid-cols-1 gap-2">
           <label className="text-[11px] text-slate-400">Praktijkbereik (km)<input type="number" min="50" max="1500" value={manualRangeKm} onChange={e => onManualRangeChange?.(Math.max(50, Math.min(1500, Number(e.target.value) || 400)))} className="mt-1 w-full rounded border border-slate-600 bg-slate-800 px-2 py-1.5 text-sm text-white"/></label>
           <label className="text-[11px] text-slate-400">Max. laadsnelheid (kW)<input type="number" min="11" max="500" value={manualSpeedKw} onChange={e => onManualSpeedChange?.(Math.max(11, Math.min(500, Number(e.target.value) || 250)))} className="mt-1 w-full rounded border border-slate-600 bg-slate-800 px-2 py-1.5 text-sm text-white"/></label>
