@@ -298,12 +298,6 @@ function SelfRouteBuilder({
   manualRangeKm: number; manualSpeedKw: number; onManualRangeChange?: (km: number) => void; onManualSpeedChange?: (kw: number) => void;
   hasCcsAdapter: boolean; onCcsAdapterChange: (value: boolean) => void;
 }) {
-  const matchingYearModels = vehicleModels.filter((vehicle) => vehicleKey(vehicle) === selectedModel);
-  const configuredStartYears = matchingYearModels.map((vehicle) => vehicle.yearFrom).filter((year): year is number => typeof year === "number" && Number.isFinite(year));
-  const minVehicleYear = configuredStartYears.length ? Math.min(...configuredStartYears) : minYearForModel(selectedModel);
-  const maxVehicleYear = new Date().getFullYear();
-  const selectedYearVariant = matchingYearModels.find((vehicle) => (vehicle.yearFrom == null || modelYear >= vehicle.yearFrom) && (vehicle.yearTo == null || modelYear <= vehicle.yearTo));
-  const wheelOptions = selectedYearVariant?.wheelSizes ?? [];
   const vehicleBaseModels = ["Model Y", "Model 3", "Model S", "Model X"];
   const vehicleKeys = Array.from(new Set([...Object.keys(teslaModels), ...vehicleModels.filter((vehicle) => vehicle.brand.toLowerCase() === "tesla").map(vehicleKey)]));
   const baseModelForSelfRoute = (key: string) => vehicleBaseModels.find((base) => key === base || key.startsWith(base + " ")) ?? "";
@@ -315,6 +309,20 @@ function SelfRouteBuilder({
     if (raw.includes("long range")) return "Long Range AWD";
     return "RWD";
   };
+  // Year rows can belong to separate historical/generation records (e.g. Highland).
+  // Merge only the same compact picker trim, then select the exact requested year.
+  const selectedBaseForSelfRoute = baseModelForSelfRoute(selectedModel);
+  const selectedTrimForSelfRoute = canonicalSelfRouteTrim(selectedModel, selectedBaseForSelfRoute);
+  const matchingYearModels = vehicleModels.filter((vehicle) => vehicle.brand.toLowerCase() === "tesla"
+    && baseModelForSelfRoute(vehicleKey(vehicle)) === selectedBaseForSelfRoute
+    && canonicalSelfRouteTrim(vehicleKey(vehicle), selectedBaseForSelfRoute) === selectedTrimForSelfRoute);
+  const configuredStartYears = matchingYearModels.map((vehicle) => vehicle.yearFrom).filter((year): year is number => typeof year === "number" && Number.isFinite(year));
+  const minVehicleYear = configuredStartYears.length ? Math.min(...configuredStartYears) : minYearForModel(selectedModel);
+  const maxVehicleYear = new Date().getFullYear();
+  const selectedYearVariant = matchingYearModels
+    .filter((vehicle) => (vehicle.yearFrom == null || modelYear >= vehicle.yearFrom) && (vehicle.yearTo == null || modelYear <= vehicle.yearTo))
+    .sort((a, b) => Number(b.yearFrom === modelYear && b.yearTo === modelYear) - Number(a.yearFrom === modelYear && a.yearTo === modelYear))[0];
+  const wheelOptions = selectedYearVariant?.wheelSizes ?? [];
   const fixedSelfRouteTrims = (base: string) => base === "Model S" || base === "Model X"
     ? ["AWD", "Plaid"]
     : ["RWD", "Long Range RWD", "Long Range AWD", "Performance"];
@@ -624,25 +632,10 @@ export default function InputPanel({
     setStartInput(prefill.start);
     setDestInput(prefill.dest);
   }, [prefill]);
-  const selectedVariant = vehicleModels
-    .filter((vehicle) => vehicleKey(vehicle) === selectedModel && (vehicle.yearFrom == null || modelYear >= vehicle.yearFrom) && (vehicle.yearTo == null || modelYear <= vehicle.yearTo))
-    .sort((a, b) => {
-      const aExact = a.yearFrom === modelYear && a.yearTo === modelYear ? 1 : 0;
-      const bExact = b.yearFrom === modelYear && b.yearTo === modelYear ? 1 : 0;
-      if (aExact !== bExact) return bExact - aExact;
-      return ((a.yearTo ?? 2100) - (a.yearFrom ?? 1900)) - ((b.yearTo ?? 2100) - (b.yearFrom ?? 1900));
-    })[0] ?? null;
-  // Het bouwjaar is altijd een aparte invoer. Het gekozen jaar bepaalt welke
-  // voertuigvariant/thema actief is; een modelkeuze mag het jaar nooit wijzigen.
-  const matchingModels = vehicleModels.filter((vehicle) => vehicleKey(vehicle) === selectedModel);
-  // Het invoerveld loopt van het eerste bouwjaar van deze uitvoering t/m het huidige kalenderjaar.
+  // Het bouwjaar hoort bij de compacte uitvoering, niet bij één historische
+  // catalogusnaam. Zo vallen bijvoorbeeld Highland-jaarregels onder dezelfde
+  // zichtbare uitvoering zonder dat er extra uitvoeringen in de keuzelijst komen.
   const currentYear = new Date().getFullYear();
-  const configuredStartYears = matchingModels
-    .map((vehicle) => vehicle.yearFrom)
-    .filter((year): year is number => typeof year === "number" && Number.isFinite(year));
-  const minYear = configuredStartYears.length > 0
-    ? Math.min(...configuredStartYears)
-    : minYearForModel(selectedModel);
   const availableVehicleKeys = Array.from(new Set([
     ...Object.keys(teslaModels),
     ...vehicleModels.filter((vehicle) => vehicle.brand.toLowerCase() === "tesla").map((vehicle) => vehicleKey(vehicle)),
@@ -660,6 +653,22 @@ export default function InputPanel({
   const fixedTrimsForBase = (base: string) => base === "Model S" || base === "Model X"
     ? ["AWD", "Plaid"]
     : ["RWD", "Long Range RWD", "Long Range AWD", "Performance"];
+  const selectedBase = baseModelForKey(selectedModel);
+  const selectedCanonicalTrim = canonicalTrimForBase(selectedModel, selectedBase);
+  const matchingModels = vehicleModels.filter((vehicle) => vehicle.brand.toLowerCase() === "tesla"
+    && baseModelForKey(vehicleKey(vehicle)) === selectedBase
+    && canonicalTrimForBase(vehicleKey(vehicle), selectedBase) === selectedCanonicalTrim);
+  const configuredStartYears = matchingModels.map((vehicle) => vehicle.yearFrom)
+    .filter((year): year is number => typeof year === "number" && Number.isFinite(year));
+  const minYear = configuredStartYears.length > 0 ? Math.min(...configuredStartYears) : minYearForModel(selectedModel);
+  const selectedVariant = matchingModels
+    .filter((vehicle) => (vehicle.yearFrom == null || modelYear >= vehicle.yearFrom) && (vehicle.yearTo == null || modelYear <= vehicle.yearTo))
+    .sort((a, b) => {
+      const aExact = a.yearFrom === modelYear && a.yearTo === modelYear ? 1 : 0;
+      const bExact = b.yearFrom === modelYear && b.yearTo === modelYear ? 1 : 0;
+      if (aExact !== bExact) return bExact - aExact;
+      return ((a.yearTo ?? 2100) - (a.yearFrom ?? 1900)) - ((b.yearTo ?? 2100) - (b.yearFrom ?? 1900));
+    })[0] ?? null;
   const variantsForBase = vehicleBaseSelection
     ? fixedTrimsForBase(vehicleBaseSelection).map((trim) =>
         availableVehicleKeys.find((key) => baseModelForKey(key) === vehicleBaseSelection && canonicalTrimForBase(key, vehicleBaseSelection) === trim)
@@ -1085,7 +1094,13 @@ export default function InputPanel({
                 <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
                   {variantsForBase.map((variantKey) => {
                     const chosen = selectedModel === variantKey;
-                    const variantData = vehicleModels.find((vehicle) => vehicleKey(vehicle) === variantKey);
+                    const variantBase = baseModelForKey(variantKey);
+                    const variantTrim = canonicalTrimForBase(variantKey, variantBase);
+                    const variantData = vehicleModels
+                      .filter((vehicle) => vehicle.brand.toLowerCase() === "tesla"
+                        && baseModelForKey(vehicleKey(vehicle)) === variantBase
+                        && canonicalTrimForBase(vehicleKey(vehicle), variantBase) === variantTrim)
+                      .sort((a, b) => (a.yearFrom ?? 2100) - (b.yearFrom ?? 2100))[0];
                     return <button key={variantKey} type="button" onClick={() => { onModelChange(variantKey); setVehiclePickerExpanded(false); }}
                       className={`rounded-lg border px-3 py-2 text-left text-xs transition-all ${chosen ? "border-red-400 bg-red-500/10 text-white" : "border-slate-700 bg-slate-800/60 text-slate-300 hover:border-slate-500"}`}>
                       <span className="font-semibold">{variantKey.replace(vehicleBaseSelection, "").trim() || vehicleBaseSelection}</span>
