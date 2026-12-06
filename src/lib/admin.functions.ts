@@ -514,7 +514,7 @@ export const listPublishedVehicleModels = createServerFn({method:"GET"}).handler
       batteryKWh:spec.battery_kwh==null?null:Number(spec.battery_kwh),usableKWh:spec.usable_kwh==null?null:Number(spec.usable_kwh),
       rangeKm:spec.range_km==null?null:Number(spec.range_km),summerRangeKm:spec.summer_range_km==null?null:Number(spec.summer_range_km),winterRangeKm:spec.winter_range_km==null?null:Number(spec.winter_range_km),
       consumptionKWh100:spec.summer_consumption_kwh100==null?(parent.consumption_kwh100==null?null:Number(parent.consumption_kwh100)):Number(spec.summer_consumption_kwh100),winterConsumptionKWh100:spec.winter_consumption_kwh100==null?(parent.winter_consumption_kwh100==null?null:Number(parent.winter_consumption_kwh100)):Number(spec.winter_consumption_kwh100),
-      yearFrom:Number(spec.year),yearTo:Number(spec.year),productionYearTo:parent.year_to==null?null:Number(parent.year_to),maxChargeKw:spec.max_charge_kw==null?null:Number(spec.max_charge_kw),
+      yearFrom:Number(spec.year),yearTo:Number(spec.year),productionYearFrom:parent.year_from==null?null:Number(parent.year_from),productionYearTo:parent.year_to==null?null:Number(parent.year_to),maxChargeKw:spec.max_charge_kw==null?null:Number(spec.max_charge_kw),
       // Wheel options are year-spec data and must be returned to the route planner.
       wheelSizes:(()=>{try{const v=JSON.parse(String(spec.wheel_sizes??"[]"));return Array.isArray(v)?v.map(Number).filter((n)=>Number.isInteger(n)&&n>=15&&n<=24):[];}catch{return [];}})(),
       defaultWheelSize:spec.default_wheel_size==null?null:Number(spec.default_wheel_size),
