@@ -66,11 +66,11 @@ SET
       WHEN lower(m.model) = 'model y' THEN
         CASE
           WHEN lower(COALESCE(m.trim,'')) LIKE '%performance%' THEN y.performance_sizes
-          WHEN r.year >= 2025 AND (
+          WHEN y.year >= 2025 AND (
             lower(COALESCE(m.trim,'')) LIKE '%long range%'
             OR lower(COALESCE(m.trim,'')) LIKE '%premium%'
           ) THEN y.long_range_sizes
-          WHEN r.year >= 2025 AND (
+          WHEN y.year >= 2025 AND (
             lower(COALESCE(m.trim,'')) LIKE '%rwd%'
             OR lower(COALESCE(m.trim,'')) LIKE '%standard%'
           ) THEN y.rwd_sizes
@@ -97,11 +97,11 @@ SET
       WHEN lower(m.model) = 'model y' THEN
         CASE
           WHEN lower(COALESCE(m.trim,'')) LIKE '%performance%' THEN y.performance_default
-          WHEN r.year >= 2025 AND (
+          WHEN y.year >= 2025 AND (
             lower(COALESCE(m.trim,'')) LIKE '%long range%'
             OR lower(COALESCE(m.trim,'')) LIKE '%premium%'
           ) THEN y.long_range_default
-          WHEN r.year >= 2025 AND (
+          WHEN y.year >= 2025 AND (
             lower(COALESCE(m.trim,'')) LIKE '%rwd%'
             OR lower(COALESCE(m.trim,'')) LIKE '%standard%'
           ) THEN y.rwd_default
