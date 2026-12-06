@@ -15,8 +15,8 @@ WHERE lower(brand)='tesla'
 
 -- 2018 Model 3 Performance: Tesla's factory Performance wheel is 20 inch.
 INSERT OR IGNORE INTO vehicle_year_specs
-  (id, vehicle_model_id, year, wheel_sizes, default_wheel_size)
-SELECT lower(hex(randomblob(16))), id, 2018, '[20]', 20
+  (id, vehicle_model_id, year, battery_kwh, usable_kwh, wheel_sizes, default_wheel_size)
+SELECT lower(hex(randomblob(16))), id, 2018, 79, 73.5, '[20]', 20
 FROM vehicle_models
 WHERE lower(brand)='tesla'
   AND lower(model)='model 3'
@@ -24,8 +24,8 @@ WHERE lower(brand)='tesla'
 
 -- 2021 Model Y Performance: the factory Performance wheel is 21 inch.
 INSERT OR IGNORE INTO vehicle_year_specs
-  (id, vehicle_model_id, year, wheel_sizes, default_wheel_size)
-SELECT lower(hex(randomblob(16))), id, 2021, '[21]', 21
+  (id, vehicle_model_id, year, battery_kwh, usable_kwh, wheel_sizes, default_wheel_size)
+SELECT lower(hex(randomblob(16))), id, 2021, 82, 75, '[21]', 21
 FROM vehicle_models
 WHERE lower(brand)='tesla'
   AND lower(model)='model y'
