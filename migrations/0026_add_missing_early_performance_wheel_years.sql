@@ -30,3 +30,26 @@ FROM vehicle_models
 WHERE lower(brand)='tesla'
   AND lower(model)='model y'
   AND lower(COALESCE(trim,''))='performance';
+
+-- Also repair an existing placeholder row if one was already present.
+UPDATE vehicle_year_specs
+SET battery_kwh=COALESCE(battery_kwh,79),
+    usable_kwh=COALESCE(usable_kwh,73.5),
+    wheel_sizes='[20]',
+    default_wheel_size=20
+WHERE year=2018 AND vehicle_model_id IN (
+  SELECT id FROM vehicle_models
+  WHERE lower(brand)='tesla' AND lower(model)='model 3'
+    AND lower(COALESCE(trim,''))='performance'
+);
+
+UPDATE vehicle_year_specs
+SET battery_kwh=COALESCE(battery_kwh,82),
+    usable_kwh=COALESCE(usable_kwh,75),
+    wheel_sizes='[21]',
+    default_wheel_size=21
+WHERE year=2021 AND vehicle_model_id IN (
+  SELECT id FROM vehicle_models
+  WHERE lower(brand)='tesla' AND lower(model)='model y'
+    AND lower(COALESCE(trim,''))='performance'
+);
