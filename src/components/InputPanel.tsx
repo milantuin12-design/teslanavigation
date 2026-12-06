@@ -306,7 +306,7 @@ function SelfRouteBuilder({
     if (base === "Model S" || base === "Model X") return raw.includes("plaid") ? "Plaid" : "AWD";
     if (raw.includes("performance")) return "Performance";
     if (raw.includes("long range") && /(rwd|rear wheel)/.test(raw)) return "Long Range RWD";
-    if (raw.includes("long range")) return "Long Range AWD";
+    if (raw.includes("long range") || raw.includes("premium") && /\bawd\b/.test(raw) || /\bawd\b/.test(raw)) return "Long Range AWD";
     return "RWD";
   };
   // Year rows can belong to separate historical/generation records (e.g. Highland).
@@ -321,7 +321,12 @@ function SelfRouteBuilder({
   const maxVehicleYear = new Date().getFullYear();
   const selectedYearVariant = matchingYearModels
     .filter((vehicle) => (vehicle.yearFrom == null || modelYear >= vehicle.yearFrom) && (vehicle.yearTo == null || modelYear <= vehicle.yearTo))
-    .sort((a, b) => Number(b.yearFrom === modelYear && b.yearTo === modelYear) - Number(a.yearFrom === modelYear && a.yearTo === modelYear))[0];
+    .sort((a, b) => {
+      const aGeneration = a.productionYearFrom != null && a.productionYearFrom <= modelYear ? a.productionYearFrom : -1;
+      const bGeneration = b.productionYearFrom != null && b.productionYearFrom <= modelYear ? b.productionYearFrom : -1;
+      if (aGeneration !== bGeneration) return bGeneration - aGeneration;
+      return ((a.productionYearTo ?? 2100) - (a.productionYearFrom ?? 1900)) - ((b.productionYearTo ?? 2100) - (b.productionYearFrom ?? 1900));
+    })[0];
   const wheelOptions = selectedYearVariant?.wheelSizes ?? [];
   const fixedSelfRouteTrims = (base: string) => base === "Model S" || base === "Model X"
     ? ["AWD", "Plaid"]
@@ -647,7 +652,7 @@ export default function InputPanel({
     if (base === "Model S" || base === "Model X") return raw.includes("plaid") ? "Plaid" : "AWD";
     if (raw.includes("performance")) return "Performance";
     if (raw.includes("long range") && /(rwd|rear wheel)/.test(raw)) return "Long Range RWD";
-    if (raw.includes("long range")) return "Long Range AWD";
+    if (raw.includes("long range") || raw.includes("premium") && /\bawd\b/.test(raw) || /\bawd\b/.test(raw)) return "Long Range AWD";
     return "RWD";
   };
   const fixedTrimsForBase = (base: string) => base === "Model S" || base === "Model X"
@@ -664,10 +669,10 @@ export default function InputPanel({
   const selectedVariant = matchingModels
     .filter((vehicle) => (vehicle.yearFrom == null || modelYear >= vehicle.yearFrom) && (vehicle.yearTo == null || modelYear <= vehicle.yearTo))
     .sort((a, b) => {
-      const aExact = a.yearFrom === modelYear && a.yearTo === modelYear ? 1 : 0;
-      const bExact = b.yearFrom === modelYear && b.yearTo === modelYear ? 1 : 0;
-      if (aExact !== bExact) return bExact - aExact;
-      return ((a.yearTo ?? 2100) - (a.yearFrom ?? 1900)) - ((b.yearTo ?? 2100) - (b.yearFrom ?? 1900));
+      const aGeneration = a.productionYearFrom != null && a.productionYearFrom <= modelYear ? a.productionYearFrom : -1;
+      const bGeneration = b.productionYearFrom != null && b.productionYearFrom <= modelYear ? b.productionYearFrom : -1;
+      if (aGeneration !== bGeneration) return bGeneration - aGeneration;
+      return ((a.productionYearTo ?? 2100) - (a.productionYearFrom ?? 1900)) - ((b.productionYearTo ?? 2100) - (b.productionYearFrom ?? 1900));
     })[0] ?? null;
   const variantsForBase = vehicleBaseSelection
     ? fixedTrimsForBase(vehicleBaseSelection).map((trim) =>
