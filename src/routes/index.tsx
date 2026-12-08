@@ -61,6 +61,7 @@ import {
 } from "@/lib/tesla-utils";
 import { fetchTrafficRoutes } from "@/lib/traffic.functions";
 import { getTrafficForecastAt, isSnowRegion } from "@/lib/traffic-forecast";
+import { searchFerrySailings } from "@/lib/ferry.functions";
 
 import { mapCloudSuperchargers, readCachedPublicSuperchargers, writeCachedPublicSuperchargers } from "@/lib/local-superchargers";
 import { findThirdPartyCcsChargersAlongRoute, lookupThirdPartyCharger } from "@/lib/third-party";
@@ -94,11 +95,58 @@ interface RouteStep {
   duration: number;
   instruction: string;
   name: string;
+  mode?: string;
   maneuver: {
     type: string;
     modifier?: string;
     location: [number, number];
   };
+}
+
+function detectFerrySegments(route: RouteResult, steps: RouteStep[]): RouteResult {
+  const isFerryStep = (step: RouteStep) =>
+    /ferry|boat|ship|veerboot|fähre/i.test(
+      [step.mode, step.name, step.instruction, step.maneuver?.type].filter(Boolean).join(" "),
+    );
+  const nearestIndex = (location: [number, number]) => {
+    let bestIndex = 0;
+    let bestDistance = Number.POSITIVE_INFINITY;
+    route.coordinates.forEach(([lng, lat], index) => {
+      const distance = haversineDistance(location[1], location[0], lat, lng);
+      if (distance < bestDistance) { bestDistance = distance; bestIndex = index; }
+    });
+    return bestIndex;
+  };
+  const cumulativeKm = (endIndex: number) => {
+    let total = 0;
+    for (let index = 1; index <= endIndex && index < route.coordinates.length; index += 1) {
+      const [aLng, aLat] = route.coordinates[index - 1];
+      const [bLng, bLat] = route.coordinates[index];
+      total += haversineDistance(aLat, aLng, bLat, bLng);
+    }
+    return total;
+  };
+  const ferrySteps = steps.map((step, index) => ({ step, index })).filter(({ step }) => isFerryStep(step));
+  if (ferrySteps.length === 0) return route;
+  const ferrySegments = ferrySteps.map(({ step, index }) => {
+    const startIndex = nearestIndex(step.maneuver.location);
+    const nextRoadStep = steps.slice(index + 1).find((candidate) => !isFerryStep(candidate));
+    const endIndex = nextRoadStep ? nearestIndex(nextRoadStep.maneuver.location) : route.coordinates.length - 1;
+    const duration = Number(step.duration);
+    return {
+      startIndex,
+      endIndex: Math.min(route.coordinates.length - 1, Math.max(startIndex + 1, endIndex)),
+      routeKm: cumulativeKm(startIndex),
+      durationMin: Number.isFinite(duration) && duration > 0 ? duration / 60 : 0,
+      label: step.name?.trim() || step.instruction?.trim() || "Veerboot",
+    };
+  }).filter((segment) => segment.endIndex > segment.startIndex);
+  if (ferrySegments.length === 0) return route;
+  const ferryDistanceKm = ferrySteps.reduce((sum, item) => {
+    const distance = Number(item.step.distance);
+    return sum + (Number.isFinite(distance) && distance > 0 ? distance / 1000 : 0);
+  }, 0);
+  return { ...route, totalDistanceKm: Math.max(0, route.totalDistanceKm - ferryDistanceKm), ferrySegments };
 }
 
 interface RouteLeg {
@@ -150,11 +198,11 @@ async function fetchValhallaRoutes(
     return (data.routes ?? [])
       .filter((route) => Array.isArray(route.geometry?.coordinates) && route.geometry.coordinates.length > 1)
       .map((route) => ({
-        route: {
+        route: detectFerrySegments({
           coordinates: route.geometry.coordinates,
           totalDistanceKm: route.distance / 1000,
           totalTimeMin: route.duration / 60,
-        },
+        }, (route.legs ?? []).flatMap((leg) => leg.steps ?? [])),
         steps: (route.legs ?? []).flatMap((leg) => leg.steps ?? []),
       }));
   } catch {
@@ -1308,11 +1356,11 @@ function Index() {
         const steps: RouteStep[] = [];
         for (const leg of osrmRoute.legs ?? []) steps.push(...(leg.steps ?? []));
         return {
-          route: {
+          route: detectFerrySegments({
             coordinates: osrmRoute.geometry.coordinates,
             totalDistanceKm: Math.round(osrmRoute.distance / 1000),
             totalTimeMin: Math.round(osrmRoute.duration / 60),
-          },
+          }, steps),
           steps,
         };
       } catch {
@@ -1390,11 +1438,11 @@ function Index() {
           const steps: RouteStep[] = [];
           for (const leg of osrmRoute.legs ?? []) steps.push(...(leg.steps ?? []).filter((step) => step.maneuver?.type !== "depart"));
           return {
-            route: {
+            route: detectFerrySegments({
               coordinates: osrmRoute.geometry.coordinates,
               totalDistanceKm: osrmRoute.distance / 1000,
               totalTimeMin: osrmRoute.duration / 60,
-            },
+            }, steps),
             steps,
           };
         });
