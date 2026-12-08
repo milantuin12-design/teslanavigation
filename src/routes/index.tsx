@@ -63,7 +63,7 @@ import { fetchTrafficRoutes } from "@/lib/traffic.functions";
 import { getTrafficForecastAt, isSnowRegion } from "@/lib/traffic-forecast";
 
 import { mapCloudSuperchargers, readCachedPublicSuperchargers, writeCachedPublicSuperchargers } from "@/lib/local-superchargers";
-import { lookupThirdPartyCharger } from "@/lib/third-party";
+import { findThirdPartyCcsChargersAlongRoute, lookupThirdPartyCharger } from "@/lib/third-party";
 
 
 export const Route = createFileRoute("/")({
@@ -1688,13 +1688,28 @@ function Index() {
             : Math.min(charger.maxSpeedKw ?? 50, carMaxKwOverride ?? 250),
         };
       }));
+    // Een CCS-adapter maakt ook publieke CCS-snellaadstations bruikbaar.
+    // Dit is noodzakelijk voor internationale trajecten waar Tesla geen dekking heeft
+    // (onder meer delen van de Balkan). Zoek stations langs de daadwerkelijke wegroute.
+    const thirdPartyCcsChargers = ccsBlocked
+      ? []
+      : await findThirdPartyCcsChargersAlongRoute(base.route.coordinates);
+    const routeChargers = [
+      ...superchargers,
+      ...thirdPartyCcsChargers.filter((candidate) =>
+        !superchargers.some((existing) =>
+          haversineDistance(candidate.lat, candidate.lng, existing.lat, existing.lng) < 1
+        )
+      ),
+    ];
+
     const calcOpts = {
       modelRangeKm: modelRange,
       batteryPercent: fromBattery,
       trailerReductionPercent: trailerReductionEffective,
       // Onbekende locaties worden pas als laatste redmiddel geprobeerd.
       // Als een route zonder onbekende status niet haalbaar is, volgt hieronder een risicokeuze.
-      chargers: superchargers.filter((charger) =>
+      chargers: routeChargers.filter((charger) =>
         charger.status !== "unknown" ||
         acceptedUnknownIds.includes(charger.id ?? "") ||
         acceptedUnknownIds.includes(charger.name)
@@ -1731,7 +1746,7 @@ function Index() {
     // Alleen wanneer er zonder onbekende locaties geen haalbare route bestaat,
     // proberen we onbekende Superchargers. De gebruiker krijgt dan eerst een keuze.
     if (result.unreachable) {
-      const riskFallbackOpts = { ...calcOpts, chargers: superchargers };
+      const riskFallbackOpts = { ...calcOpts, chargers: routeChargers };
       const riskFallback = calculateChargingStopsWithAccessibilityPreference(base.route, riskFallbackOpts);
       if (!riskFallback.unreachable) {
         Object.assign(calcOpts, riskFallbackOpts);
