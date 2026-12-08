@@ -1823,7 +1823,9 @@ function Index() {
       kWh100: consumptionKWh100,
     });
     if (result.stops.length === 0) {
-      if (onlineTraffic && !isFutureTrip && !extraWaypoints.some((point) => point.corridor)) {
+      // Verkeersroutes zijn gewone autoroutes; ze mogen de samengestelde ferryroute
+      // niet vervangen, anders verdwijnen de ferry-segmenten en de aparte zeelijn.
+      if (!base.route.ferrySegments?.length && onlineTraffic && !isFutureTrip && !extraWaypoints.some((point) => point.corridor)) {
         const waypoints = extraWaypoints.filter((point) => !point.corridor).slice(0, 20).map((point) => ({ lat: point.lat, lng: point.lng }));
         const trafficRoute = trafficRouteForEnergy ?? await fetchTrafficRoutesFn({
           origin: fromCoord,
