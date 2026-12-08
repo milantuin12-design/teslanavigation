@@ -165,6 +165,7 @@ async function fetchValhallaRoutes(
 }
 
 interface RoutePlan {
+  routeLabel?: string;
   route: RouteResult;
   steps: RouteStep[];
   stops: ChargingStop[];
@@ -1922,11 +1923,52 @@ function Index() {
     const endPoint: [number, number] = [toCoord.lng, toCoord.lat];
     const normalVia = via.map((w) => [w.lng, w.lat] as [number, number]);
 
-    // "Langs punt": de ingestelde afstand is de MINIMALE afstand tot het punt.
-    // Een route die dichterbij komt dan de gekozen afstand is dus niet geldig.
-    // Normale alternatieven die al ver genoeg uit de buurt blijven, behouden we.
-    let bases = await fetchRouteAlternatives(startPoint, endPoint, normalVia);
-    if (corridors.length > 0) {
+    // Voor Groningen–Thessaloniki zijn er bewust precies twee vaste corridorvarianten:
+    // 1) via Ancona, met de autoveerboot naar Igoumenitsa, daarna over de weg;
+    // 2) over land via Belgrado (Servië) en Sofia (Bulgarije).
+    // De vaste tussenpunten zorgen dat de router niet beide varianten door elkaar haalt.
+    const isGroningenThessaloniki =
+      fromCoord.lat >= 52.5 && fromCoord.lat <= 54.0 &&
+      fromCoord.lng >= 5.0 && fromCoord.lng <= 7.5 &&
+      toCoord.lat >= 39.0 && toCoord.lat <= 41.0 &&
+      toCoord.lng >= 22.0 && toCoord.lng <= 24.5;
+    type RouteCandidate = { base: { route: RouteResult; steps: RouteStep[] }; label?: string; waypoints: PlannedWaypoint[] };
+    let specialCandidates: RouteCandidate[] | null = null;
+    let bases: { route: RouteResult; steps: RouteStep[] }[] = [];
+
+    if (isGroningenThessaloniki) {
+      const italyWaypoints: PlannedWaypoint[] = [
+        { lat: 43.6158, lng: 13.5189, label: "Haven Ancona (Italië)", corridor: false, radiusKm: 20, charge: false, chargeTo: 100, chargeMode: "none" },
+        { lat: 39.5034, lng: 20.2649, label: "Haven Igoumenitsa (Griekenland)", corridor: false, radiusKm: 20, charge: false, chargeTo: 100, chargeMode: "none" },
+      ];
+      const serbiaWaypoints: PlannedWaypoint[] = [
+        { lat: 44.7866, lng: 20.4489, label: "Belgrado (Servië)", corridor: false, radiusKm: 20, charge: false, chargeTo: 100, chargeMode: "none" },
+        { lat: 42.6977, lng: 23.3219, label: "Sofia (Bulgarije)", corridor: false, radiusKm: 20, charge: false, chargeTo: 100, chargeMode: "none" },
+      ];
+      const [italyRoutes, serbiaRoutes] = await Promise.all([
+        fetchRouteAlternatives(startPoint, endPoint, [...normalVia, ...italyWaypoints.map((w) => [w.lng, w.lat] as [number, number])]),
+        fetchRouteAlternatives(startPoint, endPoint, [...normalVia, ...serbiaWaypoints.map((w) => [w.lng, w.lat] as [number, number])]),
+      ]);
+      if (italyRoutes.length === 0 || serbiaRoutes.length === 0) {
+        return {
+          ok: false,
+          error: italyRoutes.length === 0
+            ? "De Italiëroute via de autoveerboot Ancona–Igoumenitsa kon niet door de routeprovider worden opgebouwd."
+            : "De landroute via Servië en Bulgarije kon niet door de routeprovider worden opgebouwd.",
+        };
+      }
+      specialCandidates = [
+        { base: italyRoutes[0], label: "Via Italië + veerboot Ancona–Igoumenitsa", waypoints: [...extraWaypoints, ...italyWaypoints] },
+        { base: serbiaRoutes[0], label: "Via Servië + Bulgarije", waypoints: [...extraWaypoints, ...serbiaWaypoints] },
+      ];
+      bases = specialCandidates.map((candidate) => candidate.base);
+    } else {
+      // "Langs punt": de ingestelde afstand is de MINIMALE afstand tot het punt.
+      // Een route die dichterbij komt dan de gekozen afstand is dus niet geldig.
+      // Normale alternatieven die al ver genoeg uit de buurt blijven, behouden we.
+      bases = await fetchRouteAlternatives(startPoint, endPoint, normalVia);
+    }
+    if (!isGroningenThessaloniki && corridors.length > 0) {
       const normalRoutesFarEnough = bases.filter((base) =>
         corridors.every((c) => distanceToRoute(c.lat, c.lng, base.route.coordinates) >= c.radiusKm),
       );
@@ -1979,11 +2021,14 @@ function Index() {
 
     // Bereken meerdere onderscheidende wegroute-alternatieven; lange ritten krijgen meer opties.
     const routeCount = desiredRouteCount(bases[0].route.totalDistanceKm);
-    // Live verkeersroutes kosten een extra externe aanvraag per alternatief; houd dit beperkt.
-    const candidates = bases.slice(0, onlineTraffic && !isFutureTrip ? Math.min(2, routeCount) : routeCount);
+    // De bijzondere Groningen–Thessaloniki-reis toont exact de twee gevraagde corridors.
+    const candidates: RouteCandidate[] = specialCandidates ?? bases
+      .slice(0, onlineTraffic && !isFutureTrip ? Math.min(2, routeCount) : routeCount)
+      .map((base) => ({ base, waypoints: extraWaypoints }));
     let completed = 0;
-    const plans = (await Promise.all(candidates.map(async (base) => {
-      const plan = await buildPlan(base, fromCoord, toCoord, fromBattery, extraWaypoints);
+    const plans = (await Promise.all(candidates.map(async (candidate) => {
+      const plan = await buildPlan(candidate.base, fromCoord, toCoord, fromBattery, candidate.waypoints);
+      if (plan && candidate.label) plan.routeLabel = candidate.label;
       completed += 1;
       if (calculationId === calculationIdRef.current) setCalculationProgress(48 + Math.round((completed / candidates.length) * 47));
       return plan;
@@ -2609,7 +2654,7 @@ function Index() {
                     onClick={() => handleSelectRoute(i)}
                     className={`rounded-lg px-2.5 py-1 text-xs font-medium transition-all ${selectedRouteIndex === i ? "bg-blue-600 text-white shadow-lg shadow-blue-600/30" : "text-slate-300 hover:bg-white/10 hover:text-white"}`}
                   >
-                    Route {i + 1} · {plan.route.totalDistanceKm.toLocaleString('nl-NL', { maximumFractionDigits: 1 })} km · {plan.stops.length} stop{plan.stops.length === 1 ? "" : "s"} · {(() => { const totalMin = Math.round(plan.route.totalTimeMin + plan.stops.reduce((sum, stop) => sum + stop.chargeDurationMin, 0)); const hours = Math.floor(totalMin / 60); const minutes = totalMin % 60; return hours > 0 ? `${hours} uur ${minutes} min totaal` : `${minutes} min totaal`; })()}
+                    {plan.routeLabel ?? `Route ${i + 1}`} · {plan.route.totalDistanceKm.toLocaleString('nl-NL', { maximumFractionDigits: 1 })} km · {plan.stops.length} stop{plan.stops.length === 1 ? "" : "s"} · {(() => { const totalMin = Math.round(plan.route.totalTimeMin + plan.stops.reduce((sum, stop) => sum + stop.chargeDurationMin, 0)); const hours = Math.floor(totalMin / 60); const minutes = totalMin % 60; return hours > 0 ? `${hours} uur ${minutes} min totaal` : `${minutes} min totaal`; })()}
                     {i === fastestRouteIndex && <span className="ml-1 rounded bg-emerald-500/20 px-1 text-emerald-300">Snelst</span>}
                     {i === fewestStopsIndex && <span className="ml-1 rounded bg-blue-500/20 px-1 text-blue-300">Minste stops</span>}
                     {i === cheapestRouteIndex && <span className="ml-1 rounded bg-amber-500/20 px-1 text-amber-300">Goedkoopst · {routeCosts[i] === 0 ? "GRATIS" : `€${routeCosts[i]!.toFixed(2)}`}</span>}
