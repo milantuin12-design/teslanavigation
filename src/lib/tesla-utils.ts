@@ -693,7 +693,7 @@ export function calculateChargingStops(
 
   const ferryMinutesTotal = (route.ferrySegments ?? []).reduce((sum, segment) => sum + segment.durationMin, 0);
   const ferryMinutesBefore = (routeKm: number) => (route.ferrySegments ?? [])
-    .filter((segment) => segment.routeKm <= routeKm)
+    .filter((segment) => segment.routeKm < routeKm)
     .reduce((sum, segment) => sum + segment.durationMin, 0);
   const kmPerMin = route.totalDistanceKm > 0 && route.totalTimeMin > ferryMinutesTotal
     ? route.totalDistanceKm / (route.totalTimeMin - ferryMinutesTotal)
