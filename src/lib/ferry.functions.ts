@@ -95,10 +95,10 @@ export const searchFerrySailings = createServerFn({ method: "POST" })
   .inputValidator((raw: unknown) => ferrySearchInput.parse(raw))
   .handler(async ({ data }): Promise<{ departurePort: string; arrivalPort: string; arrivalAtPort: string; sailings: FerrySailing[]; source: "Ferryhopper" } | null> => {
     try {
-      const [departurePort, arrivalPort] = await Promise.all([
-        reverseGeocodePort(data.from.lat, data.from.lng),
-        reverseGeocodePort(data.to.lat, data.to.lng),
-      ]);
+      // Nominatim vraagt maximaal één reverse-geocodeverzoek per seconde.
+      const departurePort = await reverseGeocodePort(data.from.lat, data.from.lng);
+      await new Promise((resolve) => setTimeout(resolve, 1100));
+      const arrivalPort = await reverseGeocodePort(data.to.lat, data.to.lng);
       if (!departurePort || !arrivalPort) return null;
       const arrivalAtPort = new Date(data.arrivalAtPort);
       const departureDate = [
