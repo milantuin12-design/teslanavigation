@@ -142,9 +142,16 @@ function detectFerrySegments(route: RouteResult, steps: RouteStep[]): RouteResul
     };
   }).filter((segment) => segment.endIndex > segment.startIndex);
   if (ferrySegments.length === 0) return route;
-  const ferryDistanceKm = ferrySteps.reduce((sum, item) => {
-    const distance = Number(item.step.distance);
-    return sum + (Number.isFinite(distance) && distance > 0 ? distance / 1000 : 0);
+  // Bereken de zeekilometers uit de werkelijke polyline, ook als de router
+  // bij de ferry-manoeuvre geen afstandswaarde teruggeeft.
+  const ferryDistanceKm = ferrySegments.reduce((sum, segment) => {
+    let distance = 0;
+    for (let index = segment.startIndex + 1; index <= segment.endIndex; index += 1) {
+      const [aLng, aLat] = route.coordinates[index - 1];
+      const [bLng, bLat] = route.coordinates[index];
+      distance += haversineDistance(aLat, aLng, bLat, bLng);
+    }
+    return sum + distance;
   }, 0);
   return { ...route, totalDistanceKm: Math.max(0, route.totalDistanceKm - ferryDistanceKm), ferrySegments };
 }
@@ -169,10 +176,11 @@ async function fetchValhallaRoutes(
   points: [number, number][],
   alternatives = 0,
   avoidMotorway = false,
+  timeoutMs = 9000,
 ): Promise<{ route: RouteResult; steps: RouteStep[] }[]> {
   if (points.length < 2) return [];
   const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), 9000);
+  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const response = await fetch("https://valhalla1.openstreetmap.de/route", {
       method: "POST",
@@ -1529,6 +1537,15 @@ function Index() {
         fetchValhallaRoutes([start, ...via, end], via.length === 0 ? 2 : 0),
       ]);
       results = [...osrmFallback, ...valhallaFallback];
+    }
+
+    // OSRM kiest soms alleen een landroute en laat een bruikbare veerverbinding
+    // weg. Controleer bij langere ritten daarom ook Valhalla en voeg uitsluitend
+    // alternatieven toe waarin de router expliciet een ferry-manoeuvre herkent.
+    if (!results.some((candidate) => (candidate.route.ferrySegments?.length ?? 0) > 0) &&
+        haversineDistance(start[1], start[0], end[1], end[0]) > 150) {
+      const valhallaFerries = await fetchValhallaRoutes([start, ...via, end], 0, false, 4500);
+      results.push(...valhallaFerries.filter((candidate) => (candidate.route.ferrySegments?.length ?? 0) > 0));
     }
 
     // Verwijder alleen routes die vrijwel hetzelfde traject volgen.
