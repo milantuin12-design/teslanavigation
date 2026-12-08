@@ -106,9 +106,12 @@ export const searchFerrySailings = createServerFn({ method: "POST" })
         String(arrivalAtPort.getMonth() + 1).padStart(2, "0"),
         String(arrivalAtPort.getDate()).padStart(2, "0"),
       ].join("-");
-      const result = await callFerryhopper({
-        legs: [{ departureLocation: departurePort, arrivalLocation: arrivalPort, departureDate }],
-      }) as {
+      const nextDate = new Date(arrivalAtPort);
+      nextDate.setDate(nextDate.getDate() + 1);
+      const nextDepartureDate = [nextDate.getFullYear(), String(nextDate.getMonth() + 1).padStart(2, "0"), String(nextDate.getDate()).padStart(2, "0")].join("-");
+      const results = await Promise.all([departureDate, nextDepartureDate].map((date) =>
+        callFerryhopper({ legs: [{ departureLocation: departurePort, arrivalLocation: arrivalPort, departureDate: date }] })
+      )) as Array<{
         legs?: { options?: Array<{ id: string; segments?: Array<{
           departurePort?: { name?: string };
           arrivalPort?: { name?: string };
@@ -120,7 +123,7 @@ export const searchFerrySailings = createServerFn({ method: "POST" })
           hasVehicles?: boolean;
         }> }> }[];
       };
-      const options = result.legs?.[0]?.options ?? [];
+      const options = results.flatMap((result) => result.legs?.[0]?.options ?? []);
       const sailings: FerrySailing[] = options.flatMap((option) => {
         const segment = option.segments?.[0];
         if (!segment?.departureDateTime || !segment.arrivalDateTime) return [];
