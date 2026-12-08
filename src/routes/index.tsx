@@ -825,35 +825,40 @@ function Index() {
   // wordt afgeleid van de rijtijd tot het begin van het ferrysegment.
   useEffect(() => {
     let active = true;
-    const loadFerries = async () => {
-      const entries = await Promise.all(routeOptions.map(async (plan, index) => {
-        const segment = plan.route.ferrySegments?.[0];
-        if (!segment) return [index, null] as const;
-        const from = plan.route.coordinates[segment.startIndex];
-        const to = plan.route.coordinates[segment.endIndex];
-        if (!from || !to) return [index, null] as const;
-        const ferryMinutes = (plan.route.ferrySegments ?? []).reduce((sum, item) => sum + item.durationMin, 0);
-        const drivingMinutes = Math.max(0, plan.route.totalTimeMin - ferryMinutes);
-        const driveToPort = plan.route.totalDistanceKm > 0
-          ? drivingMinutes * segment.routeKm / plan.route.totalDistanceKm
-          : 0;
-        const arrivalAtPort = new Date(departureDate.getTime() + driveToPort * 60000);
-        try {
-          const result = await searchFerrySailingsFn({
-            from: { lat: from[1], lng: from[0] },
-            to: { lat: to[1], lng: to[0] },
-            arrivalAtPort: arrivalAtPort.toISOString(),
-          });
-          return [index, result as FerryLookup] as const;
-        } catch {
-          return [index, null] as const;
-        }
-      }));
-      if (active) setFerrySearchResults(Object.fromEntries(entries));
+    const loadSelectedFerry = async () => {
+      const plan = routeOptions[selectedRouteIndex];
+      const segment = plan?.route.ferrySegments?.[0];
+      if (!segment) {
+        setFerrySearchResults({});
+        return;
+      }
+      const from = plan.route.coordinates[segment.startIndex];
+      const to = plan.route.coordinates[segment.endIndex];
+      if (!from || !to) {
+        setFerrySearchResults({});
+        return;
+      }
+      const ferryMinutes = (plan.route.ferrySegments ?? []).reduce((sum, item) => sum + item.durationMin, 0);
+      const drivingMinutes = Math.max(0, plan.route.totalTimeMin - ferryMinutes);
+      const driveToPort = plan.route.totalDistanceKm > 0
+        ? drivingMinutes * segment.routeKm / plan.route.totalDistanceKm
+        : 0;
+      const arrivalAtPort = new Date(departureDate.getTime() + driveToPort * 60000);
+      setFerrySearchResults({});
+      try {
+        const result = await searchFerrySailingsFn({
+          from: { lat: from[1], lng: from[0] },
+          to: { lat: to[1], lng: to[0] },
+          arrivalAtPort: arrivalAtPort.toISOString(),
+        });
+        if (active) setFerrySearchResults({ [selectedRouteIndex]: result as FerryLookup });
+      } catch {
+        if (active) setFerrySearchResults({ [selectedRouteIndex]: null });
+      }
     };
-    void loadFerries();
+    void loadSelectedFerry();
     return () => { active = false; };
-  }, [routeOptions, departureDate, searchFerrySailingsFn]);
+  }, [routeOptions, selectedRouteIndex, departureDate, searchFerrySailingsFn]);
 
   // Live schema en prijzen komen van Ferryhopper; geen vaste vaartijden of vaste tarieven.
   const ferrySchedules = routeOptions.map((plan, index): FerrySchedule | null => {
