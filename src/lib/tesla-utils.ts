@@ -762,10 +762,10 @@ export function calculateChargingStops(
           energyUsedKWh: Math.round(legKm / 100 * (consumptionKWh100 || 18) * 10) / 10,
           energyChargedKWh: Math.round((after - before) * kWhPerPercent * 10) / 10,
           stopNumber: stops.length + 1,
-          etaMinFromStart: Math.round(elapsedMin + legKm / kmPerMin),
+          etaMinFromStart: Math.round(elapsedMin + legKm / kmPerMin + Math.max(0, ferryMinutesBefore(nextForced.routeKm) - ferryMinutesBefore(currentPositionKm))),
           forced: true,
         });
-        elapsedMin += legKm / kmPerMin + dur;
+        elapsedMin += legKm / kmPerMin + Math.max(0, ferryMinutesBefore(nextForced.routeKm) - ferryMinutesBefore(currentPositionKm)) + dur;
         currentPositionKm = nextForced.routeKm;
         currentBattery = after;
         continue;
