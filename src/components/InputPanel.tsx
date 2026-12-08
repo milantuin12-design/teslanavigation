@@ -321,6 +321,12 @@ function SelfRouteBuilder({
   const maxVehicleYear = new Date().getFullYear();
   const selectedYearVariant = selectVehicleYearSpec(matchingYearModels, modelYear) ?? undefined;
   const wheelOptions = selectedYearVariant?.wheelSizes ?? [];
+  const selfWheelSizesKey = wheelOptions.join(',');
+  useEffect(() => {
+    if (wheelOptions.length === 0) return;
+    const preferred = selectedYearVariant?.defaultWheelSize;
+    onWheelSizeChange(preferred != null && wheelOptions.includes(preferred) ? preferred : wheelOptions[0]);
+  }, [selectedModel, modelYear, selectedYearVariant?.id, selectedYearVariant?.defaultWheelSize, selfWheelSizesKey, onWheelSizeChange]);
   const fixedSelfRouteTrims = (base: string) => base === "Model S" || base === "Model X"
     ? ["AWD", "Plaid"]
     : ["RWD", "Long Range RWD", "Long Range AWD", "Performance"];
@@ -660,6 +666,13 @@ export default function InputPanel({
     .filter((year): year is number => typeof year === "number" && Number.isFinite(year));
   const minYear = configuredStartYears.length > 0 ? Math.min(...configuredStartYears) : minYearForModel(selectedModel);
   const selectedVariant = selectVehicleYearSpec(matchingModels, modelYear);
+  const selectedWheelSizesKey = selectedVariant?.wheelSizes?.join(',') ?? '';
+  useEffect(() => {
+    const sizes = selectedVariant?.wheelSizes ?? [];
+    if (sizes.length === 0) return;
+    const preferred = selectedVariant?.defaultWheelSize;
+    onWheelSizeChange(preferred != null && sizes.includes(preferred) ? preferred : sizes[0]);
+  }, [selectedModel, modelYear, selectedVariant?.id, selectedVariant?.defaultWheelSize, selectedWheelSizesKey, onWheelSizeChange]);
   const variantsForBase = vehicleBaseSelection
     ? fixedTrimsForBase(vehicleBaseSelection).map((trim) =>
         availableVehicleKeys.find((key) => baseModelForKey(key) === vehicleBaseSelection && canonicalTrimForBase(key, vehicleBaseSelection) === trim)
