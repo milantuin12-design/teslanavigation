@@ -13,9 +13,9 @@ function routeDistances(points: [number, number][]): number[] {
   }
   return distances;
 }
-function keyFor(points: [number, number][], date?: string): string {
+function keyFor(points: [number, number][], date?: string, departureTime?: string): string {
   const hour = new Date().toISOString().slice(0, 13);
-  return `${hour}|${date ?? ''}|${points.map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(';')}`;
+  return `${hour}|${date ?? ''}|${departureTime ?? ''}|${points.map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(';')}`;
 }
 
 /**
@@ -78,6 +78,64 @@ export async function fetchRouteWeather(coords: [number, number][], date?: strin
     cache.set(key, null);
     return null;
   }
+}
+
+/** Uurverwachting op de gekozen vertrektijd, gemiddeld over de routepunten. */
+async function fetchHourlyWeather(points: [number, number][], date: string, departureTime: string): Promise<RouteWeather | null> {
+  const key = keyFor(points, date, departureTime);
+  if (cache.has(key)) return cache.get(key) ?? null;
+  try {
+    const lat = points.map((p) => p[1].toFixed(3)).join(',');
+    const lng = points.map((p) => p[0].toFixed(3)).join(',');
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 3500);
+    let res: Response;
+    try {
+      res = await fetch(
+        `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}` +
+          `&hourly=temperature_2m,wind_speed_10m,precipitation,snowfall,visibility,weather_code&wind_speed_unit=ms&start_date=${date}&end_date=${date}&timezone=auto`,
+        { signal: controller.signal },
+      );
+    } finally {
+      clearTimeout(timeout);
+    }
+    if (res.ok) {
+      const json = await res.json();
+      const entries = (Array.isArray(json) ? json : [json]) as { hourly?: Record<string, (string | number)[]> }[];
+      const wantedHour = Number(departureTime.slice(0, 2));
+      const records = entries.map((entry) => {
+        const h = entry.hourly;
+        if (!h?.time?.length) return null;
+        const index = h.time.findIndex((value) => String(value).slice(11, 13) === String(wantedHour).padStart(2, '0'));
+        if (index < 0) return null;
+        const number = (name: string) => Number(h[name]?.[index] ?? 0);
+        return {
+          tempC: number('temperature_2m'), windMs: number('wind_speed_10m'),
+          precipitationMm: number('precipitation'), snowfallCm: number('snowfall'),
+          visibility: number('visibility'), weatherCode: number('weather_code'),
+        };
+      }).filter((value): value is NonNullable<typeof value> => value !== null);
+      if (records.length) {
+        const avg = (pick: (record: typeof records[number]) => number) => records.reduce((sum, record) => sum + pick(record), 0) / records.length;
+        const weather: RouteWeather = {
+          tempC: Math.round(avg((r) => r.tempC) * 10) / 10,
+          windMs: Math.round(avg((r) => r.windMs) * 10) / 10,
+          precipitationMm: Math.round(avg((r) => r.precipitationMm) * 100) / 100,
+          snowfallCm: Math.round(avg((r) => r.snowfallCm) * 100) / 100,
+          fogFraction: records.filter((r) => [45, 48].includes(r.weatherCode) || r.visibility < 1000).length / records.length,
+          temperatureSegments: records.map((r, i) => ({ km: routeDistances(points)[i] ?? 0, tempC: r.tempC })),
+          weatherSegments: records.map((r, i) => ({ km: routeDistances(points)[i] ?? 0, tempC: r.tempC, windMs: r.windMs, precipitationMm: r.precipitationMm, snowfallCm: r.snowfallCm })),
+        };
+        cache.set(key, weather);
+        return weather;
+      }
+    }
+  } catch {
+    // Forecast buiten bereik: hieronder historische gemiddelden proberen.
+  }
+  const historical = await fetchHistoricalAverage(points, date);
+  cache.set(key, historical);
+  return historical;
 }
 
 /** Weersverwachting voor een reisdag (max ~16 dagen vooruit), gemiddeld over de route. */
