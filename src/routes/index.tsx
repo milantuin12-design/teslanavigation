@@ -1401,6 +1401,7 @@ function Index() {
   // Live actieradius-preview: bereken weer, hoogte en verwachte snelheid al
   // zodra er een startlocatie is gekozen; de gebruiker hoeft niet eerst de route te starten.
   const rangePreviewRequestRef = useRef(0);
+  const routePreviewCacheRef = useRef<Map<string, { coordinates: [number, number][]; distanceKm: number; durationMin: number }>>(new Map());
   useEffect(() => {
     const requestId = ++rangePreviewRequestRef.current;
     let active = true;
@@ -1432,12 +1433,25 @@ function Index() {
           routeDurationMin = route.totalTimeMin;
         } else {
           const via = waypoints.filter((point) => !point.corridor).map((point) => [point.lng, point.lat] as [number, number]);
-          const bases = await fetchRouteAlternatives([start.lng, start.lat], [end.lng, end.lat], via);
-          if (bases.length) {
-            const base = bases[0];
-            coordinates = base.route.coordinates;
-            routeDistanceKm = base.route.totalDistanceKm;
-            routeDurationMin = base.route.totalTimeMin;
+          const previewKey = [[start.lng, start.lat], ...via, [end.lng, end.lat]].map(([lng, lat]) => `${lng.toFixed(3)},${lat.toFixed(3)}`).join(";");
+          const cachedRoute = routePreviewCacheRef.current.get(previewKey);
+          if (cachedRoute) {
+            coordinates = cachedRoute.coordinates;
+            routeDistanceKm = cachedRoute.distanceKm;
+            routeDurationMin = cachedRoute.durationMin;
+          } else {
+            const bases = await fetchRouteAlternatives([start.lng, start.lat], [end.lng, end.lat], via);
+            if (bases.length) {
+              const base = bases[0];
+              coordinates = base.route.coordinates;
+              routeDistanceKm = base.route.totalDistanceKm;
+              routeDurationMin = base.route.totalTimeMin;
+              routePreviewCacheRef.current.set(previewKey, { coordinates, distanceKm: routeDistanceKm, durationMin: routeDurationMin });
+              if (routePreviewCacheRef.current.size > 12) {
+                const oldest = routePreviewCacheRef.current.keys().next().value;
+                if (oldest) routePreviewCacheRef.current.delete(oldest);
+              }
+            }
           }
         }
       }
@@ -1540,7 +1554,7 @@ function Index() {
     const first = base.route.coordinates[0];
     const last = base.route.coordinates[base.route.coordinates.length - 1];
     const cacheKey = first && last
-      ? `${first[0].toFixed(1)},${first[1].toFixed(1)}>${last[0].toFixed(1)},${last[1].toFixed(1)}|${tripDate || departureDate.toISOString().slice(0, 10)}|${departTime || departureDate.toTimeString().slice(0, 5)}`
+      ? `${first[0].toFixed(1)},${first[1].toFixed(1)}>${last[0].toFixed(1)},${last[1].toFixed(1)}|${tripDate || [departureDate.getFullYear(), String(departureDate.getMonth() + 1).padStart(2, "0"), String(departureDate.getDate()).padStart(2, "0")].join("-")}|${departTime || departureDate.toTimeString().slice(0, 5)}`
       : null;
     let elevationWeather = cacheKey ? elevationWeatherCacheRef.current.get(cacheKey) : undefined;
     if (!elevationWeather && cacheKey) {
