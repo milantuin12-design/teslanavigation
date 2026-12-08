@@ -177,6 +177,35 @@ interface RoutePlan {
 }
 
 type EuroRates = Record<string, number>;
+type FerrySchedule = { departure: Date; arrival: Date; waitMinutes: number; sailingMinutes: number };
+function nextAnconaIgoumenitsaDeparture(arrivalAtPort: Date): FerrySchedule | null {
+  const summer = (date: Date) => date >= new Date(2027, 6, 5) && date <= new Date(2027, 8, 19);
+  const runs = (date: Date) => {
+    const y=date.getFullYear(), m=date.getMonth(), d=date.getDate(), day=date.getDay();
+    if (y===2026 && m===11 && d>=21) return [0,1,2].includes(day);
+    if (y===2027 && m===0 && d<=10) return [0,1,2,4,5,6].includes(day);
+    return [0,1,2,3,5,6].includes(day);
+  };
+  for(let n=0;n<15;n++){
+    const day=new Date(arrivalAtPort); day.setDate(day.getDate()+n);
+    if(!runs(day)) continue;
+    const departure=new Date(day); departure.setHours(19,30,0,0);
+    if(departure<arrivalAtPort) continue;
+    const arrival=new Date(departure); arrival.setDate(arrival.getDate()+1);
+    const summerLate=summer(departure)&&[4,5].includes(departure.getDay());
+    arrival.setHours(summerLate?17:18,summerLate?30:0,0,0);
+    return {departure,arrival,waitMinutes:Math.max(0,Math.round((departure.getTime()-arrivalAtPort.getTime())/60000)),sailingMinutes:Math.round((arrival.getTime()-departure.getTime())/60000)};
+  }
+  return null;
+}
+function ferryScheduleForPlan(plan: RoutePlan, departure: Date): FerrySchedule | null {
+  const segment=plan.route.ferrySegments?.[0]; if(!segment) return null;
+  const ferryMinutes=(plan.route.ferrySegments??[]).reduce((s,x)=>s+x.durationMin,0);
+  const drivingMinutes=Math.max(0,plan.route.totalTimeMin-ferryMinutes);
+  const driveToPort=plan.route.totalDistanceKm>0?drivingMinutes*segment.routeKm/plan.route.totalDistanceKm:0;
+  return nextAnconaIgoumenitsaDeparture(new Date(departure.getTime()+driveToPort*60000));
+}
+
 
 function convertToEuro(amount: number, currency: string | undefined, rates: EuroRates): number | null {
   const code = (currency || "EUR").trim().toUpperCase();
@@ -718,6 +747,7 @@ function Index() {
   const [isSelfRoute, setIsSelfRoute] = useState(false);
   const [routeOptions, setRouteOptions] = useState<RoutePlan[]>([]);
   const [selectedRouteIndex, setSelectedRouteIndex] = useState(0);
+  const [ferryPassengers, setFerryPassengers] = useState(1);
   const [eurRates, setEurRates] = useState<EuroRates>({});
   useEffect(() => {
     let active = true;
@@ -748,7 +778,12 @@ function Index() {
     return total < bestTotal ? i : best;
   }, 0) : -1;
   const fewestStopsIndex = routeOptions.length ? routeOptions.reduce((best, plan, i) => plan.stops.length < routeOptions[best].stops.length ? i : best, 0) : -1;
-  const routeCosts = routeOptions.map((plan) => estimateRouteCost(plan, departureDate, selectedModel, packKWh, carMaxKwOverride, eurRates));
+  const ferrySchedules = routeOptions.map((plan) => ferryScheduleForPlan(plan, departureDate));
+  const ferryEstimateEuro = 101 + 85 * Math.max(1, ferryPassengers);
+  const routeCosts = routeOptions.map((plan) => {
+    const base = estimateRouteCost(plan, departureDate, selectedModel, packKWh, carMaxKwOverride, eurRates);
+    return base === null ? null : base + (plan.route.ferrySegments?.length ? ferryEstimateEuro : 0);
+  });
   const pricedRoutes = routeCosts.map((cost, index) => ({ cost, index })).filter((item): item is { cost: number; index: number } => item.cost !== null);
   const cheapestRouteIndex = pricedRoutes.length ? pricedRoutes.reduce((best, item) => item.cost < best.cost ? item : best).index : -1;
   useEffect(() => {
@@ -2701,6 +2736,21 @@ function Index() {
             )}
 
 
+            {routeOptions[selectedRouteIndex]?.route.ferrySegments?.length && ferrySchedules[selectedRouteIndex] && (
+              <div className="glass-panel mt-2 rounded-xl border border-sky-500/30 p-3 text-xs text-slate-200">
+                <div className="font-semibold text-sky-200">Veerboot Ancona → Igoumenitsa · Grimaldi Lines</div>
+                <div className="mt-1 grid grid-cols-2 gap-2">
+                  <div>Afvaart: <strong>{ferrySchedules[selectedRouteIndex]!.departure.toLocaleString("nl-NL",{weekday:"short",day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"})}</strong></div>
+                  <div>Aankomst: <strong>{ferrySchedules[selectedRouteIndex]!.arrival.toLocaleString("nl-NL",{weekday:"short",day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"})}</strong></div>
+                  <div>Wachten in haven: <strong>{Math.floor(ferrySchedules[selectedRouteIndex]!.waitMinutes/60)} uur {ferrySchedules[selectedRouteIndex]!.waitMinutes%60} min</strong></div>
+                  <div>Vaartijd: <strong>{Math.floor(ferrySchedules[selectedRouteIndex]!.sailingMinutes/60)} uur {ferrySchedules[selectedRouteIndex]!.sailingMinutes%60} min</strong></div>
+                </div>
+                <div className="mt-2 flex items-center gap-2"><label htmlFor="ferry-passengers">Passagiers incl. bestuurder</label><input id="ferry-passengers" type="number" min="1" max="9" value={ferryPassengers} onChange={(event)=>setFerryPassengers(Math.max(1,Math.min(9,Number(event.target.value)||1)))} className="w-16 rounded border border-slate-600 bg-slate-900 px-2 py-1 text-white"/></div>
+                <div className="mt-2">Indicatieve veerbootprijs: <strong>€{ferryEstimateEuro.toFixed(2)}</strong> (auto + {ferryPassengers} dekpassagier{ferryPassengers===1?"":"s"}). Deze schatting is meegerekend in de routekosten.</div>
+                <div className="mt-1 text-amber-200">Vanafprijsindicatie, geen live offerte of beschikbaarheidscontrole. Grimaldi vereist check-in uiterlijk 2 uur vóór vertrek.</div>
+                <a className="mt-2 inline-block text-sky-300 underline" href="https://www.grimaldi-lines.com/en/route/ancona-igoumenitsa/" target="_blank" rel="noreferrer">Dienstregeling en definitieve boekingsprijs bij Grimaldi ↗</a>
+              </div>
+            )}
             {route && (
               <Button size="sm" variant="outline" className="dark bg-background/90 text-foreground border-border" onClick={() => setShowAllChargers((v) => !v)}>
                 {showAllChargers ? "Alleen laders van mijn route" : "Alles tonen"}
