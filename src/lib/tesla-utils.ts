@@ -1100,7 +1100,7 @@ export function projectOntoRoute(
       const [aLng, aLat] = routeCoords[i - 1];
       const [bLng, bLat] = routeCoords[i];
       const isFerryGap = ferrySegments.some((segment) => i - 1 >= segment.startIndex && i - 1 < segment.endIndex);
-      dists.push(dists[i - 1] + (isFerryGap ? 0 : haversineDistance(aLat, aLng, bLat, bLat)));
+      dists.push(dists[i - 1] + (isFerryGap ? 0 : haversineDistance(aLat, aLng, bLat, bLng)));
     }
     return { km: dists[idx], index: idx };
   }
