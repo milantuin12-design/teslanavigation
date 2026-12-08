@@ -772,11 +772,14 @@ function Index() {
     });
     return () => { active = false; };
   }, [routeOptions]);
-  const fastestRouteIndex = routeOptions.length ? routeOptions.reduce((best, plan, i) => {
-    const total = plan.route.totalTimeMin + plan.stops.reduce((sum, stop) => sum + stop.chargeDurationMin, 0);
-    const bestTotal = routeOptions[best].route.totalTimeMin + routeOptions[best].stops.reduce((sum, stop) => sum + stop.chargeDurationMin, 0);
-    return total < bestTotal ? i : best;
-  }, 0) : -1;
+  const routeTotalMinutes = (plan: RoutePlan, index: number) => {
+    const schedule = ferrySchedules[index];
+    const plannedFerryMinutes = (plan.route.ferrySegments ?? []).reduce((sum, segment) => sum + segment.durationMin, 0);
+    const actualFerryMinutes = schedule?.sailingMinutes ?? plannedFerryMinutes;
+    return plan.route.totalTimeMin + (actualFerryMinutes - plannedFerryMinutes) + (schedule?.waitMinutes ?? 0) + plan.stops.reduce((sum, stop) => sum + stop.chargeDurationMin, 0);
+  };
+  const fastestRouteIndex = routeOptions.length ? routeOptions.reduce((best, plan, i) =>
+    routeTotalMinutes(plan, i) < routeTotalMinutes(routeOptions[best], best) ? i : best, 0) : -1;
   const fewestStopsIndex = routeOptions.length ? routeOptions.reduce((best, plan, i) => plan.stops.length < routeOptions[best].stops.length ? i : best, 0) : -1;
   const ferrySchedules = routeOptions.map((plan) => ferryScheduleForPlan(plan, departureDate));
   const ferryEstimateEuro = 101 + 85 * Math.max(1, ferryPassengers);
@@ -2718,7 +2721,7 @@ function Index() {
                     onClick={() => handleSelectRoute(i)}
                     className={`rounded-lg px-2.5 py-1 text-xs font-medium transition-all ${selectedRouteIndex === i ? "bg-blue-600 text-white shadow-lg shadow-blue-600/30" : "text-slate-300 hover:bg-white/10 hover:text-white"}`}
                   >
-                    {plan.routeLabel ?? `Route ${i + 1}`} · {plan.route.totalDistanceKm.toLocaleString('nl-NL', { maximumFractionDigits: 1 })} km · {plan.stops.length} stop{plan.stops.length === 1 ? "" : "s"} · {(() => { const totalMin = Math.round(plan.route.totalTimeMin + plan.stops.reduce((sum, stop) => sum + stop.chargeDurationMin, 0)); const hours = Math.floor(totalMin / 60); const minutes = totalMin % 60; return hours > 0 ? `${hours} uur ${minutes} min totaal` : `${minutes} min totaal`; })()}
+                    {plan.routeLabel ?? `Route ${i + 1}`} · {plan.route.totalDistanceKm.toLocaleString('nl-NL', { maximumFractionDigits: 1 })} km · {plan.stops.length} stop{plan.stops.length === 1 ? "" : "s"} · {(() => { const totalMin = Math.round(routeTotalMinutes(plan, i)); const hours = Math.floor(totalMin / 60); const minutes = totalMin % 60; return hours > 0 ? `${hours} uur ${minutes} min totaal` : `${minutes} min totaal`; })()}
                     {i === fastestRouteIndex && <span className="ml-1 rounded bg-emerald-500/20 px-1 text-emerald-300">Snelst</span>}
                     {i === fewestStopsIndex && <span className="ml-1 rounded bg-blue-500/20 px-1 text-blue-300">Minste stops</span>}
                     {i === cheapestRouteIndex && <span className="ml-1 rounded bg-amber-500/20 px-1 text-amber-300">Goedkoopst · {routeCosts[i] === 0 ? "GRATIS" : `€${routeCosts[i]!.toFixed(2)}`}</span>}
