@@ -343,6 +343,8 @@ export interface RouteResult {
   coordinates: [number, number][];
   totalDistanceKm: number;
   totalTimeMin: number;
+  /** Ferry crossings are transfers: no traction-battery distance, but elapsed time. */
+  ferrySegments?: { startIndex: number; endIndex: number; routeKm: number; durationMin: number; label: string }[];
   /** Live vertraging t.o.v. vrije doorstroming. */
   trafficDelayMin?: number;
   /** Stukken van de route met file of traag verkeer (polyline-indexen). */
