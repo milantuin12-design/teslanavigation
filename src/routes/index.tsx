@@ -901,7 +901,7 @@ function Index() {
   // basisverbruik + snelheid/verkeer + weer + hoogte + voertuig-/aanhangerextra's.
   // Vóór de eerste route gebruiken we de ingestelde seizoens-/handmatige basis.
   const fallbackTrailerFactor = trailerEnabled && trailerReductionEffective > 0 ? 1 / (1 - Math.min(60, trailerReductionEffective) / 100) : 1;
-  const effectiveKWh100 = (autoConsumptionKWh100State ?? wheelAdjustedBaseConsumption) * fallbackTrailerFactor;
+  const effectiveKWh100 = autoConsumptionKWh100State ?? (wheelAdjustedBaseConsumption * fallbackTrailerFactor);
   // Gebruik dezelfde 80%-basis als 100%-actieradius; alle actuele accupercentages rekenen hiervan af.
   const fullEnergyRangeKm = Math.max(50, (packKWh / effectiveKWh100) * 88);
   const availableRange = fullEnergyRangeKm * batteryPercent / 100;
@@ -1398,6 +1398,133 @@ function Index() {
     return unique.sort((a, b) => a.route.totalTimeMin - b.route.totalTimeMin);
   }, []);
 
+  // Live actieradius-preview: bereken weer, hoogte en verwachte snelheid al
+  // zodra er een startlocatie is gekozen; de gebruiker hoeft niet eerst de route te starten.
+  const rangePreviewRequestRef = useRef(0);
+  useEffect(() => {
+    const requestId = ++rangePreviewRequestRef.current;
+    let active = true;
+    const origin = startCoord ?? currentPosition ?? destCoord;
+    if (!origin) {
+      setAutoConsumptionState(null);
+      setAutoConsumption(null);
+      setRouteWeather(null);
+      return () => { active = false; };
+    }
+
+    const localDate = [departureDate.getFullYear(), String(departureDate.getMonth() + 1).padStart(2, "0"), String(departureDate.getDate()).padStart(2, "0")].join("-");
+    const selectedDepartureTime = departTime || departureDate.toTimeString().slice(0, 5);
+    const preview = async () => {
+      let coordinates: [number, number][] = [[origin.lng, origin.lat], [origin.lng + 0.01, origin.lat]];
+      let routeDistanceKm = 0;
+      let routeDurationMin = 0;
+      const hasDestination = !!destCoord && (destCoord.lat !== origin.lat || destCoord.lng !== origin.lng);
+
+      if (hasDestination) {
+        const start = { lat: origin.lat, lng: origin.lng };
+        const end = destCoord!;
+        const existingMatches = route?.coordinates?.length &&
+          haversineDistance(route.coordinates[0][1], route.coordinates[0][0], start.lat, start.lng) < 2 &&
+          haversineDistance(route.coordinates[route.coordinates.length - 1][1], route.coordinates[route.coordinates.length - 1][0], end.lat, end.lng) < 2;
+        if (existingMatches && route) {
+          coordinates = route.coordinates;
+          routeDistanceKm = route.totalDistanceKm;
+          routeDurationMin = route.totalTimeMin;
+        } else {
+          const via = waypoints.filter((point) => !point.corridor).map((point) => [point.lng, point.lat] as [number, number]);
+          const bases = await fetchRouteAlternatives([start.lng, start.lat], [end.lng, end.lat], via);
+          if (bases.length) {
+            const base = bases[0];
+            coordinates = base.route.coordinates;
+            routeDistanceKm = base.route.totalDistanceKm;
+            routeDurationMin = base.route.totalTimeMin;
+          }
+        }
+      }
+
+      const [profile, fetchedWeather] = await Promise.all([
+        fetchElevationProfile(coordinates),
+        fetchRouteWeather(coordinates, localDate, selectedDepartureTime),
+      ]);
+      if (!active || requestId !== rangePreviewRequestRef.current) return;
+
+      let weather: RouteWeather | null = fetchedWeather;
+      if (consumptionMode === "manual" && (manualWeather.tempC !== undefined || manualWeather.windMs !== undefined || manualWeather.precipitationMm !== undefined)) {
+        weather = {
+          tempC: manualWeather.tempC ?? fetchedWeather?.tempC ?? (weatherMode === "winter" ? 0 : 15),
+          windMs: manualWeather.windMs ?? fetchedWeather?.windMs ?? 3,
+          precipitationMm: manualWeather.precipitationMm ?? fetchedWeather?.precipitationMm ?? 0,
+          snowfallCm: fetchedWeather?.snowfallCm ?? 0,
+          fogFraction: fetchedWeather?.fogFraction ?? 0,
+          temperatureSegments: fetchedWeather?.temperatureSegments,
+          weatherSegments: fetchedWeather?.weatherSegments,
+        };
+      }
+      const elevation = profile && routeDistanceKm > 0
+        ? elevationConsumptionMultiplier(profile, routeDistanceKm)
+        : { multiplier: 1, ascentM: 0, descentM: 0 };
+
+      let avgSpeedKmh = routeDistanceKm > 0 && routeDurationMin > 0
+        ? (routeDistanceKm / routeDurationMin) * 60
+        : 90;
+      if (onlineTraffic && !isFutureTrip && hasDestination) {
+        const traffic = await fetchTrafficRoutesFn({
+          origin: { lat: origin.lat, lng: origin.lng },
+          destination: destCoord!,
+          waypoints: waypoints.filter((point) => !point.corridor).slice(0, 20).map((point) => ({ lat: point.lat, lng: point.lng })),
+          avoidHighways: false,
+          alternatives: false,
+        }).then((routes) => routes?.[0] ?? null).catch(() => null);
+        if (traffic && traffic.totalDistanceKm > 0 && traffic.totalTimeMin > 0) {
+          avgSpeedKmh = (traffic.totalDistanceKm / traffic.totalTimeMin) * 60;
+        }
+      }
+
+      const vehicleSeasonalConsumption = activeVehicle
+        ? (weatherMode === "winter" ? activeVehicle.winter_consumption_kwh100 : activeVehicle.summer_consumption_kwh100)
+        : null;
+      const catalogueBase = weatherMode === "winter"
+        ? selectedCatalogueVehicle?.winterConsumptionKWh100
+        : (selectedCatalogueVehicle?.summerConsumptionKWh100 ?? selectedCatalogueVehicle?.consumptionKWh100);
+      const selectedBaseConsumption = (consumptionMode === "manual" && manualConsumptionKWh100 > 0
+        ? manualConsumptionKWh100
+        : vehicleSeasonalConsumption && vehicleSeasonalConsumption > 0
+          ? vehicleSeasonalConsumption
+          : catalogueBase && catalogueBase > 0
+            ? catalogueBase
+            : defaultModelConsumptionKWh100(selectedModel)) * Math.max(0.9, wheelConsumptionFactor);
+      const vehicleExtraPercent = activeVehicle
+        ? (activeVehicle.roof_or_rack_extra_percent ?? 0) + (activeVehicle.winter_tires_extra_percent ?? 0)
+        : 0;
+      const estimate = estimateConsumption({
+        modelName: selectedModel,
+        batteryKWh: packKWh,
+        rangeKm: modelRange,
+        baseConsumptionKWh100: selectedBaseConsumption,
+        avgSpeedKmh,
+        weatherMode,
+        timeMode,
+        trailerReductionPercent: trailerEnabled ? trailerReductionEffective : 0,
+        elevationMultiplier: elevation.multiplier,
+        weather,
+      });
+      const correctedConsumption = estimate.kWh100 * (1 + vehicleExtraPercent / 100);
+      setAutoConsumption(estimate.kWh100);
+      setAutoConsumptionState(correctedConsumption);
+      setRouteWeather(weather);
+      setElevProfile(profile);
+    };
+
+    void preview().catch(() => {
+      if (active && requestId === rangePreviewRequestRef.current) {
+        // Houd de laatst geldige schatting vast; bij een tijdelijke weerdienststoring
+        // valt de UI terug op de ingestelde seizoensbasis.
+        setAutoConsumptionState(null);
+      }
+    });
+    return () => { active = false; };
+  }, [startCoord, destCoord, currentPosition, waypoints, route, departureDate, departTime, tripDate, selectedModel, selectedCatalogueVehicle, activeVehicle, packKWh, modelRange, wheelConsumptionFactor, weatherMode, timeMode, trailerEnabled, trailerReductionEffective, consumptionMode, manualConsumptionKWh100, manualWeather, onlineTraffic, isFutureTrip, fetchRouteAlternatives, fetchTrafficRoutesFn]);
+
   const batteryCapacityOverride = activeVehicle?.battery_kwh ? activeVehicle.battery_kwh * vehicleBatteryHealth : (selectedCatalogueVehicle?.usableKWh ?? selectedCatalogueVehicle?.batteryKWh ?? (selectedModel === "Handmatig" ? Math.max(40, Math.round(manualRangeKm * 0.18)) : undefined));
 
   /** Berekent voor één routegeometrie de laadstops op basis van de ingevulde percentages. */
@@ -1413,7 +1540,7 @@ function Index() {
     const first = base.route.coordinates[0];
     const last = base.route.coordinates[base.route.coordinates.length - 1];
     const cacheKey = first && last
-      ? `${first[0].toFixed(1)},${first[1].toFixed(1)}>${last[0].toFixed(1)},${last[1].toFixed(1)}|${tripDate || 'nu'}`
+      ? `${first[0].toFixed(1)},${first[1].toFixed(1)}>${last[0].toFixed(1)},${last[1].toFixed(1)}|${tripDate || departureDate.toISOString().slice(0, 10)}|${departTime || departureDate.toTimeString().slice(0, 5)}`
       : null;
     let elevationWeather = cacheKey ? elevationWeatherCacheRef.current.get(cacheKey) : undefined;
     if (!elevationWeather && cacheKey) {
@@ -1421,7 +1548,7 @@ function Index() {
       if (!pending) {
         pending = Promise.all([
           fetchElevationProfile(base.route.coordinates),
-          fetchRouteWeather(base.route.coordinates, tripDate || undefined),
+          fetchRouteWeather(base.route.coordinates, tripDate || [departureDate.getFullYear(), String(departureDate.getMonth() + 1).padStart(2, "0"), String(departureDate.getDate()).padStart(2, "0")].join("-"), departTime || departureDate.toTimeString().slice(0, 5)),
         ]).then(([profile, weather]) => {
           const value: ElevationWeather = [profile, weather];
           elevationWeatherCacheRef.current.set(cacheKey, value);
