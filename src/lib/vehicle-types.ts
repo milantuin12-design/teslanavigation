@@ -39,6 +39,33 @@ export function vehicleLabel(v: VehicleModel): string {
   return parts.filter(Boolean).join(' ');
 }
 
+/**
+ * Select the year-spec row from the vehicle generation that was actually
+ * produced in the requested model year. Older catalog rows can contain
+ * backfilled year specs, so filtering on the spec year alone is not enough.
+ */
+export function selectVehicleYearSpec(models: VehicleModel[], modelYear: number): VehicleModel | null {
+  const yearRows = models.filter((vehicle) =>
+    (vehicle.yearFrom == null || modelYear >= vehicle.yearFrom)
+    && (vehicle.yearTo == null || modelYear <= vehicle.yearTo),
+  );
+  if (yearRows.length === 0) return null;
+
+  const generationRows = yearRows.filter((vehicle) =>
+    (vehicle.productionYearFrom == null || modelYear >= vehicle.productionYearFrom)
+    && (vehicle.productionYearTo == null || modelYear <= vehicle.productionYearTo),
+  );
+  const candidates = generationRows.length > 0 ? generationRows : yearRows;
+  return [...candidates].sort((a, b) => {
+    const aStart = a.productionYearFrom ?? -1;
+    const bStart = b.productionYearFrom ?? -1;
+    if (aStart !== bStart) return bStart - aStart;
+    const aSpan = (a.productionYearTo ?? 2100) - (a.productionYearFrom ?? 1900);
+    const bSpan = (b.productionYearTo ?? 2100) - (b.productionYearFrom ?? 1900);
+    return aSpan - bSpan;
+  })[0] ?? null;
+}
+
 export interface PlateLookupResult {
   found: boolean;
   plate: string;
