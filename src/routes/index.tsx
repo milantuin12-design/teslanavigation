@@ -15,7 +15,7 @@ import { getMySavedRoute, saveMyRoute, getMyAccountSettings, listMyChargerFavori
 import { getCurrentUser } from "@/lib/auth.functions";
 import { listPublishedVehicleModels } from "@/lib/admin.functions";
 import { getWinterSportsMode, getHolidayPeriodMode } from "@/lib/tesla.functions";
-import { vehicleKey, type VehicleModel } from "@/lib/vehicle-types";
+import { selectVehicleYearSpec, vehicleKey, type VehicleModel } from "@/lib/vehicle-types";
 
 const hasSupabaseBrowserConfig = Boolean(
   import.meta.env.VITE_SUPABASE_URL && import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
@@ -235,14 +235,22 @@ function Index() {
   const [manualSpeedKw, setManualSpeedKw] = useState(250);
   const [modelYear, setModelYear] = useState<number>(2022);
   const [wheelSize, setWheelSize] = useState<number | null>(null);
-  const selectedCatalogueVehicle = catalogueVehicles
-    .filter((vehicle) => vehicle.brand.toLowerCase() === "tesla" && vehicleKey(vehicle) === selectedModel && (vehicle.yearFrom == null || modelYear >= vehicle.yearFrom) && (vehicle.yearTo == null || modelYear <= vehicle.yearTo))
-    .sort((a, b) => {
-      const aExact = a.yearFrom === modelYear && a.yearTo === modelYear ? 1 : 0;
-      const bExact = b.yearFrom === modelYear && b.yearTo === modelYear ? 1 : 0;
-      if (aExact !== bExact) return bExact - aExact;
-      return ((a.yearTo ?? 2100) - (a.yearFrom ?? 1900)) - ((b.yearTo ?? 2100) - (b.yearFrom ?? 1900));
-    })[0] ?? null;
+  const vehicleBaseModels = ["Model Y", "Model 3", "Model S", "Model X"];
+  const baseModelForVehicleKey = (key: string) => vehicleBaseModels.find((base) => key === base || key.startsWith(base + " ")) ?? "";
+  const canonicalVehicleTrim = (key: string, base: string) => {
+    const raw = key.slice(base.length).trim().toLowerCase().replace(/[^a-z0-9]+/g, " ");
+    if (base === "Model S" || base === "Model X") return raw.includes("plaid") ? "Plaid" : "AWD";
+    if (raw.includes("performance")) return "Performance";
+    if (raw.includes("long range") && /(rwd|rear wheel)/.test(raw)) return "Long Range RWD";
+    if (raw.includes("long range") || raw.includes("premium") && /\\bawd\\b/.test(raw) || /\\bawd\\b/.test(raw)) return "Long Range AWD";
+    return "RWD";
+  };
+  const selectedVehicleBase = baseModelForVehicleKey(selectedModel);
+  const selectedVehicleTrim = canonicalVehicleTrim(selectedModel, selectedVehicleBase);
+  const matchingCatalogueVehicles = catalogueVehicles.filter((vehicle) => vehicle.brand.toLowerCase() === "tesla"
+    && baseModelForVehicleKey(vehicleKey(vehicle)) === selectedVehicleBase
+    && canonicalVehicleTrim(vehicleKey(vehicle), selectedVehicleBase) === selectedVehicleTrim);
+  const selectedCatalogueVehicle = selectedModel === "Handmatig" ? null : selectVehicleYearSpec(matchingCatalogueVehicles, modelYear);
   const effectiveWheelSize = selectedCatalogueVehicle?.wheelSizes?.includes(wheelSize ?? -1) ? wheelSize : (selectedCatalogueVehicle?.defaultWheelSize ?? selectedCatalogueVehicle?.wheelSizes?.[0] ?? null);
   const carMaxKwOverride = activeVehicle?.max_charge_kw ?? selectedCatalogueVehicle?.maxChargeKw ?? (selectedModel === "Handmatig" ? manualSpeedKw : undefined);
   const vehicleBatteryHealth = Math.max(40, Math.min(100, activeVehicle?.battery_health_percent ?? 100)) / 100;
