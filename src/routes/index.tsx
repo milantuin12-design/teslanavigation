@@ -772,6 +772,8 @@ function Index() {
     });
     return () => { active = false; };
   }, [routeOptions]);
+  // Bereken eerst de vaarschema's: routeTotalMinutes gebruikt deze tijdens render.
+  const ferrySchedules = routeOptions.map((plan) => ferryScheduleForPlan(plan, departureDate));
   const routeTotalMinutes = (plan: RoutePlan, index: number) => {
     const schedule = ferrySchedules[index];
     const plannedFerryMinutes = (plan.route.ferrySegments ?? []).reduce((sum, segment) => sum + segment.durationMin, 0);
@@ -781,7 +783,6 @@ function Index() {
   const fastestRouteIndex = routeOptions.length ? routeOptions.reduce((best, plan, i) =>
     routeTotalMinutes(plan, i) < routeTotalMinutes(routeOptions[best], best) ? i : best, 0) : -1;
   const fewestStopsIndex = routeOptions.length ? routeOptions.reduce((best, plan, i) => plan.stops.length < routeOptions[best].stops.length ? i : best, 0) : -1;
-  const ferrySchedules = routeOptions.map((plan) => ferryScheduleForPlan(plan, departureDate));
   const ferryEstimateEuro = 101 + 85 * Math.max(1, ferryPassengers);
   const routeCosts = routeOptions.map((plan) => {
     const base = estimateRouteCost(plan, departureDate, selectedModel, packKWh, carMaxKwOverride, eurRates);
