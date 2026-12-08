@@ -2143,10 +2143,8 @@ function Index() {
     const endPoint: [number, number] = [toCoord.lng, toCoord.lat];
     const normalVia = via.map((w) => [w.lng, w.lat] as [number, number]);
 
-    // Voor Groningen–Thessaloniki zijn er bewust precies twee vaste corridorvarianten:
-    // 1) via Ancona, met de autoveerboot naar Igoumenitsa, daarna over de weg;
-    // 2) over land via Belgrado (Servië) en Sofia (Bulgarije).
-    // De vaste tussenpunten zorgen dat de router niet beide varianten door elkaar haalt.
+    // De lange Groningen–Thessaloniki-route houdt twee alternatieven:
+    // Valhalla zoekt de ferryroute zelf; de tweede route blijft over land via Servië/Bulgarije.
     const isGroningenThessaloniki =
       fromCoord.lat >= 52.5 && fromCoord.lat <= 54.0 &&
       fromCoord.lng >= 5.0 && fromCoord.lng <= 7.5 &&
@@ -2157,72 +2155,26 @@ function Index() {
     let bases: { route: RouteResult; steps: RouteStep[] }[] = [];
 
     if (isGroningenThessaloniki) {
-      const italyWaypoints: PlannedWaypoint[] = [
-        { lat: 43.6158, lng: 13.5189, label: "Haven Ancona (Italië)", corridor: false, radiusKm: 20, charge: false, chargeTo: 100, chargeMode: "none" },
-        { lat: 39.5034, lng: 20.2649, label: "Haven Igoumenitsa (Griekenland)", corridor: false, radiusKm: 20, charge: false, chargeTo: 100, chargeMode: "none" },
-      ];
       const serbiaWaypoints: PlannedWaypoint[] = [
         { lat: 44.7866, lng: 20.4489, label: "Belgrado (Servië)", corridor: false, radiusKm: 20, charge: false, chargeTo: 100, chargeMode: "none" },
         { lat: 42.6977, lng: 23.3219, label: "Sofia (Bulgarije)", corridor: false, radiusKm: 20, charge: false, chargeTo: 100, chargeMode: "none" },
       ];
-      // Routeer de Italiaanse variant in twee afzonderlijke autoritten.
-      // Een gewone autorouter kan geen ferry als een berijdbare weg behandelen.
-      const [toAnconaRoutes, fromIgoumenitsaRoutes, serbiaRoutes] = await Promise.all([
-        fetchRouteAlternatives(startPoint, [italyWaypoints[0].lng, italyWaypoints[0].lat], normalVia),
-        fetchRouteAlternatives([italyWaypoints[1].lng, italyWaypoints[1].lat], endPoint, []),
-        fetchRouteAlternatives(startPoint, endPoint, [...normalVia, ...serbiaWaypoints.map((w) => [w.lng, w.lat] as [number, number])]),
+      const [ferryRoutes, serbiaRoutes] = await Promise.all([
+        fetchValhallaRoutes([startPoint, endPoint], 2),
+        fetchRouteAlternatives(startPoint, endPoint, [...normalVia, ...serbiaWaypoints.map((point) => [point.lng, point.lat] as [number, number])]),
       ]);
-      if (toAnconaRoutes.length === 0 || fromIgoumenitsaRoutes.length === 0 || serbiaRoutes.length === 0) {
-        return {
-          ok: false,
-          error: toAnconaRoutes.length === 0 || fromIgoumenitsaRoutes.length === 0
-            ? "De Italiëroute kon niet als twee autoritten met de ferry Ancona–Igoumenitsa worden opgebouwd."
-            : "De landroute via Servië en Bulgarije kon niet door de routeprovider worden opgebouwd.",
-        };
+      const ferryRoute = ferryRoutes.find((candidate) => (candidate.route.ferrySegments?.length ?? 0) > 0);
+      if (serbiaRoutes.length === 0 && !ferryRoute) {
+        return { ok: false, error: "De routeproviders konden geen route via een veerboot of over land opbouwen." };
       }
-      const italyOutbound = toAnconaRoutes[0];
-      const italyInbound = fromIgoumenitsaRoutes[0];
-      // Gebruik de exacte havenposities als eindpunten van de veerbootlijn.
-      // Zo loopt het blauwe traject rechtstreeks over zee en niet via router-snapping op land.
-      const anconaPort: [number, number] = [italyWaypoints[0].lng, italyWaypoints[0].lat];
-      const igoumenitsaPort: [number, number] = [italyWaypoints[1].lng, italyWaypoints[1].lat];
-      const ferryStartIndex = italyOutbound.route.coordinates.length - 1;
-      const ferryEndIndex = ferryStartIndex + 1;
-      const ferryDurationMin = 16 * 60; // indicatieve vaartijd; dienstregeling wordt apart getoond
-      const italyCoordinates: [number, number][] = [
-        ...italyOutbound.route.coordinates.slice(0, -1),
-        anconaPort,
-        igoumenitsaPort,
-        ...italyInbound.route.coordinates.slice(1),
-      ];
-      const italyRoute: RouteResult = {
-        coordinates: italyCoordinates,
-        totalDistanceKm: italyOutbound.route.totalDistanceKm + italyInbound.route.totalDistanceKm,
-        totalTimeMin: italyOutbound.route.totalTimeMin + ferryDurationMin + italyInbound.route.totalTimeMin,
-        ferrySegments: [{
-          startIndex: ferryStartIndex,
-          endIndex: ferryEndIndex,
-          routeKm: italyOutbound.route.totalDistanceKm,
-          durationMin: ferryDurationMin,
-          label: "Autoveerboot Ancona → Igoumenitsa",
-        }],
-      };
-      const ferryStep: RouteStep = {
-        distance: 0,
-        duration: ferryDurationMin * 60,
-        instruction: "Neem de autoveerboot van Ancona naar Igoumenitsa",
-        name: "Autoveerboot Ancona–Igoumenitsa",
-        maneuver: { type: "ferry", location: [italyWaypoints[0].lng, italyWaypoints[0].lat] },
-      };
       specialCandidates = [
-        { base: { route: italyRoute, steps: [...italyOutbound.steps, ferryStep, ...italyInbound.steps] }, label: "Via Italië + veerboot Ancona–Igoumenitsa", waypoints: [...extraWaypoints, ...italyWaypoints] },
-        { base: serbiaRoutes[0], label: "Via Servië + Bulgarije", waypoints: [...extraWaypoints, ...serbiaWaypoints] },
+        ...(ferryRoute ? [{ base: ferryRoute, label: "Via veerboot", waypoints: extraWaypoints }] : []),
+        ...(serbiaRoutes[0] ? [{ base: serbiaRoutes[0], label: "Via Servië + Bulgarije", waypoints: [...extraWaypoints, ...serbiaWaypoints] }] : []),
       ];
       bases = specialCandidates.map((candidate) => candidate.base);
     } else {
-      // "Langs punt": de ingestelde afstand is de MINIMALE afstand tot het punt.
-      // Een route die dichterbij komt dan de gekozen afstand is dus niet geldig.
-      // Normale alternatieven die al ver genoeg uit de buurt blijven, behouden we.
+      // De router levert ook ferry-manoeuvres terug als de overtocht onderdeel
+      // is van de route; die segmenten worden later als aparte zeelijn behandeld.
       bases = await fetchRouteAlternatives(startPoint, endPoint, normalVia);
     }
     if (!isGroningenThessaloniki && corridors.length > 0) {
