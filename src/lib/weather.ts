@@ -23,11 +23,12 @@ function keyFor(points: [number, number][], date?: string, departureTime?: strin
  * Faalt de API of duurt hij te lang, dan geeft dit `null` terug en blijft de
  * app gewoon werken met de lokale zomer/winter/mist-instelling.
  */
-export async function fetchRouteWeather(coords: [number, number][], date?: string): Promise<RouteWeather | null> {
+export async function fetchRouteWeather(coords: [number, number][], date?: string, departureTime?: string): Promise<RouteWeather | null> {
   if (coords.length < 2) return null;
   const points = sampleRoutePoints(coords, 6);
   const today = new Date().toISOString().slice(0, 10);
-  if (date && /^\d{4}-\d{2}-\d{2}$/.test(date) && date !== today) return fetchDayWeather(points, date);
+  if (date && /^\\d{4}-\\d{2}-\\d{2}$/.test(date) && departureTime) return fetchHourlyWeather(points, date, departureTime);
+  if (date && /^\\d{4}-\\d{2}-\\d{2}$/.test(date) && date !== today) return fetchDayWeather(points, date);
   const key = keyFor(points);
   if (cache.has(key)) return cache.get(key) ?? null;
 
