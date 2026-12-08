@@ -242,7 +242,7 @@ function Index() {
     if (base === "Model S" || base === "Model X") return raw.includes("plaid") ? "Plaid" : "AWD";
     if (raw.includes("performance")) return "Performance";
     if (raw.includes("long range") && /(rwd|rear wheel)/.test(raw)) return "Long Range RWD";
-    if (raw.includes("long range") || raw.includes("premium") && /\\bawd\\b/.test(raw) || /\\bawd\\b/.test(raw)) return "Long Range AWD";
+    if (raw.includes("long range") || raw.includes("premium") && /\bawd\b/.test(raw) || /\bawd\b/.test(raw)) return "Long Range AWD";
     return "RWD";
   };
   const selectedVehicleBase = baseModelForVehicleKey(selectedModel);
