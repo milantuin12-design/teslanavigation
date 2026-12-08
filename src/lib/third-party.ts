@@ -49,3 +49,94 @@ export async function lookupThirdPartyCharger(lat: number, lng: number, label: s
     return fallback;
   }
 }
+
+
+const routeCache = new Map<string, Supercharger[]>();
+
+/**
+ * Finds public CCS charging locations along a road route using OpenStreetMap.
+ * Sampling is deliberately bounded to keep long cross-border trips practical.
+ */
+export async function findThirdPartyCcsChargersAlongRoute(
+  coordinates: [number, number][],
+): Promise<Supercharger[]> {
+  if (coordinates.length < 2) return [];
+  const cacheKey = `${coordinates[0][0].toFixed(1)},${coordinates[0][1].toFixed(1)}:${coordinates[coordinates.length - 1][0].toFixed(1)},${coordinates[coordinates.length - 1][1].toFixed(1)}`;
+  const cached = routeCache.get(cacheKey);
+  if (cached) return cached;
+
+  const haversine = (a: [number, number], b: [number, number]) => {
+    const rad = Math.PI / 180;
+    const dLat = (b[1] - a[1]) * rad;
+    const dLng = (b[0] - a[0]) * rad;
+    const h = Math.sin(dLat / 2) ** 2 + Math.cos(a[1] * rad) * Math.cos(b[1] * rad) * Math.sin(dLng / 2) ** 2;
+    return 6371 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
+  };
+  const samples: [number, number][] = [];
+  let travelled = 0;
+  let nextSample = 15;
+  for (let i = 1; i < coordinates.length; i++) {
+    const previous = coordinates[i - 1];
+    const current = coordinates[i];
+    travelled += haversine(previous, current);
+    if (travelled >= nextSample) {
+      samples.push(current);
+      nextSample = travelled + 30;
+    }
+  }
+  samples.push(coordinates[coordinates.length - 1]);
+  const bounded = samples.filter((_, i) => i % Math.max(1, Math.ceil(samples.length / 45)) === 0).slice(0, 45);
+  const clauses = bounded.map(([lng, lat]) =>
+    `node(around:18000,${lat.toFixed(5)},${lng.toFixed(5)})[amenity=charging_station];`
+  ).join("");
+  const query = `[out:json][timeout:12];(${clauses});out body;`;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 13000);
+  try {
+    const response = await fetch(`https://overpass-api.de/api/interpreter?data=${encodeURIComponent(query)}`, {
+      signal: controller.signal,
+      cache: "no-store",
+    });
+    if (!response.ok) return [];
+    const data = await response.json();
+    const seen = new Set<string>();
+    const chargers: Supercharger[] = (data?.elements ?? []).flatMap((element: {
+      type?: string; id?: number; lat?: number; lon?: number; tags?: Record<string, string>;
+    }) => {
+      if (typeof element.lat !== "number" || typeof element.lon !== "number") return [];
+      const tags = element.tags ?? {};
+      if (/private|customers|permit/i.test(tags.access ?? "")) return [];
+      const connectorValues = Object.entries(tags)
+        .filter(([key]) => /socket:.*:type|socket:ccs|charging_station:output/i.test(key))
+        .map(([, value]) => value.toLowerCase());
+      const ccs = connectorValues.some((value) => /ccs|combo|iec.?62196.?3/i.test(value));
+      if (!ccs) return [];
+      const identity = `${element.lat.toFixed(4)},${element.lon.toFixed(4)}`;
+      if (seen.has(identity)) return [];
+      seen.add(identity);
+      const output = Object.entries(tags).find(([key]) => /socket:.*:output|charging_station:output/i.test(key))?.[1] ?? "";
+      const powerMatch = output.match(/(\d+(?:\.\d+)?)\s*kW/i);
+      const maxSpeedKw = powerMatch ? Math.round(Number(powerMatch[1])) : 50;
+      const operator = tags.operator || tags.network || tags.brand || "Publieke aanbieder";
+      return [{
+        id: `osm-ccs-${element.id ?? identity.replace(",", "-")}`,
+        name: tags.name || `${operator} CCS`,
+        city: tags["addr:city"],
+        lat: element.lat,
+        lng: element.lon,
+        maxSpeedKw: Math.max(50, maxSpeedKw),
+        totalStalls: tags.capacity ? Number.parseInt(tags.capacity, 10) || undefined : undefined,
+        connectors: ["CCS"],
+        status: "operational" as const,
+        ownerName: `${operator} (publieke CCS-lader)`,
+        dataSource: "automatic" as const,
+      }];
+    });
+    routeCache.set(cacheKey, chargers);
+    return chargers;
+  } catch {
+    return [];
+  } finally {
+    clearTimeout(timeout);
+  }
+}
