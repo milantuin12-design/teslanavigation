@@ -47,6 +47,7 @@ async function callFerryhopper(arguments_: Record<string, unknown>) {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
+      "Accept": "application/json, text/event-stream",
       "MCP-Protocol-Version": "2026-07-28",
       "User-Agent": "teslanavigation/1.0",
     },
