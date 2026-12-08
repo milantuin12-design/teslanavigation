@@ -1728,6 +1728,7 @@ function Index() {
       batteryCapacityKWhOverride: batteryCapacityOverride,
       chargeTargetPercent,
       maxArrivalAtChargerPercent: chargerArrivalTarget,
+      minSafetyPercent: chargerArrivalTarget,
       preferTrailerFriendly,
       excludeParkingGarage: preferTrailerFriendly,
       avoidLowSpeed,
