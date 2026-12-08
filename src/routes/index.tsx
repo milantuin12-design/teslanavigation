@@ -2713,6 +2713,28 @@ function Index() {
                 return sum + waitMin;
               }, 0)}
             />
+            {routeOptions[selectedRouteIndex]?.route.ferrySegments?.length > 0 && (
+              <div className="mx-3 my-3 rounded-xl border border-sky-500/50 bg-sky-950/30 p-3 text-xs text-slate-100">
+                <div className="flex items-center gap-2 font-semibold text-sky-200"><span className="inline-block h-1 w-6 rounded bg-sky-400" /> VEERBOOT · {routeOptions[selectedRouteIndex]?.route.ferrySegments?.[0]?.label ?? "Overtocht"}</div>
+                {ferrySchedules[selectedRouteIndex] ? (
+                  <div className="mt-2 grid grid-cols-2 gap-2">
+                    <div>Afvaart: <strong>{ferrySchedules[selectedRouteIndex]!.departure.toLocaleString("nl-NL",{weekday:"short",day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"})}</strong></div>
+                    <div>Aankomst: <strong>{ferrySchedules[selectedRouteIndex]!.arrival.toLocaleString("nl-NL",{weekday:"short",day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"})}</strong></div>
+                    <div>Wachten: <strong>{Math.floor(ferrySchedules[selectedRouteIndex]!.waitMinutes/60)} uur {ferrySchedules[selectedRouteIndex]!.waitMinutes%60} min</strong></div>
+                    <div>Vaartijd: <strong>{Math.floor(ferrySchedules[selectedRouteIndex]!.sailingMinutes/60)} uur {ferrySchedules[selectedRouteIndex]!.sailingMinutes%60} min</strong></div>
+                  </div>
+                ) : <div className="mt-2 text-amber-200">Geen afvaartgegevens beschikbaar. Indicatieve vaartijd: {Math.round((routeOptions[selectedRouteIndex]?.route.ferrySegments?.[0]?.durationMin ?? 0)/60)} uur. Controleer de actuele dienstregeling bij de rederij.</div>}
+                <div className="mt-2 flex items-center gap-2"><label htmlFor="ferry-passengers">Passagiers incl. bestuurder</label><input id="ferry-passengers" type="number" min="1" max="9" value={ferryPassengers} onChange={(event)=>setFerryPassengers(Math.max(1,Math.min(9,Number(event.target.value)||1)))} className="w-16 rounded border border-slate-600 bg-slate-900 px-2 py-1 text-white"/></div>
+                <div className="mt-2">Veerbootkosten (indicatie): <strong>€{ferryEstimateEuro.toFixed(2)}</strong>. Deze kosten zijn opgenomen in de totale routekosten.</div>
+                <div className="mt-1 text-amber-200">Indicatie; geen live boekingsprijs of beschikbaarheidscontrole.</div>
+              </div>
+            )}
+            {routeCosts[selectedRouteIndex] !== null && routeCosts[selectedRouteIndex] !== undefined && (
+              <div className="mx-3 mb-3 flex items-center justify-between rounded-xl border border-slate-600 bg-slate-900/70 px-3 py-2 text-sm">
+                <span className="font-medium text-slate-200">Totale reiskosten incl. veerboot</span>
+                <strong className="text-base text-white">€{routeCosts[selectedRouteIndex]!.toFixed(2)}</strong>
+              </div>
+            )}
           </div>}
         </div>
       )}
@@ -2811,23 +2833,7 @@ function Index() {
             )}
 
 
-            {routeOptions[selectedRouteIndex]?.route.ferrySegments?.length > 0 && (
-              <div className="glass-panel mt-2 rounded-xl border-2 border-sky-500/60 bg-sky-950/30 p-3 text-xs text-slate-100">
-                <div className="flex items-center gap-2 font-semibold text-sky-200"><span className="inline-block h-1 w-8 rounded bg-sky-400" /> VEERBOOT · ANCONA → IGOUMENITSA · GRIMALDI LINES</div>
-                {ferrySchedules[selectedRouteIndex] ? (
-                  <div className="mt-2 grid grid-cols-2 gap-2">
-                    <div>Afvaart: <strong>{ferrySchedules[selectedRouteIndex]!.departure.toLocaleString("nl-NL",{weekday:"short",day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"})}</strong></div>
-                    <div>Aankomst: <strong>{ferrySchedules[selectedRouteIndex]!.arrival.toLocaleString("nl-NL",{weekday:"short",day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"})}</strong></div>
-                    <div>Wachten in haven: <strong>{Math.floor(ferrySchedules[selectedRouteIndex]!.waitMinutes/60)} uur {ferrySchedules[selectedRouteIndex]!.waitMinutes%60} min</strong></div>
-                    <div>Vaartijd: <strong>{Math.floor(ferrySchedules[selectedRouteIndex]!.sailingMinutes/60)} uur {ferrySchedules[selectedRouteIndex]!.sailingMinutes%60} min</strong></div>
-                  </div>
-                ) : <div className="mt-2 text-amber-200">Geen afvaart gevonden in de beschikbare dienstregeling. Indicatieve vaartijd: 16 uur. Controleer de actuele afvaart bij Grimaldi.</div>}
-                <div className="mt-2 flex items-center gap-2"><label htmlFor="ferry-passengers">Passagiers incl. bestuurder</label><input id="ferry-passengers" type="number" min="1" max="9" value={ferryPassengers} onChange={(event)=>setFerryPassengers(Math.max(1,Math.min(9,Number(event.target.value)||1)))} className="w-16 rounded border border-slate-600 bg-slate-900 px-2 py-1 text-white"/></div>
-                <div className="mt-2">Indicatieve veerbootkosten: <strong>€{ferryEstimateEuro.toFixed(2)}</strong> (auto + {ferryPassengers} passagier{ferryPassengers===1?"":"s"}). Opgeteld bij de totale routekosten.</div>
-                <div className="mt-1 text-amber-200">Prijsindicatie, geen live boekingsprijs of beschikbaarheidscontrole. Houd rekening met de check-invoorwaarden van de rederij.</div>
-                <a className="mt-2 inline-block text-sky-300 underline" href="https://www.grimaldi-lines.com/en/route/ancona-igoumenitsa/" target="_blank" rel="noreferrer">Bekijk dienstregeling en definitieve prijs bij Grimaldi ↗</a>
-              </div>
-            )}
+
             {route && (
               <Button size="sm" variant="outline" className="dark bg-background/90 text-foreground border-border" onClick={() => setShowAllChargers((v) => !v)}>
                 {showAllChargers ? "Alleen laders van mijn route" : "Alles tonen"}
