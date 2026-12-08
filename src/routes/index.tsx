@@ -1616,7 +1616,7 @@ function Index() {
     // Gebruik, wanneer live files zijn ingeschakeld, dezelfde verkeersroute
     // en reistijd ook voor het energieverbruik. Zo wordt stapvoets verkeer
     // niet behandeld alsof de auto de vrije-doorstromingssnelheid rijdt.
-    const trafficRouteForEnergy = onlineTraffic && !isFutureTrip && !extraWaypoints.some((point) => point.corridor)
+    const trafficRouteForEnergy = onlineTraffic && !isFutureTrip && !base.route.ferrySegments?.length && !extraWaypoints.some((point) => point.corridor)
       ? await fetchTrafficRoutesFn({
           origin: fromCoord,
           destination: toCoord,
@@ -1626,7 +1626,8 @@ function Index() {
         }).then((routes) => routes?.[0] ?? null).catch(() => null)
       : null;
     const speedDistanceKm = trafficRouteForEnergy?.totalDistanceKm ?? base.route.totalDistanceKm;
-    const speedTimeMin = trafficRouteForEnergy?.totalTimeMin ?? base.route.totalTimeMin;
+    const ferryDurationMin = (base.route.ferrySegments ?? []).reduce((sum, segment) => sum + segment.durationMin, 0);
+    const speedTimeMin = trafficRouteForEnergy?.totalTimeMin ?? Math.max(1, base.route.totalTimeMin - ferryDurationMin);
     const avgSpeedKmh = speedTimeMin > 0
       ? (speedDistanceKm / speedTimeMin) * 60
       : 90;
@@ -1945,20 +1946,47 @@ function Index() {
         { lat: 44.7866, lng: 20.4489, label: "Belgrado (Servië)", corridor: false, radiusKm: 20, charge: false, chargeTo: 100, chargeMode: "none" },
         { lat: 42.6977, lng: 23.3219, label: "Sofia (Bulgarije)", corridor: false, radiusKm: 20, charge: false, chargeTo: 100, chargeMode: "none" },
       ];
-      const [italyRoutes, serbiaRoutes] = await Promise.all([
-        fetchRouteAlternatives(startPoint, endPoint, [...normalVia, ...italyWaypoints.map((w) => [w.lng, w.lat] as [number, number])]),
+      // Routeer de Italiaanse variant in twee afzonderlijke autoritten.
+      // Een gewone autorouter kan geen ferry als een berijdbare weg behandelen.
+      const [toAnconaRoutes, fromIgoumenitsaRoutes, serbiaRoutes] = await Promise.all([
+        fetchRouteAlternatives(startPoint, [italyWaypoints[0].lng, italyWaypoints[0].lat], normalVia),
+        fetchRouteAlternatives([italyWaypoints[1].lng, italyWaypoints[1].lat], endPoint, []),
         fetchRouteAlternatives(startPoint, endPoint, [...normalVia, ...serbiaWaypoints.map((w) => [w.lng, w.lat] as [number, number])]),
       ]);
-      if (italyRoutes.length === 0 || serbiaRoutes.length === 0) {
+      if (toAnconaRoutes.length === 0 || fromIgoumenitsaRoutes.length === 0 || serbiaRoutes.length === 0) {
         return {
           ok: false,
-          error: italyRoutes.length === 0
-            ? "De Italiëroute via de autoveerboot Ancona–Igoumenitsa kon niet door de routeprovider worden opgebouwd."
+          error: toAnconaRoutes.length === 0 || fromIgoumenitsaRoutes.length === 0
+            ? "De Italiëroute kon niet als twee autoritten met de ferry Ancona–Igoumenitsa worden opgebouwd."
             : "De landroute via Servië en Bulgarije kon niet door de routeprovider worden opgebouwd.",
         };
       }
+      const italyOutbound = toAnconaRoutes[0];
+      const italyInbound = fromIgoumenitsaRoutes[0];
+      const ferryStartIndex = italyOutbound.route.coordinates.length - 1;
+      const ferryEndIndex = ferryStartIndex + 1;
+      const ferryDurationMin = 16 * 60; // indicatieve vaartijd; actuele afvaart/vertrektijd moet apart worden bevestigd
+      const italyRoute: RouteResult = {
+        coordinates: [...italyOutbound.route.coordinates, ...italyInbound.route.coordinates],
+        totalDistanceKm: italyOutbound.route.totalDistanceKm + italyInbound.route.totalDistanceKm,
+        totalTimeMin: italyOutbound.route.totalTimeMin + ferryDurationMin + italyInbound.route.totalTimeMin,
+        ferrySegments: [{
+          startIndex: ferryStartIndex,
+          endIndex: ferryEndIndex,
+          routeKm: italyOutbound.route.totalDistanceKm,
+          durationMin: ferryDurationMin,
+          label: "Autoveerboot Ancona → Igoumenitsa",
+        }],
+      };
+      const ferryStep: RouteStep = {
+        distance: 0,
+        duration: ferryDurationMin * 60,
+        instruction: "Neem de autoveerboot van Ancona naar Igoumenitsa",
+        name: "Autoveerboot Ancona–Igoumenitsa",
+        maneuver: { type: "ferry", location: [italyWaypoints[0].lng, italyWaypoints[0].lat] },
+      };
       specialCandidates = [
-        { base: italyRoutes[0], label: "Via Italië + veerboot Ancona–Igoumenitsa", waypoints: [...extraWaypoints, ...italyWaypoints] },
+        { base: { route: italyRoute, steps: [...italyOutbound.steps, ferryStep, ...italyInbound.steps] }, label: "Via Italië + veerboot Ancona–Igoumenitsa", waypoints: [...extraWaypoints, ...italyWaypoints] },
         { base: serbiaRoutes[0], label: "Via Servië + Bulgarije", waypoints: [...extraWaypoints, ...serbiaWaypoints] },
       ];
       bases = specialCandidates.map((candidate) => candidate.base);
