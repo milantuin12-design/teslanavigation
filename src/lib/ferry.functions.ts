@@ -19,6 +19,24 @@ type FerrySailing = {
   hasVehicles: boolean;
 };
 
+type FerryhopperSearchResponse = {
+  legs?: Array<{
+    options?: Array<{
+      id: string;
+      segments?: Array<{
+        departurePort?: { name?: string };
+        arrivalPort?: { name?: string };
+        departureDateTime?: string;
+        arrivalDateTime?: string;
+        ownerCompany?: { name?: string };
+        vessel?: { name?: string };
+        accommodations?: Array<{ expectedPrice?: { totalPriceInCents?: number } }>;
+        hasVehicles?: boolean;
+      }>;
+    }>;
+  }>;
+};
+
 async function reverseGeocodePort(lat: number, lon: number): Promise<string | null> {
   const url = new URL("https://nominatim.openstreetmap.org/reverse");
   url.searchParams.set("format", "jsonv2");
@@ -112,18 +130,7 @@ export const searchFerrySailings = createServerFn({ method: "POST" })
       const nextDepartureDate = [nextDate.getFullYear(), String(nextDate.getMonth() + 1).padStart(2, "0"), String(nextDate.getDate()).padStart(2, "0")].join("-");
       const results = await Promise.all([departureDate, nextDepartureDate].map((date) =>
         callFerryhopper({ legs: [{ departureLocation: departurePort, arrivalLocation: arrivalPort, departureDate: date }] })
-      )) as Array<{
-        legs?: { options?: Array<{ id: string; segments?: Array<{
-          departurePort?: { name?: string };
-          arrivalPort?: { name?: string };
-          departureDateTime?: string;
-          arrivalDateTime?: string;
-          ownerCompany?: { name?: string };
-          vessel?: { name?: string };
-          accommodations?: Array<{ expectedPrice?: { totalPriceInCents?: number } }>;
-          hasVehicles?: boolean;
-        }> }> }[];
-      };
+      )) as FerryhopperSearchResponse[];
       const options = results.flatMap((result) => result.legs?.[0]?.options ?? []);
       const sailings: FerrySailing[] = options.flatMap((option) => {
         const segment = option.segments?.[0];
