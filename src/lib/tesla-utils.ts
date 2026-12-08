@@ -377,6 +377,7 @@ function getCachedChargersNearRoute(
   routeCoords: [number, number][],
   chargers: Supercharger[],
   maxDistanceKm: number,
+  ferrySegments: { startIndex: number; endIndex: number }[] = [],
 ): Supercharger[] {
   let byFilter = nearbyRouteChargerCache.get(routeCoords);
   if (!byFilter) {
@@ -388,7 +389,7 @@ function getCachedChargersNearRoute(
   const cacheKey = `${maxDistanceKm}|${chargers.map((charger) => charger.id ?? charger.name).join("\u001f")}`;
   const cached = byFilter.get(cacheKey);
   if (cached) return cached;
-  const result = findChargersNearRoute(routeCoords, chargers, maxDistanceKm);
+  const result = findChargersNearRoute(routeCoords, chargers, maxDistanceKm, ferrySegments);
   byFilter.set(cacheKey, result);
   return result;
 }
@@ -400,6 +401,7 @@ const routeSegmentGridCache = new WeakMap<[number, number][], Map<number, RouteS
 function getRouteSegmentGrid(
   routeCoords: [number, number][],
   maxDistanceKm: number,
+  ferrySegments: { startIndex: number; endIndex: number }[] = [],
 ): RouteSegmentGrid {
   let byRadius = routeSegmentGridCache.get(routeCoords);
   if (!byRadius) {
@@ -413,6 +415,7 @@ function getRouteSegmentGrid(
   const cell = ROUTE_SEGMENT_GRID_DEGREES;
   const cellKey = (x: number, y: number) => `${x},${y}`;
   for (let i = 0; i < routeCoords.length - 1; i++) {
+    if (ferrySegments.some((segment) => i >= segment.startIndex && i < segment.endIndex)) continue;
     const [aLng, aLat] = routeCoords[i];
     const [bLng, bLat] = routeCoords[i + 1];
     const midLat = (aLat + bLat) / 2;
@@ -438,13 +441,14 @@ function getRouteSegmentGrid(
 export function findChargersNearRoute(
   routeCoords: [number, number][],
   chargers: Supercharger[],
-  maxDistanceKm: number = 5
+  maxDistanceKm: number = 5,
+  ferrySegments: { startIndex: number; endIndex: number }[] = [],
 ): Supercharger[] {
   if (routeCoords.length < 2 || chargers.length === 0) return [];
   // Bouw één ruimtelijke index van routesegmenten. In plaats van voor elke
   // Supercharger alle routepunten te scannen, testen we alleen segmenten in
   // dezelfde geografische gridcel. De exacte afstandscontrole blijft intact.
-  const grid = getRouteSegmentGrid(routeCoords, maxDistanceKm);
+  const grid = getRouteSegmentGrid(routeCoords, maxDistanceKm, ferrySegments);
   const cell = ROUTE_SEGMENT_GRID_DEGREES;
   const nearby: Supercharger[] = [];
   for (const charger of chargers) {
@@ -656,8 +660,8 @@ export function calculateChargingStops(
 
   // De batterij-what-if-berekeningen gebruiken dezelfde filters; hergebruik
   // daarom de routekandidaten in plaats van alle routepunten opnieuw te scannen.
-  const nearChargers = getCachedChargersNearRoute(route.coordinates, filtered, 20);
-  const routeDist = buildRouteDistanceIndex(route.coordinates);
+  const nearChargers = getCachedChargersNearRoute(route.coordinates, filtered, 20, route.ferrySegments);
+  const routeDist = buildRouteDistanceIndex(route.coordinates, route.ferrySegments);
   // Cache ook de projectie per route/station; +5%, -5% en eventuele retry
   // hoeven daardoor niet opnieuw ieder routepunt voor elk station te scannen.
   let positionCache = routeChargerPositionCache.get(route.coordinates);
@@ -687,8 +691,12 @@ export function calculateChargingStops(
   const kWhPerPercent = packKWh / 100;
 
 
-  const kmPerMin = route.totalDistanceKm > 0 && route.totalTimeMin > 0
-    ? route.totalDistanceKm / route.totalTimeMin
+  const ferryMinutesTotal = (route.ferrySegments ?? []).reduce((sum, segment) => sum + segment.durationMin, 0);
+  const ferryMinutesBefore = (routeKm: number) => (route.ferrySegments ?? [])
+    .filter((segment) => segment.routeKm <= routeKm)
+    .reduce((sum, segment) => sum + segment.durationMin, 0);
+  const kmPerMin = route.totalDistanceKm > 0 && route.totalTimeMin > ferryMinutesTotal
+    ? route.totalDistanceKm / (route.totalTimeMin - ferryMinutesTotal)
     : 1.5;
 
   if (nearChargers.length === 0 && pendingForced.length === 0) {
@@ -794,7 +802,7 @@ export function calculateChargingStops(
       if (maxDetourKm > 0 && distFromRoute * 2 > maxDetourKm) continue;
       if (maxDistanceBetweenStopsKm > 0 && travelKm > maxDistanceBetweenStopsKm) continue;
 
-      const travelMin = travelKm / kmPerMin;
+      const travelMin = travelKm / kmPerMin + Math.max(0, ferryMinutesBefore(chargerRouteKm) - ferryMinutesBefore(currentPositionKm));
       const estArrival = new Date(departureTime.getTime() + (elapsedMin + travelMin) * 60000);
       if (!isChargerOpenAt(c, estArrival)) continue;
 
@@ -1039,14 +1047,18 @@ const routeChargerPositionCache = new WeakMap<
 >();
 const routeDistanceIndexCache = new WeakMap<[number, number][], number[]>();
 
-function buildRouteDistanceIndex(routeCoords: [number, number][]): number[] {
+function buildRouteDistanceIndex(
+  routeCoords: [number, number][],
+  ferrySegments: { startIndex: number; endIndex: number }[] = [],
+): number[] {
   const cached = routeDistanceIndexCache.get(routeCoords);
   if (cached) return cached;
   const dists: number[] = [0];
   for (let i = 1; i < routeCoords.length; i++) {
     const [aLng, aLat] = routeCoords[i - 1];
     const [bLng, bLat] = routeCoords[i];
-    dists.push(dists[i - 1] + haversineDistance(aLat, aLng, bLat, bLng));
+    const isFerryGap = ferrySegments.some((segment) => i - 1 >= segment.startIndex && i - 1 < segment.endIndex);
+    dists.push(dists[i - 1] + (isFerryGap ? 0 : haversineDistance(aLat, aLng, bLat, bLng)));
   }
   routeDistanceIndexCache.set(routeCoords, dists);
   return dists;
