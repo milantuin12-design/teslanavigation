@@ -1085,8 +1085,25 @@ export function distanceToRoute(lat: number, lng: number, routeCoords: [number, 
   return best;
 }
 
-export function projectOntoRoute(lat: number, lng: number, routeCoords: [number, number][]): { km: number; index: number } {
+export function projectOntoRoute(
+  lat: number,
+  lng: number,
+  routeCoords: [number, number][],
+  ferrySegments: { startIndex: number; endIndex: number }[] = [],
+): { km: number; index: number } {
   const idx = findNearestCoordIndex(routeCoords, [lng, lat]);
+  // Een overtocht is geen gereden afstand. Gebruik bij ferrygeometrie daarom
+  // een eigen cumulatieve index die de zeelijn volledig overslaat.
+  if (ferrySegments.length > 0) {
+    const dists: number[] = [0];
+    for (let i = 1; i < routeCoords.length; i++) {
+      const [aLng, aLat] = routeCoords[i - 1];
+      const [bLng, bLat] = routeCoords[i];
+      const isFerryGap = ferrySegments.some((segment) => i - 1 >= segment.startIndex && i - 1 < segment.endIndex);
+      dists.push(dists[i - 1] + (isFerryGap ? 0 : haversineDistance(aLat, aLng, bLat, bLat)));
+    }
+    return { km: dists[idx], index: idx };
+  }
   const dists = buildRouteDistanceIndex(routeCoords);
   return { km: dists[idx], index: idx };
 }
