@@ -51,11 +51,11 @@ export function selectVehicleYearSpec(models: VehicleModel[], modelYear: number)
   );
   if (yearRows.length === 0) return null;
 
-  const generationRows = yearRows.filter((vehicle) =>
+  const candidates = yearRows.filter((vehicle) =>
     (vehicle.productionYearFrom == null || modelYear >= vehicle.productionYearFrom)
     && (vehicle.productionYearTo == null || modelYear <= vehicle.productionYearTo),
   );
-  const candidates = generationRows.length > 0 ? generationRows : yearRows;
+  if (candidates.length === 0) return null;
   return [...candidates].sort((a, b) => {
     const aStart = a.productionYearFrom ?? -1;
     const bStart = b.productionYearFrom ?? -1;
