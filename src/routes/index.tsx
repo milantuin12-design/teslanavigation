@@ -1974,7 +1974,7 @@ function Index() {
     const fixedStops = result.stops
       .map((stop) => ({
         ...stop,
-        distanceFromStart: Math.round(projectOntoRoute(stop.charger.lat, stop.charger.lng, finalResult.route.coordinates).km),
+        distanceFromStart: Math.round(projectOntoRoute(stop.charger.lat, stop.charger.lng, finalResult.route.coordinates, finalResult.route.ferrySegments).km),
       }))
       .sort((a, b) => a.distanceFromStart - b.distanceFromStart)
       .map((stop, idx) => {
