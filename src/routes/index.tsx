@@ -225,36 +225,36 @@ interface RoutePlan {
 }
 
 type EuroRates = Record<string, number>;
-type FerrySchedule = { departure: Date; arrival: Date; waitMinutes: number; sailingMinutes: number };
-function nextAnconaIgoumenitsaDeparture(arrivalAtPort: Date): FerrySchedule | null {
-  const summer = (date: Date) => date >= new Date(2027, 6, 5) && date <= new Date(2027, 8, 19);
-  const runs = (date: Date) => {
-    const y=date.getFullYear(), m=date.getMonth(), d=date.getDate(), day=date.getDay();
-    if (y===2026 && m===11 && d>=21) return [0,1,2].includes(day);
-    if (y===2027 && m===0 && d<=10) return [0,1,2,4,5,6].includes(day);
-    return [0,1,2,3,5,6].includes(day);
-  };
-  for(let n=0;n<15;n++){
-    const day=new Date(arrivalAtPort); day.setDate(day.getDate()+n);
-    if(!runs(day)) continue;
-    const departure=new Date(day); departure.setHours(19,30,0,0);
-    if(departure<arrivalAtPort) continue;
-    const arrival=new Date(departure); arrival.setDate(arrival.getDate()+1);
-    const summerLate=summer(departure)&&[4,5].includes(departure.getDay());
-    arrival.setHours(summerLate?17:18,summerLate?30:0,0,0);
-    return {departure,arrival,waitMinutes:Math.max(0,Math.round((departure.getTime()-arrivalAtPort.getTime())/60000)),sailingMinutes:Math.round((arrival.getTime()-departure.getTime())/60000)};
-  }
-  return null;
-}
-function ferryScheduleForPlan(plan: RoutePlan, departure: Date): FerrySchedule | null {
-  const segment=plan.route.ferrySegments?.[0]; if(!segment) return null;
-  const ferryMinutes=(plan.route.ferrySegments??[]).reduce((s,x)=>s+x.durationMin,0);
-  const drivingMinutes=Math.max(0,plan.route.totalTimeMin-ferryMinutes);
-  const driveToPort=plan.route.totalDistanceKm>0?drivingMinutes*segment.routeKm/plan.route.totalDistanceKm:0;
-  return nextAnconaIgoumenitsaDeparture(new Date(departure.getTime()+driveToPort*60000));
-}
-
-
+type FerryLookup = {
+  departurePort: string;
+  arrivalPort: string;
+  arrivalAtPort: string;
+  sailings: Array<{
+    id: string;
+    departure: string;
+    arrival: string;
+    departurePort: string;
+    arrivalPort: string;
+    operator: string;
+    vessel: string;
+    priceFromEuro: number | null;
+    hasVehicles: boolean;
+  }>;
+  source: "Ferryhopper";
+} | null;
+type FerrySchedule = {
+  departure: Date;
+  arrival: Date;
+  arrivalAtPort: Date;
+  waitMinutes: number;
+  sailingMinutes: number;
+  departurePort: string;
+  arrivalPort: string;
+  operator: string;
+  vessel: string;
+  priceFromEuro: number | null;
+  hasVehicles: boolean;
+};
 function convertToEuro(amount: number, currency: string | undefined, rates: EuroRates): number | null {
   const code = (currency || "EUR").trim().toUpperCase();
   if (!Number.isFinite(amount)) return null;
@@ -305,6 +305,7 @@ function Index() {
   const [catalogueVehicles, setCatalogueVehicles] = useState<VehicleModel[]>([]);
   const listCatalogueFn = useServerFn(listPublishedVehicleModels);
   const fetchTrafficRoutesFn = useServerFn(fetchTrafficRoutes);
+  const searchFerrySailingsFn = useServerFn(searchFerrySailings);
   useEffect(() => { let active = true; void listCatalogueFn().then((rows) => { if (active) setCatalogueVehicles(rows as VehicleModel[]); }).catch(() => { if (active) setCatalogueVehicles([]); }); return () => { active = false; }; }, []);
   const [savedVehicles, setSavedVehicles] = useState<SavedVehicle[]>([]);
   const [selectedVehicleId, setSelectedVehicleId] = useState("");
@@ -795,7 +796,7 @@ function Index() {
   const [isSelfRoute, setIsSelfRoute] = useState(false);
   const [routeOptions, setRouteOptions] = useState<RoutePlan[]>([]);
   const [selectedRouteIndex, setSelectedRouteIndex] = useState(0);
-  const [ferryPassengers, setFerryPassengers] = useState(1);
+  const [ferrySearchResults, setFerrySearchResults] = useState<Record<number, FerryLookup>>({});
   const [eurRates, setEurRates] = useState<EuroRates>({});
   useEffect(() => {
     let active = true;
@@ -820,8 +821,63 @@ function Index() {
     });
     return () => { active = false; };
   }, [routeOptions]);
-  // Bereken eerst de vaarschema's: routeTotalMinutes gebruikt deze tijdens render.
-  const ferrySchedules = routeOptions.map((plan) => ferryScheduleForPlan(plan, departureDate));
+  // Zoek echte afvaarten voor iedere herkende overtocht. De aankomsttijd in de haven
+  // wordt afgeleid van de rijtijd tot het begin van het ferrysegment.
+  useEffect(() => {
+    let active = true;
+    const loadFerries = async () => {
+      const entries = await Promise.all(routeOptions.map(async (plan, index) => {
+        const segment = plan.route.ferrySegments?.[0];
+        if (!segment) return [index, null] as const;
+        const from = plan.route.coordinates[segment.startIndex];
+        const to = plan.route.coordinates[segment.endIndex];
+        if (!from || !to) return [index, null] as const;
+        const ferryMinutes = (plan.route.ferrySegments ?? []).reduce((sum, item) => sum + item.durationMin, 0);
+        const drivingMinutes = Math.max(0, plan.route.totalTimeMin - ferryMinutes);
+        const driveToPort = plan.route.totalDistanceKm > 0
+          ? drivingMinutes * segment.routeKm / plan.route.totalDistanceKm
+          : 0;
+        const arrivalAtPort = new Date(departureDate.getTime() + driveToPort * 60000);
+        try {
+          const result = await searchFerrySailingsFn({
+            from: { lat: from[1], lng: from[0] },
+            to: { lat: to[1], lng: to[0] },
+            arrivalAtPort: arrivalAtPort.toISOString(),
+          });
+          return [index, result as FerryLookup] as const;
+        } catch {
+          return [index, null] as const;
+        }
+      }));
+      if (active) setFerrySearchResults(Object.fromEntries(entries));
+    };
+    void loadFerries();
+    return () => { active = false; };
+  }, [routeOptions, departureDate, searchFerrySailingsFn]);
+
+  // Live schema en prijzen komen van Ferryhopper; geen vaste vaartijden of vaste tarieven.
+  const ferrySchedules = routeOptions.map((plan, index): FerrySchedule | null => {
+    const lookup = ferrySearchResults[index];
+    const sailing = lookup?.sailings?.[0];
+    if (!lookup || !sailing) return null;
+    const arrivalAtPort = new Date(lookup.arrivalAtPort);
+    const departure = new Date(sailing.departure);
+    const arrival = new Date(sailing.arrival);
+    if (!Number.isFinite(departure.getTime()) || !Number.isFinite(arrival.getTime())) return null;
+    return {
+      departure,
+      arrival,
+      arrivalAtPort,
+      waitMinutes: Math.max(0, Math.round((departure.getTime() - arrivalAtPort.getTime()) / 60000)),
+      sailingMinutes: Math.max(0, Math.round((arrival.getTime() - departure.getTime()) / 60000)),
+      departurePort: sailing.departurePort,
+      arrivalPort: sailing.arrivalPort,
+      operator: sailing.operator,
+      vessel: sailing.vessel,
+      priceFromEuro: sailing.priceFromEuro,
+      hasVehicles: sailing.hasVehicles,
+    };
+  });
   const routeTotalMinutes = (plan: RoutePlan, index: number) => {
     const schedule = ferrySchedules[index];
     const plannedFerryMinutes = (plan.route.ferrySegments ?? []).reduce((sum, segment) => sum + segment.durationMin, 0);
@@ -831,12 +887,15 @@ function Index() {
   const fastestRouteIndex = routeOptions.length ? routeOptions.reduce((best, plan, i) =>
     routeTotalMinutes(plan, i) < routeTotalMinutes(routeOptions[best], best) ? i : best, 0) : -1;
   const fewestStopsIndex = routeOptions.length ? routeOptions.reduce((best, plan, i) => plan.stops.length < routeOptions[best].stops.length ? i : best, 0) : -1;
-  const ferryEstimateEuro = 101 + 85 * Math.max(1, ferryPassengers);
-  const routeCosts = routeOptions.map((plan) => {
+  const routeCosts = routeOptions.map((plan, index) => {
     const base = estimateRouteCost(plan, departureDate, selectedModel, packKWh, carMaxKwOverride, eurRates);
     const hasFerry = Boolean(plan.route.ferrySegments?.length);
-    // Ferrykosten moeten ook zichtbaar blijven als er op deze route geen laadstop is.
-    return base === null && !hasFerry ? null : (base ?? 0) + (hasFerry ? ferryEstimateEuro : 0);
+    const ferryStartingPrice = hasFerry ? ferrySchedules[index]?.priceFromEuro : 0;
+    // Geen verzonnen autotarief: zonder Ferryhopper-prijs blijft het totaal onbekend.
+    if (hasFerry && ferryStartingPrice == null) return null;
+    if (base === null && plan.stops.length > 0) return null;
+    if (!hasFerry && base === null) return null;
+    return (base ?? 0) + (ferryStartingPrice ?? 0);
   });
   const pricedRoutes = routeCosts.map((cost, index) => ({ cost, index })).filter((item): item is { cost: number; index: number } => item.cost !== null);
   const cheapestRouteIndex = pricedRoutes.length ? pricedRoutes.reduce((best, item) => item.cost < best.cost ? item : best).index : -1;
@@ -2769,23 +2828,28 @@ function Index() {
             />
             {routeOptions[selectedRouteIndex]?.route.ferrySegments?.length > 0 && (
               <div className="mx-3 my-3 rounded-xl border border-sky-500/50 bg-sky-950/30 p-3 text-xs text-slate-100">
-                <div className="flex items-center gap-2 font-semibold text-sky-200"><span className="inline-block h-1 w-6 rounded bg-sky-400" /> VEERBOOT · {routeOptions[selectedRouteIndex]?.route.ferrySegments?.[0]?.label ?? "Overtocht"}</div>
+                <div className="flex items-center gap-2 font-semibold text-sky-200"><span className="inline-block h-1 w-6 rounded bg-sky-400" /> VEERBOOT · {ferrySchedules[selectedRouteIndex] ? ferrySchedules[selectedRouteIndex]!.departurePort + " → " + ferrySchedules[selectedRouteIndex]!.arrivalPort : (routeOptions[selectedRouteIndex]?.route.ferrySegments?.[0]?.label ?? "Overtocht")}</div>
                 {ferrySchedules[selectedRouteIndex] ? (
-                  <div className="mt-2 grid grid-cols-2 gap-2">
-                    <div>Afvaart: <strong>{ferrySchedules[selectedRouteIndex]!.departure.toLocaleString("nl-NL",{weekday:"short",day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"})}</strong></div>
-                    <div>Aankomst: <strong>{ferrySchedules[selectedRouteIndex]!.arrival.toLocaleString("nl-NL",{weekday:"short",day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"})}</strong></div>
-                    <div>Wachten: <strong>{Math.floor(ferrySchedules[selectedRouteIndex]!.waitMinutes/60)} uur {ferrySchedules[selectedRouteIndex]!.waitMinutes%60} min</strong></div>
-                    <div>Vaartijd: <strong>{Math.floor(ferrySchedules[selectedRouteIndex]!.sailingMinutes/60)} uur {ferrySchedules[selectedRouteIndex]!.sailingMinutes%60} min</strong></div>
-                  </div>
-                ) : <div className="mt-2 text-amber-200">Geen afvaartgegevens beschikbaar. Indicatieve vaartijd: {Math.round((routeOptions[selectedRouteIndex]?.route.ferrySegments?.[0]?.durationMin ?? 0)/60)} uur. Controleer de actuele dienstregeling bij de rederij.</div>}
-                <div className="mt-2 flex items-center gap-2"><label htmlFor="ferry-passengers">Passagiers incl. bestuurder</label><input id="ferry-passengers" type="number" min="1" max="9" value={ferryPassengers} onChange={(event)=>setFerryPassengers(Math.max(1,Math.min(9,Number(event.target.value)||1)))} className="w-16 rounded border border-slate-600 bg-slate-900 px-2 py-1 text-white"/></div>
-                <div className="mt-2">Veerbootkosten (indicatie): <strong>€{ferryEstimateEuro.toFixed(2)}</strong>. Deze kosten zijn opgenomen in de totale routekosten.</div>
-                <div className="mt-1 text-amber-200">Indicatie; geen live boekingsprijs of beschikbaarheidscontrole.</div>
+                  <>
+                    <div className="mt-2 grid grid-cols-2 gap-2">
+                      <div>Afvaart: <strong>{ferrySchedules[selectedRouteIndex]!.departure.toLocaleString("nl-NL",{weekday:"short",day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"})}</strong></div>
+                      <div>Aankomst: <strong>{ferrySchedules[selectedRouteIndex]!.arrival.toLocaleString("nl-NL",{weekday:"short",day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"})}</strong></div>
+                      <div>Wachten: <strong>{Math.floor(ferrySchedules[selectedRouteIndex]!.waitMinutes/60)} uur {ferrySchedules[selectedRouteIndex]!.waitMinutes%60} min</strong></div>
+                      <div>Vaartijd: <strong>{Math.floor(ferrySchedules[selectedRouteIndex]!.sailingMinutes/60)} uur {ferrySchedules[selectedRouteIndex]!.sailingMinutes%60} min</strong></div>
+                    </div>
+                    <div className="mt-2">Rederij: <strong>{ferrySchedules[selectedRouteIndex]!.operator}</strong> · Schip: <strong>{ferrySchedules[selectedRouteIndex]!.vessel}</strong></div>
+                    <div className="mt-2">Ferryhopper vanafprijs: <strong>{ferrySchedules[selectedRouteIndex]!.priceFromEuro == null ? "niet beschikbaar" : "€" + ferrySchedules[selectedRouteIndex]!.priceFromEuro!.toFixed(2)}</strong></div>
+                    <div className="mt-1 text-amber-200">Indicatieve vanafprijs, niet gepersonaliseerd. Een voertuigtoeslag kan ontbreken; controleer het definitieve autotarief bij het boeken.</div>
+                    {!ferrySchedules[selectedRouteIndex]!.hasVehicles && <div className="mt-1 text-amber-200">Deze afvaart toont geen voertuigbeschikbaarheid.</div>}
+                  </>
+                ) : (
+                  <div className="mt-2 text-amber-200">Geen actuele afvaart gevonden voor de berekende aankomsttijd in de haven. De route toont de herkende overtocht, maar er wordt geen vertrektijd of prijs verzonnen.</div>
+                )}
               </div>
             )}
             {routeCosts[selectedRouteIndex] !== null && routeCosts[selectedRouteIndex] !== undefined && (
               <div className="mx-3 mb-3 flex items-center justify-between rounded-xl border border-slate-600 bg-slate-900/70 px-3 py-2 text-sm">
-                <span className="font-medium text-slate-200">Totale reiskosten incl. veerboot</span>
+                <span className="font-medium text-slate-200">Totale indicatieve kosten incl. veerboot-vanafprijs</span>
                 <strong className="text-base text-white">€{routeCosts[selectedRouteIndex]!.toFixed(2)}</strong>
               </div>
             )}
