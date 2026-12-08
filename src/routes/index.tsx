@@ -1575,7 +1575,7 @@ function Index() {
       elevationWeather = await Promise.race<ElevationWeather>([
         Promise.all([
           fetchElevationProfile(base.route.coordinates),
-          fetchRouteWeather(base.route.coordinates, tripDate || undefined),
+          fetchRouteWeather(base.route.coordinates, tripDate || [departureDate.getFullYear(), String(departureDate.getMonth() + 1).padStart(2, "0"), String(departureDate.getDate()).padStart(2, "0")].join("-"), departTime || departureDate.toTimeString().slice(0, 5)),
         ]),
         new Promise<ElevationWeather>((resolve) => {
           setTimeout(() => resolve([null, null]), 1600);
