@@ -205,7 +205,7 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
   const labelTileRef = useRef<L.TileLayer | null>(null);
   const markersRef = useRef<L.LayerGroup>(L.layerGroup());
   const clusterRef = useRef<L.MarkerClusterGroup | null>(null);
-  const routeRef = useRef<L.Polyline | null>(null);
+  const routeRef = useRef<L.LayerGroup | null>(null);
   const routeVariantsRef = useRef<L.LayerGroup>(L.layerGroup());
   const trafficLayerRef = useRef<L.LayerGroup>(L.layerGroup());
   const currentMarkerRef = useRef<L.Marker | null>(null);
@@ -809,16 +809,31 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
       const variantEntries = Object.entries(routeVariants || {}).filter((entry): entry is [string, RouteResult] => !!entry[1]);
       if (variantEntries.length > 1) {
         variantEntries.forEach(([type, variantRoute]) => {
-          const latLngs: L.LatLngExpression[] = variantRoute.coordinates.map(([lng, lat]) => [lat, lng] as L.LatLngExpression);
           const selected = type === selectedRouteType;
-          const polyline = L.polyline(latLngs, {
+          const style = {
             color: selected ? ((variantRoute.trafficDelayMin ?? 0) >= 20 ? '#ef4444' : (variantRoute.trafficDelayMin ?? 0) >= 8 ? '#f59e0b' : '#3b82f6') : '#94a3b8',
             weight: selected ? 5 : 3,
             opacity: selected ? 0.95 : 0.55,
             smoothFactor: 1,
-          });
-          routeVariantsRef.current.addLayer(polyline);
-          if (selected) routeRef.current = polyline;
+          };
+          const routeGroup = L.layerGroup();
+          const ferry = variantRoute.ferrySegments ?? [];
+          let cursor = 0;
+          for (const crossing of ferry) {
+            const roadBefore = variantRoute.coordinates.slice(cursor, crossing.startIndex + 1);
+            if (roadBefore.length > 1) routeGroup.addLayer(L.polyline(roadBefore.map(([lng, lat]) => [lat, lng] as L.LatLngExpression), style));
+            const seaLeg = variantRoute.coordinates.slice(crossing.startIndex, crossing.endIndex + 1);
+            if (seaLeg.length > 1) routeGroup.addLayer(L.polyline(seaLeg.map(([lng, lat]) => [lat, lng] as L.LatLngExpression), {
+              color: selected ? '#0ea5e9' : '#94a3b8', weight: selected ? 5 : 3, opacity: selected ? 1 : 0.6,
+              dashArray: '10 9', lineCap: 'round', smoothFactor: 0,
+            }));
+            cursor = crossing.endIndex;
+          }
+          const roadAfter = variantRoute.coordinates.slice(cursor);
+          if (roadAfter.length > 1) routeGroup.addLayer(L.polyline(roadAfter.map(([lng, lat]) => [lat, lng] as L.LatLngExpression), style));
+          if (ferry.length === 0) routeGroup.addLayer(L.polyline(variantRoute.coordinates.map(([lng, lat]) => [lat, lng] as L.LatLngExpression), style));
+          routeVariantsRef.current.addLayer(routeGroup);
+          if (selected) routeRef.current = routeGroup;
         });
 
         const selectedRoute = routeVariants?.[selectedRouteType || ''] || route;
@@ -831,23 +846,29 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
       }
 
       if (route && route.coordinates.length > 0) {
-        const latLngs: L.LatLngExpression[] = route.coordinates.map(
-          ([lng, lat]) => [lat, lng] as L.LatLngExpression
-        );
-
-        const polyline = L.polyline(latLngs, {
+        const roadStyle = {
           color: (route.trafficDelayMin ?? 0) >= 20 ? '#ef4444' : (route.trafficDelayMin ?? 0) >= 8 ? '#f59e0b' : '#3b82f6',
-          weight: 4,
-          opacity: 0.85,
-          smoothFactor: 1,
-        }).addTo(map);
-
-        routeRef.current = polyline;
-        drawTraffic(route);
-
-        if (latLngs.length > 1 && !isNavigating) {
-          map.fitBounds(polyline.getBounds(), { padding: [40, 40], maxZoom: 13 });
+          weight: 4, opacity: 0.85, smoothFactor: 1,
+        };
+        const routeGroup = L.layerGroup().addTo(map);
+        const ferry = route.ferrySegments ?? [];
+        let cursor = 0;
+        for (const crossing of ferry) {
+          const roadBefore = route.coordinates.slice(cursor, crossing.startIndex + 1);
+          if (roadBefore.length > 1) routeGroup.addLayer(L.polyline(roadBefore.map(([lng, lat]) => [lat, lng] as L.LatLngExpression), roadStyle));
+          const seaLeg = route.coordinates.slice(crossing.startIndex, crossing.endIndex + 1);
+          if (seaLeg.length > 1) routeGroup.addLayer(L.polyline(seaLeg.map(([lng, lat]) => [lat, lng] as L.LatLngExpression), {
+            color: '#0ea5e9', weight: 5, opacity: 1, dashArray: '10 9', lineCap: 'round', smoothFactor: 0,
+          }));
+          cursor = crossing.endIndex;
         }
+        const roadAfter = route.coordinates.slice(cursor);
+        if (roadAfter.length > 1) routeGroup.addLayer(L.polyline(roadAfter.map(([lng, lat]) => [lat, lng] as L.LatLngExpression), roadStyle));
+        if (ferry.length === 0) routeGroup.addLayer(L.polyline(route.coordinates.map(([lng, lat]) => [lat, lng] as L.LatLngExpression), roadStyle));
+        routeRef.current = routeGroup;
+        drawTraffic(route);
+        const bounds = L.latLngBounds(route.coordinates.map(([lng, lat]) => [lat, lng] as L.LatLngExpression));
+        if (route.coordinates.length > 1 && !isNavigating) map.fitBounds(bounds, { padding: [40, 40], maxZoom: 13 });
       }
     } catch { /* ignore route rendering errors */ }
   }, [route, routeVariants, selectedRouteType, isNavigating]);
