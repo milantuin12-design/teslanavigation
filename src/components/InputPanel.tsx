@@ -1559,8 +1559,9 @@ export default function InputPanel({
           </div>
 
           <div className="bg-slate-800/50 rounded-lg px-3 py-2 border border-slate-700/50">
-            <div className="text-xs text-slate-400">Actieradius</div>
+            <div className="text-xs text-slate-400">{autoConsumptionKWh100 !== null ? 'Verwachte actieradius' : 'Actieradius'}</div>
             <div className="text-lg font-bold text-white">{Math.round(availableRange)} km</div>
+            <div className="text-[10px] text-slate-500">{autoConsumptionKWh100 !== null ? `Weer en vertrektijd verwerkt · ${practicalConsumptionKWh100.toFixed(1)} kWh/100 km` : 'Vul een startlocatie in voor de weerberekening'}</div>
           </div>
 
           <button
