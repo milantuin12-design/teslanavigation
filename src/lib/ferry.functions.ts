@@ -127,7 +127,7 @@ export const searchFerrySailings = createServerFn({ method: "POST" })
       const options = results.flatMap((result) => result.legs?.[0]?.options ?? []);
       const sailings: FerrySailing[] = options.flatMap((option) => {
         const segment = option.segments?.[0];
-        if (!segment?.departureDateTime || !segment.arrivalDateTime) return [];
+        if (!segment?.departureDateTime || !segment.arrivalDateTime || segment.hasVehicles !== true) return [];
         const departureMs = new Date(segment.departureDateTime).getTime();
         if (!Number.isFinite(departureMs) || departureMs < arrivalAtPort.getTime()) return [];
         const cents = (segment.accommodations ?? [])
