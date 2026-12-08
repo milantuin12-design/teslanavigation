@@ -1,6 +1,6 @@
 import { useState, useCallback, useEffect, useMemo } from 'react';
 import { useServerFn } from '@tanstack/react-start';
-import { vehicleKey, type VehicleModel } from '@/lib/vehicle-types';
+import { selectVehicleYearSpec, vehicleKey, type VehicleModel } from '@/lib/vehicle-types';
 import { MapPin, Battery, Zap, Car, Truck, Navigation, ChevronDown, ChevronUp, Plus, X, Locate, Compass, CloudSnow, Sun, Moon, Gauge, LoaderCircle } from 'lucide-react';
 import { teslaModels, WeatherMode, TimeMode, teslaMaxChargeKw } from '@/lib/tesla-types';
 import type { Supercharger } from '@/lib/tesla-types';
@@ -319,14 +319,7 @@ function SelfRouteBuilder({
   const configuredStartYears = matchingYearModels.map((vehicle) => vehicle.yearFrom).filter((year): year is number => typeof year === "number" && Number.isFinite(year));
   const minVehicleYear = configuredStartYears.length ? Math.min(...configuredStartYears) : minYearForModel(selectedModel);
   const maxVehicleYear = new Date().getFullYear();
-  const selectedYearVariant = matchingYearModels
-    .filter((vehicle) => (vehicle.yearFrom == null || modelYear >= vehicle.yearFrom) && (vehicle.yearTo == null || modelYear <= vehicle.yearTo))
-    .sort((a, b) => {
-      const aGeneration = a.productionYearFrom != null && a.productionYearFrom <= modelYear ? a.productionYearFrom : -1;
-      const bGeneration = b.productionYearFrom != null && b.productionYearFrom <= modelYear ? b.productionYearFrom : -1;
-      if (aGeneration !== bGeneration) return bGeneration - aGeneration;
-      return ((a.productionYearTo ?? 2100) - (a.productionYearFrom ?? 1900)) - ((b.productionYearTo ?? 2100) - (b.productionYearFrom ?? 1900));
-    })[0];
+  const selectedYearVariant = selectVehicleYearSpec(matchingYearModels, modelYear) ?? undefined;
   const wheelOptions = selectedYearVariant?.wheelSizes ?? [];
   const fixedSelfRouteTrims = (base: string) => base === "Model S" || base === "Model X"
     ? ["AWD", "Plaid"]
@@ -666,14 +659,7 @@ export default function InputPanel({
   const configuredStartYears = matchingModels.map((vehicle) => vehicle.yearFrom)
     .filter((year): year is number => typeof year === "number" && Number.isFinite(year));
   const minYear = configuredStartYears.length > 0 ? Math.min(...configuredStartYears) : minYearForModel(selectedModel);
-  const selectedVariant = matchingModels
-    .filter((vehicle) => (vehicle.yearFrom == null || modelYear >= vehicle.yearFrom) && (vehicle.yearTo == null || modelYear <= vehicle.yearTo))
-    .sort((a, b) => {
-      const aGeneration = a.productionYearFrom != null && a.productionYearFrom <= modelYear ? a.productionYearFrom : -1;
-      const bGeneration = b.productionYearFrom != null && b.productionYearFrom <= modelYear ? b.productionYearFrom : -1;
-      if (aGeneration !== bGeneration) return bGeneration - aGeneration;
-      return ((a.productionYearTo ?? 2100) - (a.productionYearFrom ?? 1900)) - ((b.productionYearTo ?? 2100) - (b.productionYearFrom ?? 1900));
-    })[0] ?? null;
+  const selectedVariant = selectVehicleYearSpec(matchingModels, modelYear);
   const variantsForBase = vehicleBaseSelection
     ? fixedTrimsForBase(vehicleBaseSelection).map((trim) =>
         availableVehicleKeys.find((key) => baseModelForKey(key) === vehicleBaseSelection && canonicalTrimForBase(key, vehicleBaseSelection) === trim)
