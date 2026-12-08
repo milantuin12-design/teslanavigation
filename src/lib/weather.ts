@@ -27,8 +27,8 @@ export async function fetchRouteWeather(coords: [number, number][], date?: strin
   if (coords.length < 2) return null;
   const points = sampleRoutePoints(coords, 6);
   const today = new Date().toISOString().slice(0, 10);
-  if (date && /^\\d{4}-\\d{2}-\\d{2}$/.test(date) && departureTime) return fetchHourlyWeather(points, date, departureTime);
-  if (date && /^\\d{4}-\\d{2}-\\d{2}$/.test(date) && date !== today) return fetchDayWeather(points, date);
+  if (date && /^\d{4}-\d{2}-\d{2}$/.test(date) && departureTime) return fetchHourlyWeather(points, date, departureTime);
+  if (date && /^\d{4}-\d{2}-\d{2}$/.test(date) && date !== today) return fetchDayWeather(points, date);
   const key = keyFor(points);
   if (cache.has(key)) return cache.get(key) ?? null;
 
