@@ -1861,14 +1861,71 @@ function Index() {
       ...result.stops.map((stop) => ({ point: [stop.charger.lng, stop.charger.lat] as [number, number], km: stop.distanceFromStart })),
     ].sort((a, b) => a.km - b.km).map((entry) => entry.point);
 
-    // Bij 'langs punt' behouden we de gekozen corridor-route exact.
-    // Een tweede OSRM-aanvraag zonder corridor zou die route anders weer kunnen afsnijden.
-    // Lees de corridorpunten hier uit de functie-input; corridors bestaat alleen in computeRoute.
+    // Een ferryroute bestaat uit twee afzonderlijke autoritten. De havenpunten
+    // zijn eind-/startpunten van die ritten, nooit gewone tussenstops voor een autorouter.
+    const ferrySegment = base.route.ferrySegments?.[0];
     const hasCorridors = extraWaypoints.some((point) => point.corridor);
     let finalResult: { route: RouteResult; steps: RouteStep[] } | null = null;
-    if (hasCorridors) {
+    if (ferrySegment) {
+      const orderedStops = [
+        ...extraWaypoints
+          .filter((point) => !point.corridor && point.chargeMode !== "forced" && !point.charge)
+          .map((point) => ({ point: [point.lng, point.lat] as [number, number], km: projectOntoRoute(point.lat, point.lng, base.route.coordinates).km })),
+        ...result.stops.map((stop) => ({ point: [stop.charger.lng, stop.charger.lat] as [number, number], km: stop.distanceFromStart })),
+      ].filter((entry) => {
+        // De twee ferryhavens worden uitsluitend als route-eindpunten gebruikt.
+        const [lng, lat] = entry.point;
+        const nearAncona = haversineDistance(lat, lng, 43.6158, 13.5189) < 3;
+        const nearIgoumenitsa = haversineDistance(lat, lng, 39.5034, 20.2649) < 3;
+        return !nearAncona && !nearIgoumenitsa;
+      }).sort((a, b) => a.km - b.km);
+      const outboundStops = orderedStops.filter((entry) => entry.km < ferrySegment.routeKm).map((entry) => entry.point);
+      const inboundStops = orderedStops.filter((entry) => entry.km > ferrySegment.routeKm).map((entry) => entry.point);
+      const ancona: [number, number] = [13.5189, 43.6158];
+      const igoumenitsa: [number, number] = [20.2649, 39.5034];
+      const [outbound, inbound] = await Promise.all([
+        fetchRouteWithInstructions([fromCoord.lng, fromCoord.lat], ancona, outboundStops, 0),
+        fetchRouteWithInstructions(igoumenitsa, [toCoord.lng, toCoord.lat], inboundStops, 0),
+      ]);
+      if (outbound && inbound) {
+        const ferryStartIndex = outbound.route.coordinates.length - 1;
+        const ferryEndIndex = ferryStartIndex + 1;
+        const ferryDurationMin = ferrySegment.durationMin;
+        const ferryStep: RouteStep = {
+          distance: 0,
+          duration: ferryDurationMin * 60,
+          instruction: "Neem de autoveerboot van Ancona naar Igoumenitsa",
+          name: "Autoveerboot Ancona–Igoumenitsa",
+          maneuver: { type: "ferry", location: ancona },
+        };
+        finalResult = {
+          route: {
+            coordinates: [
+              ...outbound.route.coordinates.slice(0, -1),
+              ancona,
+              igoumenitsa,
+              ...inbound.route.coordinates.slice(1),
+            ],
+            totalDistanceKm: outbound.route.totalDistanceKm + inbound.route.totalDistanceKm,
+            totalTimeMin: outbound.route.totalTimeMin + ferryDurationMin + inbound.route.totalTimeMin,
+            trafficDelayMin: (outbound.route.trafficDelayMin ?? 0) + (inbound.route.trafficDelayMin ?? 0),
+            ferrySegments: [{
+              ...ferrySegment,
+              startIndex: ferryStartIndex,
+              endIndex: ferryEndIndex,
+            }],
+          },
+          steps: [...outbound.steps, ferryStep, ...inbound.steps],
+        };
+      }
+    } else if (hasCorridors) {
+      // Bij 'langs punt' behouden we de gekozen corridor-route exact.
       finalResult = base;
     } else {
+      const finalWaypoints = [
+        ...extraWaypoints.filter((point) => !point.corridor && point.chargeMode !== "forced" && !point.charge).map((point) => [point.lng, point.lat] as [number, number]),
+        ...result.stops.map((stop) => [stop.charger.lng, stop.charger.lat] as [number, number]),
+      ];
       const trafficRequest = onlineTraffic && !isFutureTrip
         ? fetchTrafficRoutesFn({
             origin: fromCoord,
