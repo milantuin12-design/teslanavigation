@@ -23,6 +23,11 @@ describe('selectVehicleYearSpec', () => {
     expect(selectVehicleYearSpec([expired, current], 2026)?.id).toBe('current');
   });
 
+  it('returns no row instead of showing wheels from an expired generation', () => {
+    const expired = spec({ id: 'expired', yearFrom: 2026, yearTo: 2026, productionYearFrom: 2020, productionYearTo: 2024 });
+    expect(selectVehicleYearSpec([expired], 2026)).toBeNull();
+  });
+
   it('returns no row when the selected model year has no year-specific data', () => {
     expect(selectVehicleYearSpec([spec({ yearFrom: 2025, yearTo: 2025 })], 2024)).toBeNull();
   });
