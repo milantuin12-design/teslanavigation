@@ -1915,25 +1915,26 @@ function Index() {
     const hasCorridors = extraWaypoints.some((point) => point.corridor);
     let finalResult: { route: RouteResult; steps: RouteStep[] } | null = null;
     if (ferrySegment) {
+      // Gebruik de door de routeprovider herkende havencoördinaten. Geen vaste
+      // Ancona/Igoumenitsa-coördinaten: dit werkt ook voor andere overtochten.
+      const ferryStart = base.route.coordinates[ferrySegment.startIndex];
+      const ferryEnd = base.route.coordinates[ferrySegment.endIndex];
       const orderedStops = [
         ...extraWaypoints
           .filter((point) => !point.corridor && point.chargeMode !== "forced" && !point.charge)
           .map((point) => ({ point: [point.lng, point.lat] as [number, number], km: projectOntoRoute(point.lat, point.lng, base.route.coordinates).km })),
         ...result.stops.map((stop) => ({ point: [stop.charger.lng, stop.charger.lat] as [number, number], km: stop.distanceFromStart })),
       ].filter((entry) => {
-        // De twee ferryhavens worden uitsluitend als route-eindpunten gebruikt.
         const [lng, lat] = entry.point;
-        const nearAncona = haversineDistance(lat, lng, 43.6158, 13.5189) < 3;
-        const nearIgoumenitsa = haversineDistance(lat, lng, 39.5034, 20.2649) < 3;
-        return !nearAncona && !nearIgoumenitsa;
+        const nearFerryPort = haversineDistance(lat, lng, ferryStart[1], ferryStart[0]) < 3 ||
+          haversineDistance(lat, lng, ferryEnd[1], ferryEnd[0]) < 3;
+        return !nearFerryPort;
       }).sort((a, b) => a.km - b.km);
       const outboundStops = orderedStops.filter((entry) => entry.km < ferrySegment.routeKm).map((entry) => entry.point);
       const inboundStops = orderedStops.filter((entry) => entry.km > ferrySegment.routeKm).map((entry) => entry.point);
-      const ancona: [number, number] = [13.5189, 43.6158];
-      const igoumenitsa: [number, number] = [20.2649, 39.5034];
       const [outbound, inbound] = await Promise.all([
-        fetchRouteWithInstructions([fromCoord.lng, fromCoord.lat], ancona, outboundStops, 0),
-        fetchRouteWithInstructions(igoumenitsa, [toCoord.lng, toCoord.lat], inboundStops, 0),
+        fetchRouteWithInstructions([fromCoord.lng, fromCoord.lat], ferryStart, outboundStops, 0),
+        fetchRouteWithInstructions(ferryEnd, [toCoord.lng, toCoord.lat], inboundStops, 0),
       ]);
       if (outbound && inbound) {
         const ferryStartIndex = outbound.route.coordinates.length - 1;
@@ -1942,16 +1943,17 @@ function Index() {
         const ferryStep: RouteStep = {
           distance: 0,
           duration: ferryDurationMin * 60,
-          instruction: "Neem de autoveerboot van Ancona naar Igoumenitsa",
-          name: "Autoveerboot Ancona–Igoumenitsa",
-          maneuver: { type: "ferry", location: ancona },
+          instruction: `Neem de veerboot van ${ferrySegment.label || "de vertrekhaven"}`,
+          name: ferrySegment.label || "Veerboot",
+          mode: "ferry",
+          maneuver: { type: "ferry", location: ferryStart },
         };
         finalResult = {
           route: {
             coordinates: [
               ...outbound.route.coordinates.slice(0, -1),
-              ancona,
-              igoumenitsa,
+              ferryStart,
+              ferryEnd,
               ...inbound.route.coordinates.slice(1),
             ],
             totalDistanceKm: outbound.route.totalDistanceKm + inbound.route.totalDistanceKm,
@@ -1965,6 +1967,10 @@ function Index() {
           },
           steps: [...outbound.steps, ferryStep, ...inbound.steps],
         };
+      } else {
+        // Als een deeltraject tijdelijk niet beschikbaar is, behoud dan de
+        // volledige route met de ferry in plaats van de overtocht te verliezen.
+        finalResult = base;
       }
     } else if (hasCorridors) {
       // Bij 'langs punt' behouden we de gekozen corridor-route exact.
