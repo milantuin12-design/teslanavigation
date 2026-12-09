@@ -2176,16 +2176,55 @@ function Index() {
         { lat: 44.7866, lng: 20.4489, label: "Belgrado (Servië)", corridor: false, radiusKm: 20, charge: false, chargeTo: 100, chargeMode: "none" },
         { lat: 42.6977, lng: 23.3219, label: "Sofia (Bulgarije)", corridor: false, radiusKm: 20, charge: false, chargeTo: 100, chargeMode: "none" },
       ];
-      const [ferryRoutes, serbiaRoutes] = await Promise.all([
+      // Bouw de Italië-veerbootroute expliciet op uit twee autoritten en een
+      // rechte zeelijn. Vertrouw hiervoor niet op de automatische ferrykeuze van
+      // Valhalla: die kiest op deze lange verbinding soms uitsluitend Servië.
+      const ancona: [number, number] = [13.5189, 43.6158];
+      const igoumenitsa: [number, number] = [20.2653, 39.5034];
+      const [outboundLegs, inboundLegs, ferryFallbacks, serbiaRoutes] = await Promise.all([
+        fetchValhallaRoutes([startPoint, ancona], 0),
+        fetchValhallaRoutes([igoumenitsa, endPoint], 0),
         fetchValhallaRoutes([startPoint, endPoint], 2),
         fetchRouteAlternatives(startPoint, endPoint, [...normalVia, ...serbiaWaypoints.map((point) => [point.lng, point.lat] as [number, number])]),
       ]);
-      const ferryRoute = ferryRoutes.find((candidate) => (candidate.route.ferrySegments?.length ?? 0) > 0);
+      const outbound = outboundLegs[0];
+      const inbound = inboundLegs[0];
+      let italyFerryRoute: { route: RouteResult; steps: RouteStep[] } | undefined;
+      if (outbound && inbound) {
+        const seaDistanceKm = haversineDistance(ancona[1], ancona[0], igoumenitsa[1], igoumenitsa[0]);
+        const coordinates = [
+          ...outbound.route.coordinates,
+          ...inbound.route.coordinates,
+        ];
+        const ferryStep: RouteStep = {
+          distance: seaDistanceKm * 1000,
+          duration: 0,
+          instruction: "Neem de veerboot van Ancona naar Igoumenitsa",
+          name: "Ancona – Igoumenitsa",
+          mode: "ferry",
+          maneuver: { type: "ferry", location: ancona },
+        };
+        const steps = [
+          ...outbound.steps,
+          ferryStep,
+          ...inbound.steps,
+        ];
+        italyFerryRoute = {
+          route: detectFerrySegments({
+            coordinates,
+            totalDistanceKm: outbound.route.totalDistanceKm + inbound.route.totalDistanceKm + seaDistanceKm,
+            totalTimeMin: outbound.route.totalTimeMin + inbound.route.totalTimeMin,
+          }, steps),
+          steps,
+        };
+      }
+      const providerFerryRoute = ferryFallbacks.find((candidate) => (candidate.route.ferrySegments?.length ?? 0) > 0);
+      const ferryRoute = italyFerryRoute ?? providerFerryRoute;
       if (serbiaRoutes.length === 0 && !ferryRoute) {
-        return { ok: false, error: "De routeproviders konden geen route via een veerboot of over land opbouwen." };
+        return { ok: false, error: "De routeproviders konden geen route via Italië/veerboot of over land opbouwen." };
       }
       specialCandidates = [
-        ...(ferryRoute ? [{ base: ferryRoute, label: "Via veerboot", waypoints: extraWaypoints }] : []),
+        ...(ferryRoute ? [{ base: ferryRoute, label: "Via Italië + veerboot", waypoints: extraWaypoints }] : []),
         ...(serbiaRoutes[0] ? [{ base: serbiaRoutes[0], label: "Via Servië + Bulgarije", waypoints: [...extraWaypoints, ...serbiaWaypoints] }] : []),
       ];
       bases = specialCandidates.map((candidate) => candidate.base);
