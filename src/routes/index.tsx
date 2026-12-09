@@ -2181,20 +2181,35 @@ function Index() {
       // Valhalla: die kiest op deze lange verbinding soms uitsluitend Servië.
       const ancona: [number, number] = [13.5189, 43.6158];
       const igoumenitsa: [number, number] = [20.2653, 39.5034];
-      const [outboundLegs, inboundLegs, ferryFallbacks, serbiaRoutes] = await Promise.all([
+      const [outboundValhalla, inboundValhalla, ferryFallbacks, serbiaRoutes] = await Promise.all([
         fetchValhallaRoutes([startPoint, ancona], 0),
         fetchValhallaRoutes([igoumenitsa, endPoint], 0),
         fetchValhallaRoutes([startPoint, endPoint], 2),
         fetchRouteAlternatives(startPoint, endPoint, [...normalVia, ...serbiaWaypoints.map((point) => [point.lng, point.lat] as [number, number])]),
       ]);
-      const outbound = outboundLegs[0];
-      const inbound = inboundLegs[0];
+      // Valhalla is de eerste keuze, maar een tijdelijke storing daar mag de
+      // Italië-optie niet laten verdwijnen: probeer per landdeel ook OSRM.
+      const [outboundFallback, inboundFallback] = await Promise.all([
+        outboundValhalla[0] ? Promise.resolve(null) : fetchRouteWithInstructions(startPoint, ancona),
+        inboundValhalla[0] ? Promise.resolve(null) : fetchRouteWithInstructions(igoumenitsa, endPoint),
+      ]);
+      const outbound = outboundValhalla[0] ?? outboundFallback ?? undefined;
+      const inbound = inboundValhalla[0] ?? inboundFallback ?? undefined;
       let italyFerryRoute: { route: RouteResult; steps: RouteStep[] } | undefined;
       if (outbound && inbound) {
         const seaDistanceKm = haversineDistance(ancona[1], ancona[0], igoumenitsa[1], igoumenitsa[0]);
+        // Leg de zee-oversteek expliciet vast tussen de twee havenpunten.
+        // De indices zijn exact, niet afhankelijk van de manoeuvre-instructies
+        // van een router die soms een andere stapvolgorde teruggeeft.
+        const outboundCoordinates = [...outbound.route.coordinates];
+        const inboundCoordinates = [...inbound.route.coordinates];
+        outboundCoordinates[outboundCoordinates.length - 1] = ancona;
+        inboundCoordinates[0] = igoumenitsa;
+        const ferryStartIndex = outboundCoordinates.length - 1;
+        const ferryEndIndex = ferryStartIndex + 1;
         const coordinates = [
-          ...outbound.route.coordinates,
-          ...inbound.route.coordinates,
+          ...outboundCoordinates,
+          ...inboundCoordinates.slice(1),
         ];
         const ferryStep: RouteStep = {
           distance: seaDistanceKm * 1000,
@@ -2204,17 +2219,22 @@ function Index() {
           mode: "ferry",
           maneuver: { type: "ferry", location: ancona },
         };
-        const steps = [
-          ...outbound.steps,
-          ferryStep,
-          ...inbound.steps,
-        ];
+        const steps = [...outbound.steps, ferryStep, ...inbound.steps];
         italyFerryRoute = {
-          route: detectFerrySegments({
+          route: {
             coordinates,
-            totalDistanceKm: outbound.route.totalDistanceKm + inbound.route.totalDistanceKm + seaDistanceKm,
+            // De overtocht telt niet mee als gereden kilometers of
+            // energieverbruik; de vaartijd wordt door de live dienstregeling toegevoegd.
+            totalDistanceKm: outbound.route.totalDistanceKm + inbound.route.totalDistanceKm,
             totalTimeMin: outbound.route.totalTimeMin + inbound.route.totalTimeMin,
-          }, steps),
+            ferrySegments: [{
+              startIndex: ferryStartIndex,
+              endIndex: ferryEndIndex,
+              routeKm: outbound.route.totalDistanceKm,
+              durationMin: 0,
+              label: "Ancona – Igoumenitsa",
+            }],
+          },
           steps,
         };
       }
