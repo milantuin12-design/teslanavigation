@@ -1090,6 +1090,7 @@ function Index() {
     ? (needsCcsAdapter(selectedModel, modelYear) && !hasCcsAdapter)
     : (!vehicleHasCcs && !hasCcsAdapter);
   const [autoConsumptionKWh100State, setAutoConsumptionState] = useState<number | null>(null);
+  const [autoRangeKmState, setAutoRangeKmState] = useState<number | null>(null);
   // Na een routeberekening is dit de volledig gecorrigeerde praktijkwaarde:
   // basisverbruik + snelheid/verkeer + weer + hoogte + voertuig-/aanhangerextra's.
   // Vóór de eerste route gebruiken we de ingestelde seizoens-/handmatige basis.
@@ -1097,8 +1098,8 @@ function Index() {
   const effectiveKWh100 = autoConsumptionKWh100State ?? (wheelAdjustedBaseConsumption * fallbackTrailerFactor);
   // Zonder route is de door de beheerder ingevulde seizoenspraktijkrange leidend.
   // Na een routeberekening nemen we het volledig gecorrigeerde verbruik over.
-  const fullEnergyRangeKm = Math.max(50, autoConsumptionKWh100State != null
-    ? (packKWh / effectiveKWh100) * 100
+  const fullEnergyRangeKm = Math.max(50, autoRangeKmState != null
+    ? autoRangeKmState
     : modelRange * fallbackTrailerFactor);
   const availableRange = fullEnergyRangeKm * batteryPercent / 100;
 
@@ -1613,6 +1614,7 @@ function Index() {
     const origin = startCoord ?? currentPosition ?? destCoord;
     if (!origin) {
       setAutoConsumptionState(null);
+      setAutoRangeKmState(null);
       setAutoConsumption(null);
       setRouteWeather(null);
       return () => { active = false; };
@@ -1731,6 +1733,11 @@ function Index() {
       const correctedConsumption = estimate.kWh100 * (1 + vehicleExtraPercent / 100);
       setAutoConsumption(estimate.kWh100);
       setAutoConsumptionState(correctedConsumption);
+      // Behoud de door de beheerder ingevoerde seizoensrange als basis.
+      // Pas alleen de berekende route-/weercorrectie toe; leid de range niet
+      // opnieuw af uit een mogelijk afwijkende accu-capaciteit.
+      const correctionFactor = correctedConsumption / Math.max(1, selectedBaseConsumption);
+      setAutoRangeKmState(Math.round(modelRange / Math.max(0.5, correctionFactor)));
       setRouteWeather(weather);
       setElevProfile(profile);
     };
@@ -1740,6 +1747,7 @@ function Index() {
         // Houd de laatst geldige schatting vast; bij een tijdelijke weerdienststoring
         // valt de UI terug op de ingestelde seizoensbasis.
         setAutoConsumptionState(null);
+        setAutoRangeKmState(null);
       }
     });
     return () => { active = false; };
@@ -2787,7 +2795,7 @@ function Index() {
               preferTrailerFriendly={preferTrailerFriendly}
               onPreferTrailerFriendlyChange={setPreferTrailerFriendly}
 
-              onTrailerChange={(enabled, pct) => { setTrailerEnabled(enabled); setTrailerReductionPercent(pct); setAutoConsumptionState(null); }}
+              onTrailerChange={(enabled, pct) => { setTrailerEnabled(enabled); setTrailerReductionPercent(pct); setAutoConsumptionState(null); setAutoRangeKmState(null); }}
               onWeatherModeChange={setWeatherMode}
               onTimeModeChange={setTimeMode}
               onMinChargerSpeedChange={setMinChargerSpeedKw}
