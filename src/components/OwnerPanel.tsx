@@ -12,8 +12,8 @@ interface OwnerPanelProps {
 export default function OwnerPanel({ ownerId, chargers, onClose, onSelectCharger }: OwnerPanelProps) {
   if (!ownerId) return null;
 
-  const selected = chargers.find((c) => c.ownerId === ownerId);
   const normalizeOwner = (value?: string | null) => (value ?? "").normalize("NFKC").trim().replace(/\s+/g, " ").toLocaleLowerCase("nl-NL");
+  const selected = chargers.find((c) => c.ownerId === ownerId) ?? (ownerId.startsWith("name:") ? chargers.find((c) => normalizeOwner(c.ownerName) === ownerId.slice(5)) : undefined);
   const selectedOwnerKey = normalizeOwner(selected?.ownerName);
   const owned = chargers.filter((c) => selectedOwnerKey ? normalizeOwner(c.ownerName) === selectedOwnerKey : c.ownerId === ownerId);
   const first = owned[0] ?? selected;
