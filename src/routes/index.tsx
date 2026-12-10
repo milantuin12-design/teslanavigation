@@ -2789,7 +2789,7 @@ function Index() {
               }}
               superchargers={superchargers}
               vehicleModels={catalogueVehicles}
-              onModelChange={(model) => { setSelectedVehicleId(""); setSelectedModel(model); }}
+              onModelChange={(model) => { setSelectedVehicleId(""); setSelectedModel(model); setAutoConsumption(null); setAutoConsumptionState(null); setAutoRangeKmState(null); }}
               onBatteryChange={setBatteryPercent}
               onArrivalTargetChange={setTargetArrivalPercent}
               onChargeTargetChange={setChargeTargetPercent}
@@ -2833,9 +2833,9 @@ function Index() {
 
 
               modelYear={modelYear}
-              onModelYearChange={(year) => { setModelYear(year); setWheelSize(null); }}
+              onModelYearChange={(year) => { setModelYear(year); setWheelSize(null); setAutoConsumption(null); setAutoConsumptionState(null); setAutoRangeKmState(null); }}
               wheelSize={effectiveWheelSize}
-              onWheelSizeChange={setWheelSize}
+              onWheelSizeChange={(size) => { setWheelSize(size); setAutoConsumption(null); setAutoConsumptionState(null); setAutoRangeKmState(null); }}
 
 
 
