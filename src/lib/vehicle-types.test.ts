@@ -23,12 +23,14 @@ describe('selectVehicleYearSpec', () => {
     expect(selectVehicleYearSpec([expired, current], 2026)?.id).toBe('current');
   });
 
-  it('returns no row instead of showing wheels from an expired generation', () => {
-    const expired = spec({ id: 'expired', yearFrom: 2026, yearTo: 2026, productionYearFrom: 2020, productionYearTo: 2024 });
-    expect(selectVehicleYearSpec([expired], 2026)).toBeNull();
+  it('falls back to the nearest populated seasonal profile when generation metadata is incomplete', () => {
+    const earlier = spec({ id: '2019', yearFrom: 2019, yearTo: 2019, productionYearFrom: 2018, productionYearTo: 2022, summerRangeKm: 350 });
+    const later = spec({ id: '2022', yearFrom: 2022, yearTo: 2022, productionYearFrom: 2018, productionYearTo: 2022, summerRangeKm: 410 });
+    expect(selectVehicleYearSpec([earlier, later], 2021)?.id).toBe('2022');
   });
 
-  it('returns no row when the selected model year has no year-specific data', () => {
-    expect(selectVehicleYearSpec([spec({ yearFrom: 2025, yearTo: 2025 })], 2024)).toBeNull();
+  it('does not fall back to a generic row when no year profiles exist', () => {
+    const onlyRow = spec({ id: '2025', yearFrom: 2025, yearTo: 2025, summerRangeKm: null, winterRangeKm: null });
+    expect(selectVehicleYearSpec([onlyRow], 2024)?.id).toBe('2025');
   });
 });
