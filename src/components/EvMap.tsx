@@ -549,10 +549,10 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
           const rawPriceCurrency = typeof charger.priceCurrency === "string" ? charger.priceCurrency.trim().toUpperCase() : "EUR";
           const priceCurrency = /^[A-Z]{3}$/.test(rawPriceCurrency) ? rawPriceCurrency : "EUR";
           const currentPriceText = currentKwhPrice === 0 ? "GRATIS" : new Intl.NumberFormat("nl-NL", { style: "currency", currency: priceCurrency }).format(currentKwhPrice);
-          popup += `<div style="margin-top:6px;padding:6px 8px;border-radius:7px;background:#eff6ff;color:#1e40af;font-weight:700;">⚡ kWh-prijs: <span data-current-kwh-price>${escapeHtml(currentPriceText)}${currentKwhPrice === 0 ? "" : " → €…"}</span></div>`;
+          popup += `<div style="margin-top:6px;padding:6px 8px;border-radius:7px;background:#eff6ff;color:#1e40af;font-weight:700;">⚡ Actueel tarief per kWh: <span data-current-kwh-price>${escapeHtml(currentPriceText)}${currentKwhPrice === 0 ? "" : " → €…"}</span></div>`;
         } else if (minuteRates.length === 0) {
           const missingPriceLabel = countryHasAnyKwhPrice ? "Onbekend" : "Niet Beschikbaar Voor Dit Land";
-          popup += `<div style="margin-top:6px;padding:6px 8px;border-radius:7px;background:#eff6ff;color:#1e40af;font-weight:700;">⚡ kWh-prijs: ${missingPriceLabel}</div>`;
+          popup += `<div style="margin-top:6px;padding:6px 8px;border-radius:7px;background:#eff6ff;color:#1e40af;font-weight:700;">⚡ Actueel tarief per kWh: ${missingPriceLabel}</div>`;
         }
         if (minuteRates.length > 0) {
           const minMinuteRate = Math.min(...minuteRates);
