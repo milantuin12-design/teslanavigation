@@ -1032,6 +1032,7 @@ function Index() {
   const gpsTargetPositionRef = useRef<{ lat: number; lng: number } | null>(null);
   const gpsAnimationFrameRef = useRef<number | null>(null);
   const calculationIdRef = useRef(0);
+  const routePlanFailureReasonsRef = useRef<string[]>([]);
   // Cache én deel lopende hoogte-/weerverzoeken tussen routevarianten.
   // Zonder deze in-flight cache konden drie varianten tegelijk dezelfde API's aanroepen.
   type ElevationWeather = [number[] | null, import("@/lib/energy").RouteWeather | null];
@@ -1951,6 +1952,7 @@ function Index() {
     }
 
     if (result.unreachable) {
+      routePlanFailureReasonsRef.current.push(result.reason || "Geen haalbare laadstop gevonden.");
       if (result.suggestions?.length) setRouteAdvice(result.suggestions);
       return null;
     }
@@ -2109,6 +2111,7 @@ function Index() {
     }
     if (!finalResult) {
       // Toon nooit stilzwijgend de basisroute als die niet langs de verplichte laadstops loopt.
+      routePlanFailureReasonsRef.current.push("De routeprovider kon de route via de berekende laadstops niet opnieuw opbouwen.");
       return null;
     }
 
@@ -2167,6 +2170,7 @@ function Index() {
     extraWaypoints: PlannedWaypoint[],
   ): Promise<{ ok: boolean; error?: string; plan?: RoutePlan }> => {
     const calculationId = ++calculationIdRef.current;
+    routePlanFailureReasonsRef.current = [];
     const via = extraWaypoints.filter((w) => !w.corridor);
     const corridors = extraWaypoints.filter((w) => w.corridor);
     setCalculationProgress(8);
@@ -2336,7 +2340,15 @@ function Index() {
       .filter((plan): plan is RoutePlan => plan !== null);
     if (calculationId !== calculationIdRef.current) return { ok: false, error: "Berekening vervangen." };
 
-    if (plans.length === 0) return { ok: false, error: "Deze route is niet mogelijk met deze instellingen." };
+    if (plans.length === 0) {
+      const reasons = [...new Set(routePlanFailureReasonsRef.current)].slice(0, 2);
+      return {
+        ok: false,
+        error: reasons.length
+          ? `Geen routeplan gevonden. Oorzaak: ${reasons.join("; ")}`
+          : "Geen routeplan gevonden. Controleer of er geschikte Superchargers langs de route beschikbaar zijn.",
+      };
+    }
 
     // Geef routes zonder onbekende Superchargers altijd voorrang.
     plans.sort((a, b) => {
