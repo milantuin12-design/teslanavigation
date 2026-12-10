@@ -18,11 +18,13 @@ export default function OwnerPanel({ ownerId, chargers, onClose, onSelectCharger
   const owned = chargers.filter((c) => selectedOwnerKey ? normalizeOwner(c.ownerName) === selectedOwnerKey : c.ownerId === ownerId);
   const first = owned[0] ?? selected;
   const name = first?.ownerName?.trim().replace(/\s+/g, " ") ?? "Onbekende eigenaar";
-  const logo = first?.ownerLogoUrl ?? null;
-  const description = first?.ownerDescription ?? null;
-  const website = first?.ownerWebsite ?? null;
-  const contact = first?.ownerContact ?? null;
-  const notes = first?.ownerNotes ?? null;
+  // Owner profile fields may be filled on any charger record in the group.
+  const firstValue = (pick: (charger: Supercharger) => string | null | undefined) => owned.map(pick).find((value) => typeof value === "string" && value.trim())?.trim() ?? null;
+  const logo = firstValue((charger) => charger.ownerLogoUrl);
+  const description = firstValue((charger) => charger.ownerDescription);
+  const website = firstValue((charger) => charger.ownerWebsite);
+  const contact = firstValue((charger) => charger.ownerContact);
+  const notes = firstValue((charger) => charger.ownerNotes);
 
   return (
     <div className="fixed inset-0 z-[2000] flex items-center justify-center bg-slate-950/60 px-4 backdrop-blur-sm animate-fade-in">
