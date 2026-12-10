@@ -29,6 +29,19 @@ describe('selectVehicleYearSpec', () => {
     expect(selectVehicleYearSpec([earlier, later], 2021)?.id).toBe('2022');
   });
 
+  it('skips an exact-year row with no range and selects the nearest populated profile', () => {
+    const emptyExact = spec({ id: 'empty-2019', yearFrom: 2019, yearTo: 2019, productionYearFrom: 2018, productionYearTo: 2022, summerRangeKm: null, winterRangeKm: null });
+    const populated = spec({ id: 'profile-2019', yearFrom: 2019, yearTo: 2019, productionYearFrom: 2018, productionYearTo: 2022, summerRangeKm: 320 });
+    expect(selectVehicleYearSpec([emptyExact, populated], 2019)?.id).toBe('profile-2019');
+  });
+
+  it('uses the nearest populated profile instead of an empty exact-year row', () => {
+    const emptyExact = spec({ id: 'empty-2020', yearFrom: 2020, yearTo: 2020, productionYearFrom: 2018, productionYearTo: 2022, summerRangeKm: null, winterRangeKm: null });
+    const profile2019 = spec({ id: 'profile-2019', yearFrom: 2019, yearTo: 2019, productionYearFrom: 2018, productionYearTo: 2022, summerRangeKm: 320 });
+    const profile2022 = spec({ id: 'profile-2022', yearFrom: 2022, yearTo: 2022, productionYearFrom: 2018, productionYearTo: 2022, summerRangeKm: 390 });
+    expect(selectVehicleYearSpec([emptyExact, profile2019, profile2022], 2020)?.id).toBe('profile-2019');
+  });
+
   it('does not fall back to a generic row when no year profiles exist', () => {
     const onlyRow = spec({ id: '2025', yearFrom: 2025, yearTo: 2025, summerRangeKm: null, winterRangeKm: null });
     expect(selectVehicleYearSpec([onlyRow], 2024)?.id).toBe('2025');
