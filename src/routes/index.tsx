@@ -2229,6 +2229,14 @@ function Index() {
     const originIsNorthOrWestOfGreece =
       fromCoord.lng < 19.5 || fromCoord.lat > 42.5;
     const isMainlandGreeceTrip = destinationIsGreekMainland && originIsNorthOrWestOfGreece;
+    // Marokko ligt voor de autorouter aan de overkant van de Straat van Gibraltar.
+    // Splits daarom de rit expliciet bij Algeciras en Tanger Med, in beide richtingen.
+    const isMorocco = (point: [number, number]) =>
+      point[1] >= 20.0 && point[1] <= 36.5 && point[0] >= -17.5 && point[0] <= -1.0;
+    const originIsMorocco = isMorocco(startPoint);
+    const destinationIsMorocco = isMorocco(endPoint);
+    const isMoroccoTrip = originIsMorocco !== destinationIsMorocco &&
+      (originIsMorocco ? endPoint[1] > 35.5 : startPoint[1] > 35.5);
     type RouteCandidate = { base: { route: RouteResult; steps: RouteStep[] }; label?: string; waypoints: PlannedWaypoint[] };
     let specialCandidates: RouteCandidate[] | null = null;
     let bases: { route: RouteResult; steps: RouteStep[] }[] = [];
@@ -2314,6 +2322,68 @@ function Index() {
         ...(serbiaRoutes[0] ? [{ base: serbiaRoutes[0], label: "Via Servië + Bulgarije", waypoints: [...extraWaypoints, ...serbiaWaypoints] }] : []),
       ];
       bases = specialCandidates.map((candidate) => candidate.base);
+    } else if (isMoroccoTrip) {
+      // Expliciete voertuigveerboot over de Straat van Gibraltar.
+      // Zo kan een router nooit een onmogelijke autorit via Ceuta/Gibraltar tekenen.
+      const algeciras: [number, number] = [-5.4530, 36.1320];
+      const tangerMed: [number, number] = [-5.5030, 35.8830];
+      const ferryStart = originIsMorocco ? tangerMed : algeciras;
+      const ferryEnd = originIsMorocco ? algeciras : tangerMed;
+      const roadStart = originIsMorocco ? startPoint : endPoint;
+      const roadEnd = originIsMorocco ? endPoint : startPoint;
+      const [toPortValhalla, fromPortValhalla] = await Promise.all([
+        fetchValhallaRoutes([roadStart, ferryStart], 0),
+        fetchValhallaRoutes([ferryEnd, roadEnd], 0),
+      ]);
+      const [toPortFallback, fromPortFallback] = await Promise.all([
+        toPortValhalla[0] ? Promise.resolve(null) : fetchRouteWithInstructions(roadStart, ferryStart),
+        fromPortValhalla[0] ? Promise.resolve(null) : fetchRouteWithInstructions(ferryEnd, roadEnd),
+      ]);
+      const toPort = toPortValhalla[0] ?? toPortFallback ?? undefined;
+      const fromPort = fromPortValhalla[0] ?? fromPortFallback ?? undefined;
+      if (!toPort || !fromPort) {
+        return { ok: false, error: "De autoroute naar Algeciras/Tanger Med kon niet worden opgebouwd. De route is niet via een onjuiste landverbinding getekend." };
+      }
+      const firstRoad = [...toPort.route.coordinates];
+      const secondRoad = [...fromPort.route.coordinates];
+      firstRoad[firstRoad.length - 1] = ferryStart;
+      secondRoad[0] = ferryEnd;
+      const ferryStartIndex = firstRoad.length - 1;
+      const ferryEndIndex = ferryStartIndex + 1;
+      const coordinates = [...firstRoad, ferryEnd, ...secondRoad.slice(1)];
+      const seaDistanceKm = haversineDistance(ferryStart[1], ferryStart[0], ferryEnd[1], ferryEnd[0]);
+      const ferryLabel = originIsMorocco ? "Tanger Med – Algeciras" : "Algeciras – Tanger Med";
+      const ferryStep: RouteStep = {
+        distance: seaDistanceKm * 1000,
+        duration: 0,
+        instruction: `Neem de veerboot van ${ferryLabel}`,
+        name: ferryLabel,
+        mode: "ferry",
+        maneuver: { type: "ferry", location: ferryStart },
+      };
+      const firstSteps = originIsMorocco ? [...toPort.steps].reverse() : toPort.steps;
+      const secondSteps = originIsMorocco ? [...fromPort.steps].reverse() : fromPort.steps;
+      const orderedSteps = originIsMorocco
+        ? [...firstSteps, ferryStep, ...secondSteps]
+        : [...firstSteps, ferryStep, ...secondSteps];
+      const route: RouteResult = {
+        coordinates,
+        totalDistanceKm: polylineRoadDistanceKm(coordinates, [{ startIndex: ferryStartIndex, endIndex: ferryEndIndex }]),
+        totalTimeMin: toPort.route.totalTimeMin + fromPort.route.totalTimeMin,
+        ferrySegments: [{
+          startIndex: ferryStartIndex,
+          endIndex: ferryEndIndex,
+          routeKm: polylineRoadDistanceKm(firstRoad),
+          durationMin: 0,
+          label: ferryLabel,
+        }],
+      };
+      const steps = originIsMorocco
+        ? [...fromPort.steps, ferryStep, ...toPort.steps]
+        : [...toPort.steps, ferryStep, ...fromPort.steps];
+      const moroccoRoute = { route, steps };
+      specialCandidates = [{ base: moroccoRoute, label: "Via Spanje + veerboot", waypoints: extraWaypoints }];
+      bases = [moroccoRoute];
     } else {
       // De router levert ook ferry-manoeuvres terug als de overtocht onderdeel
       // is van de route; die segmenten worden later als aparte zeelijn behandeld.
