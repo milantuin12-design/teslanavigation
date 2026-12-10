@@ -432,7 +432,8 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
         }
 
         if (charger.ownerName) {
-          popup += `<button type="button" data-owner-id="${escapeHtml(charger.ownerId ?? '')}" style="margin-top:4px;display:flex;align-items:center;gap:6px;color:#1d4ed8;font-weight:600;background:none;border:none;padding:0;cursor:pointer;text-decoration:underline;">`;
+          const ownerGroupId = charger.ownerId || `name:${(charger.ownerName ?? '').normalize('NFKC').trim().replace(/\\s+/g, ' ').toLocaleLowerCase('nl-NL')}`;
+          popup += `<button type="button" data-owner-id="${escapeHtml(ownerGroupId)}" style="margin-top:4px;display:flex;align-items:center;gap:6px;color:#1d4ed8;font-weight:600;background:none;border:none;padding:0;cursor:pointer;text-decoration:underline;">`;
           if (charger.ownerLogoUrl) {
             popup += `<img src="${escapeHtml(charger.ownerLogoUrl)}" alt="${escapeHtml(charger.ownerName)}" style="width:16px;height:16px;object-fit:contain;border-radius:3px;" />`;
           }
