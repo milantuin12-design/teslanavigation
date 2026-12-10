@@ -316,9 +316,21 @@ function SelfRouteBuilder({
   const matchingYearModels = vehicleModels.filter((vehicle) => vehicle.brand.toLowerCase() === "tesla"
     && baseModelForSelfRoute(vehicleKey(vehicle)) === selectedBaseForSelfRoute
     && canonicalSelfRouteTrim(vehicleKey(vehicle), selectedBaseForSelfRoute) === selectedTrimForSelfRoute);
+  const profileYears = Array.from(new Set(matchingYearModels
+    .filter((vehicle) => (vehicle.summerRangeKm ?? 0) > 0 || (vehicle.winterRangeKm ?? 0) > 0)
+    .map((vehicle) => vehicle.yearFrom)
+    .filter((year): year is number => typeof year === "number" && Number.isFinite(year))))
+    .sort((a, b) => a - b);
   const configuredStartYears = matchingYearModels.map((vehicle) => vehicle.yearFrom).filter((year): year is number => typeof year === "number" && Number.isFinite(year));
-  const minVehicleYear = configuredStartYears.length ? Math.min(...configuredStartYears) : minYearForModel(selectedModel);
-  const maxVehicleYear = new Date().getFullYear();
+  const validProfileYears = profileYears.length ? profileYears : configuredStartYears.sort((a, b) => a - b);
+  const minVehicleYear = validProfileYears[0] ?? (configuredStartYears.length ? Math.min(...configuredStartYears) : minYearForModel(selectedModel));
+  const maxVehicleYear = validProfileYears.length ? validProfileYears[validProfileYears.length - 1] : new Date().getFullYear();
+  const nearestProfileYear = (year: number) => validProfileYears.length
+    ? validProfileYears.reduce((best, candidate) => Math.abs(candidate - year) < Math.abs(best - year) ? candidate : best, validProfileYears[0])
+    : Math.max(minVehicleYear, Math.min(maxVehicleYear, year));
+  useEffect(() => {
+    if (validProfileYears.length && !validProfileYears.includes(modelYear)) onModelYearChange(nearestProfileYear(modelYear));
+  }, [selectedModel, modelYear, validProfileYears.join(","), onModelYearChange]);
   const selectedYearVariant = selectVehicleYearSpec(matchingYearModels, modelYear) ?? undefined;
   const wheelOptions = selectedYearVariant?.wheelSizes ?? [];
   const selfWheelSizesKey = wheelOptions.join(',');
@@ -474,7 +486,7 @@ function SelfRouteBuilder({
           {vehicleBaseSelection && <div className="space-y-1.5">
             <label className="block text-[10px] font-semibold uppercase tracking-wide text-slate-400">Kies de uitvoering</label>
             {variantsForBase(vehicleBaseSelection).map((variant) => {
-              const item = vehicleModels.find((vehicle) => vehicleKey(vehicle) === variant);
+              const item = vehicleModels.filter((vehicle) => vehicleKey(vehicle) === variant && ((vehicle.summerRangeKm ?? 0) > 0 || (vehicle.winterRangeKm ?? 0) > 0)).sort((a,b)=>(a.yearFrom ?? 2100)-(b.yearFrom ?? 2100))[0] ?? vehicleModels.find((vehicle) => vehicleKey(vehicle) === variant);
               return <button type="button" key={variant} onClick={() => onModelChange(variant)} className={`w-full rounded-lg border px-3 py-2 text-left text-xs ${selectedModel === variant ? "border-cyan-400 bg-cyan-500/10 text-white" : "border-slate-700 bg-slate-800 text-slate-300"}`}>
                 <span className="font-semibold">{variant.replace(vehicleBaseSelection, "").trim() || vehicleBaseSelection}</span>
                 {item?.yearFrom != null && <span className="mt-0.5 block text-[10px] text-slate-500">Vanaf {item.yearFrom}{item.yearTo ? ` t/m ${item.yearTo}` : ""}</span>}
@@ -482,7 +494,7 @@ function SelfRouteBuilder({
             })}
           </div>}
         </div>
-        {selectedModel !== "Handmatig" && <label className="block text-[11px] text-slate-400">Bouwjaar<input type="number" min={minVehicleYear} max={maxVehicleYear} value={modelYear} onChange={e => onModelYearChange(Number(e.target.value) || minVehicleYear)} onBlur={e => onModelYearChange(Math.max(minVehicleYear, Math.min(maxVehicleYear, Number(e.target.value) || minVehicleYear)))} className="mt-1 w-full rounded border border-slate-600 bg-slate-800 px-3 py-2 text-sm text-white"/></label>}
+        {selectedModel !== "Handmatig" && <label className="block text-[11px] text-slate-400">Bouwjaar<input type="number" min={minVehicleYear} max={maxVehicleYear} value={modelYear} onChange={e => onModelYearChange(Number(e.target.value) || minVehicleYear)} onBlur={e => onModelYearChange(nearestProfileYear(Math.max(minVehicleYear, Math.min(maxVehicleYear, Number(e.target.value) || minVehicleYear))))} className="mt-1 w-full rounded border border-slate-600 bg-slate-800 px-3 py-2 text-sm text-white"/></label>}
         {wheelOptions.length > 0 && <div>
           <label className="mb-1.5 block text-[11px] font-medium text-slate-400">Wielmaat</label>
           <div className={wheelOptions.length === 1 ? "grid grid-cols-1" : "grid grid-cols-2 gap-1.5"}>
