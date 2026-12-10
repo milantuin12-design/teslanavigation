@@ -103,6 +103,20 @@ interface RouteStep {
   };
 }
 
+function polylineRoadDistanceKm(
+  coordinates: [number, number][],
+  ferrySegments: { startIndex: number; endIndex: number }[] = [],
+): number {
+  let total = 0;
+  for (let index = 1; index < coordinates.length; index += 1) {
+    if (ferrySegments.some((segment) => index - 1 >= segment.startIndex && index - 1 < segment.endIndex)) continue;
+    const [aLng, aLat] = coordinates[index - 1];
+    const [bLng, bLat] = coordinates[index];
+    total += haversineDistance(aLat, aLng, bLat, bLng);
+  }
+  return total;
+}
+
 function detectFerrySegments(route: RouteResult, steps: RouteStep[]): RouteResult {
   const isFerryStep = (step: RouteStep) =>
     /ferry|boat|ship|veerboot|fähre/i.test(
@@ -153,7 +167,7 @@ function detectFerrySegments(route: RouteResult, steps: RouteStep[]): RouteResul
     }
     return sum + distance;
   }, 0);
-  return { ...route, totalDistanceKm: Math.max(0, route.totalDistanceKm - ferryDistanceKm), ferrySegments };
+  return { ...route, totalDistanceKm: polylineRoadDistanceKm(route.coordinates, ferrySegments), ferrySegments };
 }
 
 interface RouteLeg {
@@ -2226,12 +2240,12 @@ function Index() {
             coordinates,
             // De overtocht telt niet mee als gereden kilometers of
             // energieverbruik; de vaartijd wordt door de live dienstregeling toegevoegd.
-            totalDistanceKm: outbound.route.totalDistanceKm + inbound.route.totalDistanceKm,
+            totalDistanceKm: polylineRoadDistanceKm(coordinates, [{ startIndex: ferryStartIndex, endIndex: ferryEndIndex }]),
             totalTimeMin: outbound.route.totalTimeMin + inbound.route.totalTimeMin,
             ferrySegments: [{
               startIndex: ferryStartIndex,
               endIndex: ferryEndIndex,
-              routeKm: outbound.route.totalDistanceKm,
+              routeKm: polylineRoadDistanceKm(outboundCoordinates),
               durationMin: 0,
               label: "Ancona – Igoumenitsa",
             }],
