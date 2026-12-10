@@ -2329,8 +2329,8 @@ function Index() {
       const tangerMed: [number, number] = [-5.5030, 35.8830];
       const ferryStart = originIsMorocco ? tangerMed : algeciras;
       const ferryEnd = originIsMorocco ? algeciras : tangerMed;
-      const roadStart = originIsMorocco ? startPoint : endPoint;
-      const roadEnd = originIsMorocco ? endPoint : startPoint;
+      const roadStart = startPoint;
+      const roadEnd = endPoint;
       const [toPortValhalla, fromPortValhalla] = await Promise.all([
         fetchValhallaRoutes([roadStart, ferryStart], 0),
         fetchValhallaRoutes([ferryEnd, roadEnd], 0),
