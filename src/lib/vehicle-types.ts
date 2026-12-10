@@ -51,6 +51,12 @@ export function selectVehicleYearSpec(models: VehicleModel[], modelYear: number)
   const matchesSpecYear = (vehicle: VehicleModel) =>
     (vehicle.yearFrom == null || modelYear >= vehicle.yearFrom)
     && (vehicle.yearTo == null || modelYear <= vehicle.yearTo);
+  const hasAnySavedSpec = (vehicle: VehicleModel) =>
+    [vehicle.batteryKWh, vehicle.usableKWh, vehicle.rangeKm, vehicle.summerRangeKm,
+      vehicle.winterRangeKm, vehicle.summerConsumptionKWh100, vehicle.consumptionKWh100,
+      vehicle.winterConsumptionKWh100, vehicle.maxChargeKw]
+      .some((value) => typeof value === "number" && Number.isFinite(value) && value > 0)
+    || (vehicle.wheelSizes?.length ?? 0) > 0;
   const sortByGeneration = (rows: VehicleModel[]) => [...rows].sort((a, b) => {
     const aStart = a.productionYearFrom ?? -1;
     const bStart = b.productionYearFrom ?? -1;
@@ -59,37 +65,26 @@ export function selectVehicleYearSpec(models: VehicleModel[], modelYear: number)
     const bSpan = (b.productionYearTo ?? 2100) - (b.productionYearFrom ?? 1900);
     return aSpan - bSpan;
   });
-
-  const hasSeasonalProfile = (vehicle: VehicleModel) =>
-    (vehicle.summerRangeKm ?? 0) > 0 || (vehicle.winterRangeKm ?? 0) > 0;
-
-  // An exact year row is only authoritative when it contains a real seasonal
-  // range profile. Empty year rows must never mask a populated profile row.
-  const exactProfileRows = models.filter((vehicle) =>
-    matchesSpecYear(vehicle) && matchesProductionGeneration(vehicle) && hasSeasonalProfile(vehicle),
-  );
-  if (exactProfileRows.length) return sortByGeneration(exactProfileRows)[0];
-
-  // Prefer the nearest populated profile in the requested production
-  // generation. Only use generic rows when this trim has no profiles at all.
-  const profiledRows = models.filter(hasSeasonalProfile);
-  const fallbackRows = profiledRows.length ? profiledRows : models;
-  if (!fallbackRows.length) return null;
-
-  const exactGenericRows = profiledRows.length
-    ? []
-    : models.filter((vehicle) => matchesSpecYear(vehicle) && matchesProductionGeneration(vehicle));
-  if (exactGenericRows.length) return sortByGeneration(exactGenericRows)[0];
-
-  const generationRows = fallbackRows.filter(matchesProductionGeneration);
-  const pool = generationRows.length ? generationRows : fallbackRows;
-  return [...pool].sort((a, b) => {
+  const distanceSort = (rows: VehicleModel[]) => [...rows].sort((a, b) => {
     const aYear = a.yearFrom ?? a.yearTo ?? modelYear;
     const bYear = b.yearFrom ?? b.yearTo ?? modelYear;
     const distance = Math.abs(aYear - modelYear) - Math.abs(bYear - modelYear);
     if (distance !== 0) return distance;
     return (b.productionYearFrom ?? -1) - (a.productionYearFrom ?? -1);
-  })[0] ?? null;
+  });
+
+  // Keep the exact year row when ANY data was entered for that year. The old
+  // range-only check skipped valid rows containing consumption/battery values.
+  const exactRows = models.filter((vehicle) =>
+    matchesSpecYear(vehicle) && matchesProductionGeneration(vehicle) && hasAnySavedSpec(vehicle),
+  );
+  if (exactRows.length) return sortByGeneration(exactRows)[0];
+
+  const populatedRows = models.filter(hasAnySavedSpec);
+  if (!populatedRows.length) return models.length ? sortByGeneration(models)[0] : null;
+  const generationRows = populatedRows.filter(matchesProductionGeneration);
+  const pool = generationRows.length ? generationRows : populatedRows;
+  return distanceSort(pool)[0] ?? null;
 }
 
 export interface PlateLookupResult {
