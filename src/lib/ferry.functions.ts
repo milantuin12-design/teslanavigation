@@ -131,8 +131,25 @@ export const searchFerrySailings = createServerFn({ method: "POST" })
 
       // Eerst de beste haven/plaats-combinatie. Zoek meerdere opeenvolgende
       // dagen omdat een route soms pas na middernacht bij de haven aankomt.
+      let discoveredArrivalPorts: string[] = [];
+      try {
+        const connections = await callFerryhopper(
+          { portLocation: departureCandidates[0] },
+          "get_direct_connections_for_ports",
+        ) as { connectedDestinations?: { ports?: Array<{ name?: string }> } };
+        const targetNames = arrivalCandidates.map((name) => name.toLocaleLowerCase());
+        discoveredArrivalPorts = (connections.connectedDestinations?.ports ?? [])
+          .map((port) => port.name)
+          .filter((name): name is string => Boolean(name))
+          .filter((name) => targetNames.some((target) =>
+            name.toLocaleLowerCase().includes(target) || target.includes(name.toLocaleLowerCase())
+          ));
+      } catch (error) {
+        console.warn("[TeslaNavigation] Ferryhopper directe verbindingen niet beschikbaar:", error);
+      }
+
       const locationPairs: Array<[string, string]> = [
-        [departureCandidates[0], arrivalCandidates[0]],
+        [departureCandidates[0], discoveredArrivalPorts[0] ?? arrivalCandidates[0]],
         ...(departureCandidates[1] && arrivalCandidates[1] ? [[departureCandidates[1], arrivalCandidates[1]] as [string, string]] : []),
         ...(departureCandidates[1] && !arrivalCandidates[1] ? [[departureCandidates[1], arrivalCandidates[0]] as [string, string]] : []),
         ...(!departureCandidates[1] && arrivalCandidates[1] ? [[departureCandidates[0], arrivalCandidates[1]] as [string, string]] : []),
