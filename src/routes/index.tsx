@@ -2361,11 +2361,6 @@ function Index() {
         mode: "ferry",
         maneuver: { type: "ferry", location: ferryStart },
       };
-      const firstSteps = originIsMorocco ? [...toPort.steps].reverse() : toPort.steps;
-      const secondSteps = originIsMorocco ? [...fromPort.steps].reverse() : fromPort.steps;
-      const orderedSteps = originIsMorocco
-        ? [...firstSteps, ferryStep, ...secondSteps]
-        : [...firstSteps, ferryStep, ...secondSteps];
       const route: RouteResult = {
         coordinates,
         totalDistanceKm: polylineRoadDistanceKm(coordinates, [{ startIndex: ferryStartIndex, endIndex: ferryEndIndex }]),
@@ -2378,9 +2373,7 @@ function Index() {
           label: ferryLabel,
         }],
       };
-      const steps = originIsMorocco
-        ? [...fromPort.steps, ferryStep, ...toPort.steps]
-        : [...toPort.steps, ferryStep, ...fromPort.steps];
+      const steps = [...toPort.steps, ferryStep, ...fromPort.steps];
       const moroccoRoute = { route, steps };
       specialCandidates = [{ base: moroccoRoute, label: "Via Spanje + veerboot", waypoints: extraWaypoints }];
       bases = [moroccoRoute];
