@@ -374,8 +374,9 @@ function Index() {
     setSelectedVehicleId(vehicle.id);
     setSelectedModel(vehicle.model_name);
     if (vehicle.model_year) setModelYear(vehicle.model_year);
-    const seasonalConsumption = weatherMode === "winter" ? vehicle.winter_consumption_kwh100 : vehicle.summer_consumption_kwh100;
-    if (seasonalConsumption && seasonalConsumption > 0) { setManualConsumptionKWh100(seasonalConsumption); setConsumptionMode("manual"); }
+    // Saved vehicle consumption is a fallback for vehicles without a catalogue
+    // profile. Do not silently switch the planner to manual mode: that would
+    // override the admin's year-specific Tesla range profile.
     setTargetArrivalPercent(vehicle.arrival_percent ?? 10);
     setTrailerEnabled(!!vehicle.trailer_enabled);
     setTrailerReductionPercent((vehicle.trailer_consumption_increase_percent ?? 0) + (vehicle.roof_or_rack_extra_percent ?? 0) + (vehicle.winter_tires_extra_percent ?? 0));
@@ -1058,8 +1059,10 @@ function Index() {
   const catalogueSeasonalConsumptionEffective = catalogueSeasonalConsumption && catalogueSeasonalConsumption > 0
     ? catalogueSeasonalConsumption
     : null;
-  const useCatalogueSeasonalRange = !(consumptionMode === "manual" && manualConsumptionKWh100 > 0)
-    && catalogueSeasonalRange !== null && catalogueSeasonalRange > 0;
+  // A populated admin year-profile remains the range basis even when a
+  // saved vehicle contains a personal consumption value. Manual consumption
+  // may adjust the estimated consumption, but must not erase the real profile.
+  const useCatalogueSeasonalRange = catalogueSeasonalRange !== null && catalogueSeasonalRange > 0;
   // Zet de ingevulde actieradius om naar een gelijkwaardig basisverbruik, zodat
   // dezelfde ingevoerde waarde ook in de laadstop- en batterijberekening wordt gebruikt.
   const catalogueRangeConsumption = useCatalogueSeasonalRange
