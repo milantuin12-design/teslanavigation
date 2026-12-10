@@ -1073,11 +1073,11 @@ function Index() {
   const catalogueRangeConsumption = useCatalogueSeasonalRange
     ? (catalogueBatteryForRange / (catalogueSeasonalRange * 1.1)) * 100
     : null;
-  const configuredBaseConsumption = (consumptionMode === "manual" && manualConsumptionKWh100 > 0 ? manualConsumptionKWh100 : null)
-    // Seizoensverbruik uit de voertuigdatabase is leidend: in winter altijd
-    // winterverbruik gebruiken, ook als er daarnaast een seizoensbereik is ingevuld.
-    ?? savedSeasonalConsumption
+  // Het verbruik dat bij het gekozen seizoen hoort is leidend. In winter
+  // mag een eerder handmatig/zomer-verbruik nooit het winterverbruik overschrijven.
+  const configuredBaseConsumption = savedSeasonalConsumption
     ?? catalogueSeasonalConsumptionEffective
+    ?? (consumptionMode === "manual" && manualConsumptionKWh100 > 0 ? manualConsumptionKWh100 : null)
     ?? catalogueRangeConsumption
     ?? defaultModelConsumptionKWh100(selectedModel);
   // Grotere fabriekswielen verhogen het verbruik; 2,5% per inch boven de standaardmaat.
@@ -1717,14 +1717,15 @@ function Index() {
       const catalogueBase = weatherMode === "winter"
         ? selectedCatalogueVehicle?.winterConsumptionKWh100
         : (selectedCatalogueVehicle?.summerConsumptionKWh100 ?? selectedCatalogueVehicle?.consumptionKWh100);
-      const selectedBaseConsumption = (consumptionMode === "manual" && manualConsumptionKWh100 > 0
-        ? manualConsumptionKWh100
-        : (vehicleSeasonalConsumption && vehicleSeasonalConsumption > 0
-          ? vehicleSeasonalConsumption
-          : catalogueBase && catalogueBase > 0
-            ? catalogueBase
-            : catalogueRangeConsumption
-              ?? defaultModelConsumptionKWh100(selectedModel))) * Math.max(0.9, wheelConsumptionFactor);
+      // Gebruik altijd het verbruik van het gekozen seizoen vóór een oude
+      // handmatige invoer. In winter is dit dus expliciet het winterverbruik.
+      const seasonalBase = vehicleSeasonalConsumption && vehicleSeasonalConsumption > 0
+        ? vehicleSeasonalConsumption
+        : catalogueBase && catalogueBase > 0 ? catalogueBase : null;
+      const selectedBaseConsumption = (seasonalBase
+        ?? (consumptionMode === "manual" && manualConsumptionKWh100 > 0 ? manualConsumptionKWh100 : null)
+        ?? catalogueRangeConsumption
+        ?? defaultModelConsumptionKWh100(selectedModel)) * Math.max(0.9, wheelConsumptionFactor);
       const vehicleExtraPercent = activeVehicle
         ? (activeVehicle.roof_or_rack_extra_percent ?? 0) + (activeVehicle.winter_tires_extra_percent ?? 0)
         : 0;
@@ -1859,14 +1860,15 @@ function Index() {
     const catalogueBase = weatherMode === "winter"
       ? selectedCatalogueVehicle?.winterConsumptionKWh100
       : (selectedCatalogueVehicle?.summerConsumptionKWh100 ?? selectedCatalogueVehicle?.consumptionKWh100);
-    const selectedBaseConsumption = consumptionMode === "manual" && manualConsumptionKWh100 > 0
-      ? manualConsumptionKWh100
-      : (vehicleSeasonalConsumption && vehicleSeasonalConsumption > 0
-        ? vehicleSeasonalConsumption
-        : catalogueBase && catalogueBase > 0
-          ? catalogueBase
-          : catalogueRangeConsumption
-            ?? defaultModelConsumptionKWh100(selectedModel));
+    // Ook bij herberekening blijft het seizoensverbruik leidend:
+    // winter gebruikt winterverbruik, nooit een achtergebleven zomerwaarde.
+    const seasonalBase = vehicleSeasonalConsumption && vehicleSeasonalConsumption > 0
+      ? vehicleSeasonalConsumption
+      : catalogueBase && catalogueBase > 0 ? catalogueBase : null;
+    const selectedBaseConsumption = seasonalBase
+      ?? (consumptionMode === "manual" && manualConsumptionKWh100 > 0 ? manualConsumptionKWh100 : null)
+      ?? catalogueRangeConsumption
+      ?? defaultModelConsumptionKWh100(selectedModel);
     const auto = estimateConsumption({
       modelName: selectedModel,
       batteryKWh: packKWh,
