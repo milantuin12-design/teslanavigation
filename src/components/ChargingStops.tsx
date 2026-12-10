@@ -9,6 +9,7 @@ import { estimateChargingCost } from '@/lib/charging-cost';
 
 interface ChargingStopsProps {
   stops: ChargingStop[];
+  allChargers?: Supercharger[];
   holidayMode?: boolean;
   winterSportsMode?: boolean;
   totalDistanceKm: number | null;
@@ -105,7 +106,7 @@ export function activePricePerKwh(stop: ChargingStop, at?: Date): number | null 
     return null;
   }
   const price = stop.charger.pricePerKwh;
-  return typeof price === 'number' && price > 0 ? price : null;
+  return typeof price === 'number' && Number.isFinite(price) && price >= 0 ? price : null;
 }
 
 function chargingCost(stop: ChargingStop, at?: Date): number | null {
@@ -121,6 +122,7 @@ type EuroRates = Record<string, number>;
 const convertToEuro = (amount: number, currency: string | undefined, rates: EuroRates): number | null => {
   const code = (currency || 'EUR').trim().toUpperCase();
   if (!Number.isFinite(amount)) return null;
+  if (amount === 0) return 0;
   if (code === 'EUR') return amount;
   const rate = rates[code];
   return Number.isFinite(rate) && rate > 0 ? amount * rate : null;
@@ -169,7 +171,7 @@ function LegRow({ fromLabel, toLabel, km, kWh, rangeKm, from, to, climbInfo, tem
   );
 }
 
-export default function ChargingStops({ stops, holidayMode = false, winterSportsMode = false, totalDistanceKm, onBatteryChange, onRemoveCharger, onArrivalChange, departure, route, packKWh, consumptionKWh100, arrivalPercent, weather, elevation, liveTraffic, ccsBlocked, showTrailer, restMin = 0, modelName = 'Model 3 Long Range AWD', carMaxKwOverride, requireAccessibleStalls = false, whatIf }: ChargingStopsProps) {
+export default function ChargingStops({ stops, allChargers = [], holidayMode = false, winterSportsMode = false, totalDistanceKm, onBatteryChange, onRemoveCharger, onArrivalChange, departure, route, packKWh, consumptionKWh100, arrivalPercent, weather, elevation, liveTraffic, ccsBlocked, showTrailer, restMin = 0, modelName = 'Model 3 Long Range AWD', carMaxKwOverride, requireAccessibleStalls = false, whatIf }: ChargingStopsProps) {
   const [eurRates, setEurRates] = useState<EuroRates>({});
   useEffect(() => {
     let active = true;
@@ -417,7 +419,7 @@ export default function ChargingStops({ stops, holidayMode = false, winterSports
               <div className="mt-2 rounded-lg border border-white/10 bg-black/10 p-2 text-[11px] space-y-1">
                 <div className="font-semibold text-slate-300">Kosten van deze laadstop</div>
                 <div className="flex justify-between gap-3"><span className="text-slate-400">Bijgeladen</span><strong className="text-white">{typeof stop.energyChargedKWh === 'number' ? `${stop.energyChargedKWh.toFixed(1)} kWh` : 'onbekend'}</strong></div>
-                <div className="flex justify-between gap-3"><span className="text-slate-400">Laadtarief</span><strong className="text-white">{costEstimate?.type === 'minute' ? (stopCosts[idx].originalCharge !== null && stopCosts[idx].originalCharge !== undefined && stopCosts[idx].charge !== null ? `${localCurrency(stopCosts[idx].originalCharge, stopCosts[idx].chargeCurrency)}${euroEquivalent(stopCosts[idx].originalCharge, stopCosts[idx].chargeCurrency, eurRates)} totaal · per minuut` : 'omrekening naar EUR ophalen') : activePrice !== null ? `${localCurrency(activePrice, stop.charger.priceCurrency)}${euroEquivalent(activePrice, stop.charger.priceCurrency, eurRates)} /kWh` : 'tarief onbekend'}</strong></div>
+                <div className="flex justify-between gap-3"><span className="text-slate-400">Laadtarief</span><strong className="text-white">{costEstimate?.type === 'minute' ? (stopCosts[idx].originalCharge !== null && stopCosts[idx].originalCharge !== undefined && stopCosts[idx].charge !== null ? `${localCurrency(stopCosts[idx].originalCharge, stopCosts[idx].chargeCurrency)}${euroEquivalent(stopCosts[idx].originalCharge, stopCosts[idx].chargeCurrency, eurRates)} totaal · per minuut` : 'omrekening naar EUR ophalen') : activePrice !== null ? `${localCurrency(activePrice, stop.charger.priceCurrency)}${euroEquivalent(activePrice, stop.charger.priceCurrency, eurRates)} /kWh` : (allChargers.some((charger) => (charger.country ?? '').trim().normalize('NFKC').toLocaleLowerCase('nl-NL') === (stop.charger.country ?? '').trim().normalize('NFKC').toLocaleLowerCase('nl-NL') && (typeof charger.pricePerKwh === 'number' || (charger.priceBlocks ?? []).some((block) => block.type !== 'power' && typeof block.pricePerKwh === 'number'))) ? 'Onbekend' : 'Niet Beschikbaar Voor Dit Land')}</strong></div>
                 <div className="flex justify-between gap-3"><span className="text-slate-400">Elektriciteit</span><strong className="text-white">{stopCosts[idx].originalCharge !== null && stopCosts[idx].originalCharge !== undefined && stopCosts[idx].charge !== null ? `${localCurrency(stopCosts[idx].originalCharge, stopCosts[idx].chargeCurrency)}${euroEquivalent(stopCosts[idx].originalCharge, stopCosts[idx].chargeCurrency, eurRates)}` : 'omrekening naar EUR ophalen'}</strong></div>
                 <div className="flex justify-between gap-3"><span className="text-slate-400">Parkeren</span><strong className="text-white">{!stop.charger.parkingFee ? 'Geen parkeerkosten' : park !== null ? euro(park) : 'tarief onbekend'}</strong></div>
                 <div className="flex justify-between gap-3 border-t border-white/10 pt-1"><span className="font-semibold text-slate-300">Totaal stop</span><strong className="text-emerald-300">{stopCosts[idx].known ? euro((stopCosts[idx].charge ?? 0) + (stopCosts[idx].parking ?? 0)) : 'niet volledig bekend'}</strong></div>
