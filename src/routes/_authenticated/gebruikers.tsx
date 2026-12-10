@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { adminListUsers, adminSetUserBlocked } from "@/lib/admin.functions";
+import { adminSetUserBlocked } from "@/lib/admin.functions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
@@ -35,8 +35,24 @@ function UsersPage() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const { users, roles: roleRows } = await adminListUsers();
-      setProfiles(users as Profile[]);
+      const response = await fetch("/api/admin/users", {
+        method: "GET",
+        credentials: "same-origin",
+        cache: "no-store",
+        headers: { Accept: "application/json", "Cache-Control": "no-cache" },
+      });
+      const result = await response.json().catch(() => null) as {
+        users?: Profile[];
+        roles?: { user_id: string; role: string }[];
+        error?: string;
+      } | null;
+      if (!response.ok) throw new Error(result?.error || `Gebruikers laden mislukt (HTTP ${response.status}).`);
+      if (!result || !Array.isArray(result.users) || !Array.isArray(result.roles)) {
+        throw new Error("De server gaf geen geldige gebruikerslijst terug.");
+      }
+      const users = result.users;
+      const roleRows = result.roles;
+      setProfiles(users);
       const map: Record<string, string[]> = {};
       for (const row of roleRows as { user_id: string; role: string }[]) {
         map[row.user_id] = [...(map[row.user_id] ?? []), row.role];
