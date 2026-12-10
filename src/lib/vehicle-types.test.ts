@@ -42,6 +42,12 @@ describe('selectVehicleYearSpec', () => {
     expect(selectVehicleYearSpec([emptyExact, profile2019, profile2022], 2020)?.id).toBe('profile-2019');
   });
 
+  it('keeps the exact year row when consumption is filled but seasonal range is empty', () => {
+    const exact = spec({ id: 'model-3-rwd-2020', yearFrom: 2020, yearTo: 2020, productionYearFrom: 2019, productionYearTo: 2022, summerRangeKm: null, winterRangeKm: null, summerConsumptionKWh100: 14.8, winterConsumptionKWh100: 19.2 });
+    const nearby = spec({ id: 'model-3-rwd-2019', yearFrom: 2019, yearTo: 2019, productionYearFrom: 2019, productionYearTo: 2022, summerRangeKm: 360, winterRangeKm: 280 });
+    expect(selectVehicleYearSpec([nearby, exact], 2020)?.id).toBe('model-3-rwd-2020');
+  });
+
   it('does not fall back to a generic row when no year profiles exist', () => {
     const onlyRow = spec({ id: '2025', yearFrom: 2025, yearTo: 2025, summerRangeKm: null, winterRangeKm: null });
     expect(selectVehicleYearSpec([onlyRow], 2024)?.id).toBe('2025');
