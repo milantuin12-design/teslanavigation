@@ -60,18 +60,27 @@ export function selectVehicleYearSpec(models: VehicleModel[], modelYear: number)
     return aSpan - bSpan;
   });
 
-  // First use the exact year row from the matching production generation.
-  const exactRows = models.filter((vehicle) => matchesSpecYear(vehicle) && matchesProductionGeneration(vehicle));
-  if (exactRows.length) return sortByGeneration(exactRows)[0];
+  const hasSeasonalProfile = (vehicle: VehicleModel) =>
+    (vehicle.summerRangeKm ?? 0) > 0 || (vehicle.winterRangeKm ?? 0) > 0;
 
-  // Some catalogue generations have incomplete year boundaries. In that case
-  // use the closest year that actually contains a seasonal range profile,
-  // rather than falling through to a generic battery/consumption estimate.
-  const profiledRows = models.filter((vehicle) =>
-    (vehicle.summerRangeKm ?? 0) > 0 || (vehicle.winterRangeKm ?? 0) > 0,
+  // An exact year row is only authoritative when it contains a real seasonal
+  // range profile. Empty year rows must never mask a populated profile row.
+  const exactProfileRows = models.filter((vehicle) =>
+    matchesSpecYear(vehicle) && matchesProductionGeneration(vehicle) && hasSeasonalProfile(vehicle),
   );
+  if (exactProfileRows.length) return sortByGeneration(exactProfileRows)[0];
+
+  // Prefer the nearest populated profile in the requested production
+  // generation. Only use generic rows when this trim has no profiles at all.
+  const profiledRows = models.filter(hasSeasonalProfile);
   const fallbackRows = profiledRows.length ? profiledRows : models;
   if (!fallbackRows.length) return null;
+
+  const exactGenericRows = profiledRows.length
+    ? []
+    : models.filter((vehicle) => matchesSpecYear(vehicle) && matchesProductionGeneration(vehicle));
+  if (exactGenericRows.length) return sortByGeneration(exactGenericRows)[0];
+
   const generationRows = fallbackRows.filter(matchesProductionGeneration);
   const pool = generationRows.length ? generationRows : fallbackRows;
   return [...pool].sort((a, b) => {
