@@ -1047,24 +1047,40 @@ function Index() {
   const catalogueSeasonalConsumption = weatherMode === "winter"
     ? (selectedCatalogueVehicle?.winterConsumptionKWh100 ?? null)
     : (selectedCatalogueVehicle?.summerConsumptionKWh100 ?? selectedCatalogueVehicle?.consumptionKWh100 ?? null);
+  // De door de beheerder ingevulde praktijkactieradius per bouwjaar is leidend.
+  // Deze waarde geldt als 100%-basis en krijgt de eerder afgesproken +10% praktijkcorrectie.
+  const catalogueSeasonalRange = weatherMode === "winter"
+    ? (selectedCatalogueVehicle?.winterRangeKm ?? null)
+    : (selectedCatalogueVehicle?.summerRangeKm ?? null);
   const savedSeasonalConsumption = activeSeasonalConsumption && activeSeasonalConsumption > 0
     ? activeSeasonalConsumption
     : null;
   const catalogueSeasonalConsumptionEffective = catalogueSeasonalConsumption && catalogueSeasonalConsumption > 0
     ? catalogueSeasonalConsumption
     : null;
+  const useCatalogueSeasonalRange = !savedSeasonalConsumption
+    && !(consumptionMode === "manual" && manualConsumptionKWh100 > 0)
+    && catalogueSeasonalRange !== null && catalogueSeasonalRange > 0;
+  // Zet de ingevulde actieradius om naar een gelijkwaardig basisverbruik, zodat
+  // dezelfde ingevoerde waarde ook in de laadstop- en batterijberekening wordt gebruikt.
+  const catalogueRangeConsumption = useCatalogueSeasonalRange
+    ? (catalogueBatteryForRange / (catalogueSeasonalRange * 1.1)) * 100
+    : null;
   const configuredBaseConsumption = savedSeasonalConsumption
+    ?? (consumptionMode === "manual" && manualConsumptionKWh100 > 0 ? manualConsumptionKWh100 : null)
+    ?? catalogueRangeConsumption
     ?? catalogueSeasonalConsumptionEffective
-    ?? (consumptionMode === "manual" && manualConsumptionKWh100 > 0 ? manualConsumptionKWh100 : defaultModelConsumptionKWh100(selectedModel));
-  // Larger factory wheel options generally increase rolling/aerodynamic losses.
-  // Estimate 2.5% extra consumption per inch above the catalogue standard wheel.
+    ?? defaultModelConsumptionKWh100(selectedModel);
+  // Grotere fabriekswielen verhogen het verbruik; 2,5% per inch boven de standaardmaat.
   const wheelConsumptionFactor = effectiveWheelSize != null && selectedCatalogueVehicle?.defaultWheelSize != null
     ? 1 + (effectiveWheelSize - selectedCatalogueVehicle.defaultWheelSize) * 0.025
     : 1;
   const wheelAdjustedBaseConsumption = configuredBaseConsumption * Math.max(0.9, wheelConsumptionFactor);
-  // WLTP- en opgegeven bereikcijfers zijn alleen informatief; ze bepalen nooit het praktijkverbruik of de route.
-  // De bestaande praktijkactieradius bij 80% wordt voortaan de 100%-basis voor alle uitvoeringen.
-  const modelRange = Math.round((catalogueBatteryForRange / Math.max(9, wheelAdjustedBaseConsumption) * 100) * 0.88);
+  // Toon de ingevulde bouwjaar-specifieke praktijkactieradius als basis; anders
+  // berekenen we het bereik uit bruikbare accu en seizoensverbruik.
+  const modelRange = useCatalogueSeasonalRange
+    ? Math.round(catalogueSeasonalRange! * 1.1 / Math.max(0.9, wheelConsumptionFactor))
+    : Math.round((catalogueBatteryForRange / Math.max(9, wheelAdjustedBaseConsumption) * 100) * 0.88);
   const isTesla3OrY = /^Model [3Y](?:\\s|$)/.test(selectedModel);
   const isTeslaSOrX = /^Model [SX](?:\\s|$)/.test(selectedModel);
   const catalogueHasCcs = selectedCatalogueVehicle?.connectors?.some((connector) => /ccs|combo/i.test(connector)) ?? false;
@@ -1081,7 +1097,7 @@ function Index() {
   const fallbackTrailerFactor = trailerEnabled && trailerReductionEffective > 0 ? 1 / (1 - Math.min(60, trailerReductionEffective) / 100) : 1;
   const effectiveKWh100 = autoConsumptionKWh100State ?? (wheelAdjustedBaseConsumption * fallbackTrailerFactor);
   // Gebruik dezelfde 80%-basis als 100%-actieradius; alle actuele accupercentages rekenen hiervan af.
-  const fullEnergyRangeKm = Math.max(50, (packKWh / effectiveKWh100) * 88);
+  const fullEnergyRangeKm = Math.max(50, (packKWh / effectiveKWh100) * 100);
   const availableRange = fullEnergyRangeKm * batteryPercent / 100;
 
   // De kaart leest live uit dezelfde Cloudflare D1-database als het Admin-paneel.
@@ -1691,9 +1707,9 @@ function Index() {
         ? manualConsumptionKWh100
         : vehicleSeasonalConsumption && vehicleSeasonalConsumption > 0
           ? vehicleSeasonalConsumption
-          : catalogueBase && catalogueBase > 0
+          : catalogueRangeConsumption ?? (catalogueBase && catalogueBase > 0
             ? catalogueBase
-            : defaultModelConsumptionKWh100(selectedModel)) * Math.max(0.9, wheelConsumptionFactor);
+            : defaultModelConsumptionKWh100(selectedModel))) * Math.max(0.9, wheelConsumptionFactor);
       const vehicleExtraPercent = activeVehicle
         ? (activeVehicle.roof_or_rack_extra_percent ?? 0) + (activeVehicle.winter_tires_extra_percent ?? 0)
         : 0;
@@ -1826,9 +1842,9 @@ function Index() {
       ? manualConsumptionKWh100
       : vehicleSeasonalConsumption && vehicleSeasonalConsumption > 0
         ? vehicleSeasonalConsumption
-        : catalogueBase && catalogueBase > 0
+        : catalogueRangeConsumption ?? (catalogueBase && catalogueBase > 0
           ? catalogueBase
-          : defaultModelConsumptionKWh100(selectedModel);
+          : defaultModelConsumptionKWh100(selectedModel));
     const auto = estimateConsumption({
       modelName: selectedModel,
       batteryKWh: packKWh,
