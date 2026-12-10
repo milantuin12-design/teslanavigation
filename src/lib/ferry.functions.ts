@@ -37,18 +37,18 @@ type FerryhopperSearchResponse = {
   }>;
 };
 
-async function reverseGeocodePort(lat: number, lon: number): Promise<string | null> {
+async function reverseGeocodePort(lat: number, lon: number): Promise<string[]> {
   const url = new URL("https://nominatim.openstreetmap.org/reverse");
   url.searchParams.set("format", "jsonv2");
   url.searchParams.set("lat", String(lat));
   url.searchParams.set("lon", String(lon));
-  url.searchParams.set("zoom", "16");
+  url.searchParams.set("zoom", "18");
   url.searchParams.set("addressdetails", "1");
   const response = await fetch(url, {
     headers: { "User-Agent": "TeslaNavigation/1.0 (teslanavigation.milantuin12.workers.dev)", "Accept-Language": "nl,en" },
     signal: AbortSignal.timeout(5000),
   });
-  if (!response.ok) return null;
+  if (!response.ok) return [];
   const data = await response.json() as {
     name?: string;
     display_name?: string;
@@ -56,11 +56,11 @@ async function reverseGeocodePort(lat: number, lon: number): Promise<string | nu
   };
   const address = data.address ?? {};
   const specific = address.port || address.harbour || address.terminal || address.marina || data.name;
-  if (specific) return String(specific);
-  return address.city || address.town || address.village || address.municipality || null;
+  const city = address.city || address.town || address.village || address.municipality || address.county;
+  return [...new Set([specific, city].filter((value): value is string => Boolean(value && value.trim())).map((value) => value.trim()))];
 }
 
-async function callFerryhopper(arguments_: Record<string, unknown>) {
+async function callFerryhopper(arguments_: Record<string, unknown>, toolName = "search_ferry_trips") {
   const response = await fetch("https://mcp.ferryhopper.com/mcp", {
     method: "POST",
     headers: {
@@ -74,7 +74,7 @@ async function callFerryhopper(arguments_: Record<string, unknown>) {
       id: 1,
       method: "tools/call",
       params: {
-        name: "search_ferry_trips",
+        name: toolName,
         arguments: arguments_,
         _meta: {
           "io.modelcontextprotocol/protocolVersion": "2026-07-28",
@@ -114,25 +114,63 @@ export const searchFerrySailings = createServerFn({ method: "POST" })
   .inputValidator((raw: unknown) => ferrySearchInput.parse(raw))
   .handler(async ({ data }): Promise<{ departurePort: string; arrivalPort: string; arrivalAtPort: string; sailings: FerrySailing[]; source: "Ferryhopper" } | null> => {
     try {
-      // Nominatim vraagt maximaal één reverse-geocodeverzoek per seconde.
-      const departurePort = await reverseGeocodePort(data.from.lat, data.from.lng);
+      // Zoek de exacte haven én de bijbehorende plaatsnaam. De tweede zoekslag
+      // voorkomt dat een reverse-geocode op een terminalnaam een route mist.
+      const departureCandidates = await reverseGeocodePort(data.from.lat, data.from.lng);
       await new Promise((resolve) => setTimeout(resolve, 1100));
-      const arrivalPort = await reverseGeocodePort(data.to.lat, data.to.lng);
-      if (!departurePort || !arrivalPort) return null;
+      const arrivalCandidates = await reverseGeocodePort(data.to.lat, data.to.lng);
+      if (!departureCandidates.length || !arrivalCandidates.length) return null;
+
       const arrivalAtPort = new Date(data.arrivalAtPort);
-      const departureDate = [
-        arrivalAtPort.getFullYear(),
-        String(arrivalAtPort.getMonth() + 1).padStart(2, "0"),
-        String(arrivalAtPort.getDate()).padStart(2, "0"),
-      ].join("-");
-      const nextDate = new Date(arrivalAtPort);
-      nextDate.setDate(nextDate.getDate() + 1);
-      const nextDepartureDate = [nextDate.getFullYear(), String(nextDate.getMonth() + 1).padStart(2, "0"), String(nextDate.getDate()).padStart(2, "0")].join("-");
-      const results = await Promise.all([departureDate, nextDepartureDate].map((date) =>
-        callFerryhopper({ legs: [{ departureLocation: departurePort, arrivalLocation: arrivalPort, departureDate: date }] })
-      )) as FerryhopperSearchResponse[];
-      const options = results.flatMap((result) => result.legs?.[0]?.options ?? []);
-      const sailings: FerrySailing[] = options.flatMap((option) => {
+      if (!Number.isFinite(arrivalAtPort.getTime())) return null;
+      const dateForOffset = (offset: number) => {
+        const date = new Date(arrivalAtPort);
+        date.setUTCDate(date.getUTCDate() + offset);
+        return date.toISOString().slice(0, 10);
+      };
+
+      // Eerst de beste haven/plaats-combinatie. Zoek meerdere opeenvolgende
+      // dagen omdat een route soms pas na middernacht bij de haven aankomt.
+      const locationPairs: Array<[string, string]> = [
+        [departureCandidates[0], arrivalCandidates[0]],
+        ...(departureCandidates[1] && arrivalCandidates[1] ? [[departureCandidates[1], arrivalCandidates[1]] as [string, string]] : []),
+        ...(departureCandidates[1] && !arrivalCandidates[1] ? [[departureCandidates[1], arrivalCandidates[0]] as [string, string]] : []),
+        ...(!departureCandidates[1] && arrivalCandidates[1] ? [[departureCandidates[0], arrivalCandidates[1]] as [string, string]] : []),
+      ];
+      const uniquePairs = [...new Map(locationPairs.map((pair) => [pair.join("|").toLowerCase(), pair])).values()];
+      const allOptions: NonNullable<FerryhopperSearchResponse["legs"]>[number]["options"] = [];
+
+      // Ferryhopper adviseert circa 6 verzoeken per seconde. Werk daarom in
+      // kleine batches en breid de datumzoektocht uit tot zeven kalenderdagen.
+      for (const [departureLocation, arrivalLocation] of uniquePairs) {
+        const dates = Array.from({ length: 7 }, (_, index) => dateForOffset(index));
+        for (let offset = 0; offset < dates.length; offset += 4) {
+          const batch = dates.slice(offset, offset + 4);
+          const results = await Promise.all(batch.map(async (departureDate) => {
+            try {
+              return await callFerryhopper({
+                legs: [{ departureLocation, arrivalLocation, departureDate }],
+              }) as FerryhopperSearchResponse;
+            } catch (error) {
+              console.warn("[TeslaNavigation] Ferryhopper datumzoekopdracht mislukt:", departureDate, error);
+              return null;
+            }
+          }));
+          for (const result of results) {
+            allOptions.push(...(result?.legs?.[0]?.options ?? []));
+          }
+        }
+        // Stop zodra er een passende voertuigafvaart is gevonden; de volgende
+        // plaatsnaam is alleen een fallback voor een niet-herkende havennaam.
+        const hasMatchingVehicleSailing = allOptions.some((option) => {
+          const segment = option.segments?.[0];
+          const departureMs = segment?.departureDateTime ? new Date(segment.departureDateTime).getTime() : NaN;
+          return segment?.hasVehicles === true && Number.isFinite(departureMs) && departureMs >= arrivalAtPort.getTime();
+        });
+        if (hasMatchingVehicleSailing) break;
+      }
+
+      const sailings: FerrySailing[] = allOptions.flatMap((option) => {
         const segment = option.segments?.[0];
         if (!segment?.departureDateTime || !segment.arrivalDateTime || segment.hasVehicles !== true) return [];
         const departureMs = new Date(segment.departureDateTime).getTime();
@@ -145,15 +183,22 @@ export const searchFerrySailings = createServerFn({ method: "POST" })
           id: option.id,
           departure: segment.departureDateTime,
           arrival: segment.arrivalDateTime,
-          departurePort: segment.departurePort?.name ?? departurePort,
-          arrivalPort: segment.arrivalPort?.name ?? arrivalPort,
+          departurePort: segment.departurePort?.name ?? departureCandidates[0],
+          arrivalPort: segment.arrivalPort?.name ?? arrivalCandidates[0],
           operator: segment.ownerCompany?.name ?? "Onbekende rederij",
           vessel: segment.vessel?.name ?? "Onbekend schip",
           priceFromEuro: price,
-          hasVehicles: segment.hasVehicles === true,
+          hasVehicles: true,
         }];
       }).sort((a, b) => new Date(a.departure).getTime() - new Date(b.departure).getTime());
-      return { departurePort, arrivalPort, arrivalAtPort: data.arrivalAtPort, sailings, source: "Ferryhopper" };
+
+      return {
+        departurePort: sailings[0]?.departurePort ?? departureCandidates[0],
+        arrivalPort: sailings[0]?.arrivalPort ?? arrivalCandidates[0],
+        arrivalAtPort: data.arrivalAtPort,
+        sailings,
+        source: "Ferryhopper",
+      };
     } catch (error) {
       console.warn("[TeslaNavigation] Ferryhopper zoekfout:", error);
       return null;
