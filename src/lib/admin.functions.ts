@@ -509,17 +509,25 @@ export const listPublishedVehicleModels = createServerFn({method:"GET"}).handler
   return (parents.results??[]).flatMap((parent)=>{
     const parentId=String(parent.id), saved=byParent.get(parentId)??[];
     const years=saved.length?saved:(parent.year_from!=null?[{year:parent.year_from,battery_kwh:parent.battery_kwh,usable_kwh:parent.usable_kwh,range_km:parent.range_km,summer_range_km:parent.summer_range_km,winter_range_km:parent.winter_range_km,max_charge_kw:parent.max_charge_kw,connectors:parent.connectors}]:[]);
-    return years.map((spec)=>({
+    return years.map((spec)=>{
+      // Older catalogue entries stored the first-year seasonal range on the
+      // parent row. If a year-spec row already existed with empty range fields,
+      // preserve that legacy profile for the parent's first model year only.
+      const isParentStartYear = Number(spec.year) === Number(parent.year_from);
+      const summerRange = spec.summer_range_km ?? (isParentStartYear ? parent.summer_range_km : null);
+      const winterRange = spec.winter_range_km ?? (isParentStartYear ? parent.winter_range_km : null);
+      return ({
       id:parentId,brand:String(parent.brand??"Tesla"),model:String(parent.model),trim:parent.trim==null?null:String(parent.trim),
       batteryKWh:spec.battery_kwh==null?null:Number(spec.battery_kwh),usableKWh:spec.usable_kwh==null?null:Number(spec.usable_kwh),
-      rangeKm:spec.range_km==null?null:Number(spec.range_km),summerRangeKm:spec.summer_range_km==null?null:Number(spec.summer_range_km),winterRangeKm:spec.winter_range_km==null?null:Number(spec.winter_range_km),
+      rangeKm:spec.range_km==null?null:Number(spec.range_km),summerRangeKm:summerRange==null?null:Number(summerRange),winterRangeKm:winterRange==null?null:Number(winterRange),
       consumptionKWh100:spec.summer_consumption_kwh100==null?(parent.consumption_kwh100==null?null:Number(parent.consumption_kwh100)):Number(spec.summer_consumption_kwh100),winterConsumptionKWh100:spec.winter_consumption_kwh100==null?(parent.winter_consumption_kwh100==null?null:Number(parent.winter_consumption_kwh100)):Number(spec.winter_consumption_kwh100),
       yearFrom:Number(spec.year),yearTo:Number(spec.year),productionYearFrom:parent.year_from==null?null:Number(parent.year_from),productionYearTo:parent.year_to==null?null:Number(parent.year_to),maxChargeKw:spec.max_charge_kw==null?null:Number(spec.max_charge_kw),
       // Wheel options are year-spec data and must be returned to the route planner.
       wheelSizes:(()=>{try{const v=JSON.parse(String(spec.wheel_sizes??"[]"));return Array.isArray(v)?v.map(Number).filter((n)=>Number.isInteger(n)&&n>=15&&n<=24):[];}catch{return [];}})(),
       defaultWheelSize:spec.default_wheel_size==null?null:Number(spec.default_wheel_size),
       connectors:decodeConnectors(spec.connectors),imageUrl:modelPhotos.get(String(parent.model))??getDefaultVehiclePhoto(String(parent.model))?.url??null,notes:parent.notes==null?null:String(parent.notes),published:true
-    }));
+    });
+    });
   });
 });
 export const adminListVehicleModelPhotos = createServerFn({method:"GET"}).handler(async()=>{
