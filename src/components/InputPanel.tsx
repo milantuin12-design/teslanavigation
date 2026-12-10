@@ -662,9 +662,25 @@ export default function InputPanel({
   const matchingModels = vehicleModels.filter((vehicle) => vehicle.brand.toLowerCase() === "tesla"
     && baseModelForKey(vehicleKey(vehicle)) === selectedBase
     && canonicalTrimForBase(vehicleKey(vehicle), selectedBase) === selectedCanonicalTrim);
+  // Alleen bouwjaren met daadwerkelijk ingevulde praktijkbereikgegevens zijn profieljaren.
+  // Lege tussenjaren (en oude lege records) worden niet als beschikbaar aangeboden.
+  const profileYears = Array.from(new Set(matchingModels
+    .filter((vehicle) => (vehicle.summerRangeKm ?? 0) > 0 || (vehicle.winterRangeKm ?? 0) > 0)
+    .map((vehicle) => vehicle.yearFrom)
+    .filter((year): year is number => typeof year === "number" && Number.isFinite(year))))
+    .sort((a, b) => a - b);
   const configuredStartYears = matchingModels.map((vehicle) => vehicle.yearFrom)
     .filter((year): year is number => typeof year === "number" && Number.isFinite(year));
-  const minYear = configuredStartYears.length > 0 ? Math.min(...configuredStartYears) : minYearForModel(selectedModel);
+  const minYear = profileYears[0] ?? (configuredStartYears.length > 0 ? Math.min(...configuredStartYears) : minYearForModel(selectedModel));
+  const validProfileYears = profileYears.length ? profileYears : configuredStartYears.sort((a, b) => a - b);
+  const nearestProfileYear = (year: number) => validProfileYears.length
+    ? validProfileYears.reduce((best, candidate) => Math.abs(candidate - year) < Math.abs(best - year) ? candidate : best, validProfileYears[0])
+    : Math.max(minYear, Math.min(currentYear, year));
+  useEffect(() => {
+    if (validProfileYears.length && !validProfileYears.includes(modelYear)) {
+      onModelYearChange(nearestProfileYear(modelYear));
+    }
+  }, [selectedModel, modelYear, validProfileYears.join(","), onModelYearChange]);
   const selectedVariant = selectVehicleYearSpec(matchingModels, modelYear);
   const selectedWheelSizesKey = selectedVariant?.wheelSizes?.join(',') ?? '';
   useEffect(() => {
@@ -1108,7 +1124,7 @@ export default function InputPanel({
                     return <button key={variantKey} type="button" onClick={() => { onModelChange(variantKey); setVehiclePickerExpanded(false); }}
                       className={`rounded-lg border px-3 py-2 text-left text-xs transition-all ${chosen ? "border-red-400 bg-red-500/10 text-white" : "border-slate-700 bg-slate-800/60 text-slate-300 hover:border-slate-500"}`}>
                       <span className="font-semibold">{variantKey.replace(vehicleBaseSelection, "").trim() || vehicleBaseSelection}</span>
-                      {variantData?.yearFrom != null && <span className="mt-0.5 block text-[10px] text-slate-500">Vanaf {variantData.yearFrom}{variantData.productionYearTo ? ` t/m ${variantData.productionYearTo}` : ""}</span>}
+                      {variantData?.yearFrom != null && <span className="mt-0.5 block text-[10px] text-slate-500">Profiel vanaf {vehicleModels.filter((vehicle) => vehicle.brand.toLowerCase() === "tesla" && baseModelForKey(vehicleKey(vehicle)) === variantBase && canonicalTrimForBase(vehicleKey(vehicle), variantBase) === variantTrim && ((vehicle.summerRangeKm ?? 0) > 0 || (vehicle.winterRangeKm ?? 0) > 0)).map(vehicle => vehicle.yearFrom).filter((year): year is number => typeof year === "number").sort((a,b)=>a-b)[0] ?? variantData.yearFrom}</span>}
                     </button>;
                   })}
                 </div>
@@ -1120,10 +1136,10 @@ export default function InputPanel({
               <input
                 type="number"
                 min={minYear}
-                max={maxYear}
+                max={validProfileYears.length ? validProfileYears[validProfileYears.length - 1] : maxYear}
                 value={modelYear}
                 onChange={(e) => onModelYearChange(parseInt(e.target.value) || minYear)}
-                onBlur={(e) => { const y = parseInt(e.target.value) || minYear; onModelYearChange(Math.max(minYear, Math.min(maxYear, y))); }}
+                onBlur={(e) => { const y = parseInt(e.target.value) || minYear; onModelYearChange(nearestProfileYear(Math.max(minYear, Math.min(validProfileYears.length ? validProfileYears[validProfileYears.length - 1] : maxYear, y)))); }}
                 className="w-full bg-slate-800/70 border border-slate-600/50 rounded-lg px-2 py-1.5 text-sm text-white"
               />
             </div>}
