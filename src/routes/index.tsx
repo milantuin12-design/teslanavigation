@@ -2219,18 +2219,21 @@ function Index() {
     const endPoint: [number, number] = [toCoord.lng, toCoord.lat];
     const normalVia = via.map((w) => [w.lng, w.lat] as [number, number]);
 
-    // De lange Groningen–Thessaloniki-route houdt twee alternatieven:
-    // Valhalla zoekt de ferryroute zelf; de tweede route blijft over land via Servië/Bulgarije.
-    const isGroningenThessaloniki =
-      fromCoord.lat >= 52.5 && fromCoord.lat <= 54.0 &&
-      fromCoord.lng >= 5.0 && fromCoord.lng <= 7.5 &&
-      toCoord.lat >= 39.0 && toCoord.lat <= 41.0 &&
-      toCoord.lng >= 22.0 && toCoord.lng <= 24.5;
+    // Voor ritten vanuit Noord-/West-Europa naar het Griekse vasteland
+    // bied twee echte corridors aan: Italië + Ancona–Igoumenitsa en
+    // over land via Servië/Bulgarije. Dit mag niet afhangen van Groningen
+    // of Thessaloniki als exacte vertrek- en bestemmingsplaats.
+    const destinationIsGreekMainland =
+      toCoord.lat >= 37.0 && toCoord.lat <= 41.8 &&
+      toCoord.lng >= 20.2 && toCoord.lng <= 25.5;
+    const originIsNorthOrWestOfGreece =
+      fromCoord.lng < 19.5 || fromCoord.lat > 42.5;
+    const isMainlandGreeceTrip = destinationIsGreekMainland && originIsNorthOrWestOfGreece;
     type RouteCandidate = { base: { route: RouteResult; steps: RouteStep[] }; label?: string; waypoints: PlannedWaypoint[] };
     let specialCandidates: RouteCandidate[] | null = null;
     let bases: { route: RouteResult; steps: RouteStep[] }[] = [];
 
-    if (isGroningenThessaloniki) {
+    if (isMainlandGreeceTrip) {
       const serbiaWaypoints: PlannedWaypoint[] = [
         { lat: 44.7866, lng: 20.4489, label: "Belgrado (Servië)", corridor: false, radiusKm: 20, charge: false, chargeTo: 100, chargeMode: "none" },
         { lat: 42.6977, lng: 23.3219, label: "Sofia (Bulgarije)", corridor: false, radiusKm: 20, charge: false, chargeTo: 100, chargeMode: "none" },
@@ -2312,7 +2315,7 @@ function Index() {
       // is van de route; die segmenten worden later als aparte zeelijn behandeld.
       bases = await fetchRouteAlternatives(startPoint, endPoint, normalVia);
     }
-    if (!isGroningenThessaloniki && corridors.length > 0) {
+    if (!isMainlandGreeceTrip && corridors.length > 0) {
       const normalRoutesFarEnough = bases.filter((base) =>
         corridors.every((c) => distanceToRoute(c.lat, c.lng, base.route.coordinates) >= c.radiusKm),
       );
