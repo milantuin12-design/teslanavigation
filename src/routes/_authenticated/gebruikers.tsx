@@ -48,7 +48,21 @@ function UsersPage() {
   }, []);
 
   useEffect(() => {
-    load();
+    void load();
+    // Refresh when returning to the tab and periodically while it stays open.
+    const refreshOnFocus = () => {
+      if (document.visibilityState === "visible") void load();
+    };
+    document.addEventListener("visibilitychange", refreshOnFocus);
+    window.addEventListener("focus", refreshOnFocus);
+    const interval = window.setInterval(() => {
+      if (document.visibilityState === "visible") void load();
+    }, 30_000);
+    return () => {
+      document.removeEventListener("visibilitychange", refreshOnFocus);
+      window.removeEventListener("focus", refreshOnFocus);
+      window.clearInterval(interval);
+    };
   }, [load]);
 
   const toggleBlocked = async (profile: Profile) => {
@@ -70,7 +84,12 @@ function UsersPage() {
         <div>
           <Link to="/admin" className="text-sm text-slate-400 hover:text-white">← Terug naar beheer</Link>
           <h1 className="text-2xl md:text-3xl font-bold mt-1">Gebruikers</h1>
-          <p className="text-sm text-slate-400">{profiles.length} gebruikers</p>
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-sm text-slate-400">{profiles.length} gebruikers</p>
+            <Button size="sm" variant="outline" className="border-slate-700" onClick={() => void load()} disabled={loading}>
+              {loading ? "Bijwerken…" : "Gebruikers vernieuwen"}
+            </Button>
+          </div>
         </div>
         <Input
           value={search}
