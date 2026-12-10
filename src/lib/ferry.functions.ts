@@ -138,7 +138,7 @@ export const searchFerrySailings = createServerFn({ method: "POST" })
         ...(!departureCandidates[1] && arrivalCandidates[1] ? [[departureCandidates[0], arrivalCandidates[1]] as [string, string]] : []),
       ];
       const uniquePairs = [...new Map(locationPairs.map((pair) => [pair.join("|").toLowerCase(), pair])).values()];
-      const allOptions: NonNullable<FerryhopperSearchResponse["legs"]>[number]["options"] = [];
+      const allOptions: Array<NonNullable<NonNullable<FerryhopperSearchResponse["legs"]>[number]["options"]>[number]> = [];
 
       // Ferryhopper adviseert circa 6 verzoeken per seconde. Werk daarom in
       // kleine batches en breid de datumzoektocht uit tot zeven kalenderdagen.
