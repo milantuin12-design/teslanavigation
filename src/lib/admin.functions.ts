@@ -473,7 +473,7 @@ export const adminCreateOwner = createServerFn({ method: "POST" })
     return row;
   });
 
-export const adminListUsers = createServerFn({ method: "GET" }).handler(async () => {
+export const adminListUsers = createServerFn({ method: "POST" }).handler(async () => {
   await requireD1Admin(); const db=getD1();
   const users=await db.prepare("SELECT id,email,display_name,blocked,last_active_at,route_count,created_at FROM users ORDER BY created_at DESC").all();
   const roles=await db.prepare("SELECT user_id,role FROM user_roles").all();
