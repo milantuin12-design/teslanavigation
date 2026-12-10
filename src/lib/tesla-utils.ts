@@ -373,6 +373,10 @@ function getRouteSamples(routeCoords: [number, number][]): [number, number][] {
 // voorselectie in plaats van alle stations en routepunten opnieuw te scannen.
 const nearbyRouteChargerCache = new WeakMap<[number, number][], Map<string, Supercharger[]>>();
 
+function ferrySegmentCacheKey(segments: { startIndex: number; endIndex: number }[] = []): string {
+  return segments.map((segment) => `${segment.startIndex}:${segment.endIndex}`).join(",");
+}
+
 function getCachedChargersNearRoute(
   routeCoords: [number, number][],
   chargers: Supercharger[],
@@ -386,7 +390,7 @@ function getCachedChargersNearRoute(
   }
   // Dezelfde filters leveren dezelfde stationvolgorde op, ook al maakt
   // Array.filter bij elke batterijscenario een nieuwe array.
-  const cacheKey = `${maxDistanceKm}|${chargers.map((charger) => charger.id ?? charger.name).join("\u001f")}`;
+  const cacheKey = `${maxDistanceKm}|${ferrySegmentCacheKey(ferrySegments)}|${chargers.map((charger) => charger.id ?? charger.name).join("\u001f")}`;
   const cached = byFilter.get(cacheKey);
   if (cached) return cached;
   const result = findChargersNearRoute(routeCoords, chargers, maxDistanceKm, ferrySegments);
@@ -396,7 +400,7 @@ function getCachedChargersNearRoute(
 
 const ROUTE_SEGMENT_GRID_DEGREES = 0.2;
 type RouteSegmentGrid = Map<string, number[]>;
-const routeSegmentGridCache = new WeakMap<[number, number][], Map<number, RouteSegmentGrid>>();
+const routeSegmentGridCache = new WeakMap<[number, number][], Map<string, RouteSegmentGrid>>();
 
 function getRouteSegmentGrid(
   routeCoords: [number, number][],
@@ -408,7 +412,8 @@ function getRouteSegmentGrid(
     byRadius = new Map();
     routeSegmentGridCache.set(routeCoords, byRadius);
   }
-  const cached = byRadius.get(maxDistanceKm);
+  const cacheKey = `${maxDistanceKm}|${ferrySegmentCacheKey(ferrySegments)}`;
+  const cached = byRadius.get(cacheKey);
   if (cached) return cached;
 
   const grid: RouteSegmentGrid = new Map();
@@ -434,7 +439,7 @@ function getRouteSegmentGrid(
       }
     }
   }
-  byRadius.set(maxDistanceKm, grid);
+  byRadius.set(cacheKey, grid);
   return grid;
 }
 
@@ -664,10 +669,16 @@ export function calculateChargingStops(
   const routeDist = buildRouteDistanceIndex(route.coordinates, route.ferrySegments);
   // Cache ook de projectie per route/station; +5%, -5% en eventuele retry
   // hoeven daardoor niet opnieuw ieder routepunt voor elk station te scannen.
-  let positionCache = routeChargerPositionCache.get(route.coordinates);
+  let positionLayouts = routeChargerPositionCache.get(route.coordinates);
+  if (!positionLayouts) {
+    positionLayouts = new Map();
+    routeChargerPositionCache.set(route.coordinates, positionLayouts);
+  }
+  const layoutKey = ferrySegmentCacheKey(route.ferrySegments);
+  let positionCache = positionLayouts.get(layoutKey);
   if (!positionCache) {
     positionCache = new WeakMap();
-    routeChargerPositionCache.set(route.coordinates, positionCache);
+    positionLayouts.set(layoutKey, positionCache);
   }
   const posMap = new Map<Supercharger, { km: number; detour: number }>();
   for (const c of nearChargers) {
@@ -1043,15 +1054,21 @@ function findNextChargerDistance(
 // same route does not rebuild the full distance array on every call.
 const routeChargerPositionCache = new WeakMap<
   [number, number][],
-  WeakMap<Supercharger, { km: number; detour: number }>
+  Map<string, WeakMap<Supercharger, { km: number; detour: number }>>
 >();
-const routeDistanceIndexCache = new WeakMap<[number, number][], number[]>();
+const routeDistanceIndexCache = new WeakMap<[number, number][], Map<string, number[]>>();
 
 function buildRouteDistanceIndex(
   routeCoords: [number, number][],
   ferrySegments: { startIndex: number; endIndex: number }[] = [],
 ): number[] {
-  const cached = routeDistanceIndexCache.get(routeCoords);
+  let byFerryLayout = routeDistanceIndexCache.get(routeCoords);
+  if (!byFerryLayout) {
+    byFerryLayout = new Map();
+    routeDistanceIndexCache.set(routeCoords, byFerryLayout);
+  }
+  const cacheKey = ferrySegmentCacheKey(ferrySegments);
+  const cached = byFerryLayout.get(cacheKey);
   if (cached) return cached;
   const dists: number[] = [0];
   for (let i = 1; i < routeCoords.length; i++) {
@@ -1060,7 +1077,7 @@ function buildRouteDistanceIndex(
     const isFerryGap = ferrySegments.some((segment) => i - 1 >= segment.startIndex && i - 1 < segment.endIndex);
     dists.push(dists[i - 1] + (isFerryGap ? 0 : haversineDistance(aLat, aLng, bLat, bLng)));
   }
-  routeDistanceIndexCache.set(routeCoords, dists);
+  byFerryLayout.set(cacheKey, dists);
   return dists;
 }
 
