@@ -540,8 +540,6 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
 
         const currentKwhPrice = getCurrentKwhPrice(charger.priceBlocks, charger.pricePerKwh, new Date());
         const normalizeCountry = (value?: string | null) => (value ?? "").trim().normalize("NFKC").replace(/\\s+/g, " ").toLocaleLowerCase("nl-NL");
-        const chargerHasAnyKwhPrice = typeof charger.pricePerKwh === "number" && Number.isFinite(charger.pricePerKwh) && charger.pricePerKwh >= 0
-          || (charger.priceBlocks ?? []).some((block) => block.type !== "power" && typeof block.pricePerKwh === "number" && Number.isFinite(block.pricePerKwh) && block.pricePerKwh >= 0);
         const countryHasAnyKwhPrice = superchargers.some((item) => item.published !== false && normalizeCountry(item.country) === normalizeCountry(charger.country) && (
           (typeof item.pricePerKwh === "number" && Number.isFinite(item.pricePerKwh) && item.pricePerKwh >= 0)
           || (item.priceBlocks ?? []).some((block) => block.type !== "power" && typeof block.pricePerKwh === "number" && Number.isFinite(block.pricePerKwh) && block.pricePerKwh >= 0)
