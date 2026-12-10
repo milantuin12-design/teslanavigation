@@ -544,16 +544,16 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
           (typeof item.pricePerKwh === "number" && Number.isFinite(item.pricePerKwh) && item.pricePerKwh >= 0)
           || (item.priceBlocks ?? []).some((block) => block.type !== "power" && typeof block.pricePerKwh === "number" && Number.isFinite(block.pricePerKwh) && block.pricePerKwh >= 0)
         ));
+        const minuteRates = (charger.priceBlocks ?? []).filter((block) => block?.type === "power" && typeof block.pricePerMinute === "number" && Number.isFinite(block.pricePerMinute) && block.pricePerMinute >= 0).map((block) => block.pricePerMinute as number);
         if (currentKwhPrice !== null) {
           const rawPriceCurrency = typeof charger.priceCurrency === "string" ? charger.priceCurrency.trim().toUpperCase() : "EUR";
           const priceCurrency = /^[A-Z]{3}$/.test(rawPriceCurrency) ? rawPriceCurrency : "EUR";
           const currentPriceText = currentKwhPrice === 0 ? "GRATIS" : new Intl.NumberFormat("nl-NL", { style: "currency", currency: priceCurrency }).format(currentKwhPrice);
           popup += `<div style="margin-top:6px;padding:6px 8px;border-radius:7px;background:#eff6ff;color:#1e40af;font-weight:700;">⚡ kWh-prijs: <span data-current-kwh-price>${escapeHtml(currentPriceText)}${currentKwhPrice === 0 ? "" : " → €…"}</span></div>`;
-        } else {
+        } else if (minuteRates.length === 0) {
           const missingPriceLabel = countryHasAnyKwhPrice ? "Onbekend" : "Niet Beschikbaar Voor Dit Land";
           popup += `<div style="margin-top:6px;padding:6px 8px;border-radius:7px;background:#eff6ff;color:#1e40af;font-weight:700;">⚡ kWh-prijs: ${missingPriceLabel}</div>`;
         }
-        const minuteRates = (charger.priceBlocks ?? []).filter((block) => block?.type === "power" && typeof block.pricePerMinute === "number" && Number.isFinite(block.pricePerMinute) && block.pricePerMinute >= 0).map((block) => block.pricePerMinute as number);
         if (minuteRates.length > 0) {
           const minMinuteRate = Math.min(...minuteRates);
           const maxMinuteRate = Math.max(...minuteRates);
