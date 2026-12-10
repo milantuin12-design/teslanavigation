@@ -489,7 +489,7 @@ function SelfRouteBuilder({
               const item = vehicleModels.filter((vehicle) => vehicleKey(vehicle) === variant && ((vehicle.summerRangeKm ?? 0) > 0 || (vehicle.winterRangeKm ?? 0) > 0)).sort((a,b)=>(a.yearFrom ?? 2100)-(b.yearFrom ?? 2100))[0] ?? vehicleModels.find((vehicle) => vehicleKey(vehicle) === variant);
               return <button type="button" key={variant} onClick={() => onModelChange(variant)} className={`w-full rounded-lg border px-3 py-2 text-left text-xs ${selectedModel === variant ? "border-cyan-400 bg-cyan-500/10 text-white" : "border-slate-700 bg-slate-800 text-slate-300"}`}>
                 <span className="font-semibold">{variant.replace(vehicleBaseSelection, "").trim() || vehicleBaseSelection}</span>
-                {item?.yearFrom != null && <span className="mt-0.5 block text-[10px] text-slate-500">Vanaf {item.yearFrom}{item.yearTo ? ` t/m ${item.yearTo}` : ""}</span>}
+                {item?.yearFrom != null && <span className="mt-0.5 block text-[10px] text-slate-500">Profiel vanaf {item.yearFrom}{item.yearTo ? ` t/m ${item.yearTo}` : ""}</span>}
               </button>;
             })}
           </div>}
