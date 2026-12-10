@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Zap, BatteryCharging, MapPin, Gauge, Clock, Ban, Mountain, Thermometer, Wind, CloudRain, Car, Flag, Route as RouteIcon } from 'lucide-react';
-import type { ChargingStop, RouteResult } from '@/lib/tesla-types';
+import type { ChargingStop, RouteResult, Supercharger } from '@/lib/tesla-types';
 import type { RouteWeather } from '@/lib/energy';
 import { getChargeCurvePoints, parseMaxSpeed, v2SpeedKw } from '@/lib/tesla-utils';
 import { getTrafficForecastAt, isSnowRegion } from '@/lib/traffic-forecast';
