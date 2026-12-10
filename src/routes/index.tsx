@@ -2269,8 +2269,12 @@ function Index() {
         inboundCoordinates[0] = igoumenitsa;
         const ferryStartIndex = outboundCoordinates.length - 1;
         const ferryEndIndex = ferryStartIndex + 1;
+        // De ferry-polyline moet de twee échte havenpunten verbinden.
+        // inboundCoordinates[0] is Igoumenitsa; slice(1) zonder dit punt
+        // tekent de zeelijn anders naar het eerste wegpunt ná de haven.
         const coordinates = [
           ...outboundCoordinates,
+          igoumenitsa,
           ...inboundCoordinates.slice(1),
         ];
         const ferryStep: RouteStep = {
