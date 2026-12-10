@@ -904,10 +904,11 @@ function Index() {
     const base = estimateRouteCost(plan, departureDate, selectedModel, packKWh, carMaxKwOverride, eurRates);
     const hasFerry = Boolean(plan.route.ferrySegments?.length);
     const ferryStartingPrice = hasFerry ? ferrySchedules[index]?.priceFromEuro : 0;
-    // Geen verzonnen autotarief: zonder Ferryhopper-prijs blijft het totaal onbekend.
-    if (hasFerry && ferryStartingPrice == null) return null;
+    // Tel een gevonden indicatieve veerbootprijs bij de laadkosten op.
+    // Ontbreekt alleen de veerbootprijs, toon dan nog steeds de bekende laadkosten.
     if (base === null && plan.stops.length > 0) return null;
     if (!hasFerry && base === null) return null;
+    if (hasFerry && base === null && plan.stops.length === 0) return ferryStartingPrice ?? null;
     return (base ?? 0) + (ferryStartingPrice ?? 0);
   });
   const pricedRoutes = routeCosts.map((cost, index) => ({ cost, index })).filter((item): item is { cost: number; index: number } => item.cost !== null);
@@ -2871,18 +2872,18 @@ function Index() {
                       <div>Vaartijd: <strong>{Math.floor(ferrySchedules[selectedRouteIndex]!.sailingMinutes/60)} uur {ferrySchedules[selectedRouteIndex]!.sailingMinutes%60} min</strong></div>
                     </div>
                     <div className="mt-2">Rederij: <strong>{ferrySchedules[selectedRouteIndex]!.operator}</strong> · Schip: <strong>{ferrySchedules[selectedRouteIndex]!.vessel}</strong></div>
-                    <div className="mt-2">Ferryhopper vanafprijs: <strong>{ferrySchedules[selectedRouteIndex]!.priceFromEuro == null ? "niet beschikbaar" : "€" + ferrySchedules[selectedRouteIndex]!.priceFromEuro!.toFixed(2)}</strong></div>
+                    <div className="mt-2">Veerbootprijs: <strong>{ferrySchedules[selectedRouteIndex]!.priceFromEuro == null ? "Informatie is niet beschikbaar." : "€" + ferrySchedules[selectedRouteIndex]!.priceFromEuro!.toFixed(2)}</strong></div>
                     <div className="mt-1 text-amber-200">Indicatieve vanafprijs, niet gepersonaliseerd. Een voertuigtoeslag kan ontbreken; controleer het definitieve autotarief bij het boeken.</div>
                     {!ferrySchedules[selectedRouteIndex]!.hasVehicles && <div className="mt-1 text-amber-200">Deze afvaart toont geen voertuigbeschikbaarheid.</div>}
                   </>
                 ) : (
-                  <div className="mt-2 text-amber-200">Geen actuele afvaart gevonden voor de berekende aankomsttijd in de haven. De route toont de herkende overtocht, maar er wordt geen vertrektijd of prijs verzonnen.</div>
+                  <div className="mt-2 text-slate-300">Informatie is niet beschikbaar.</div>
                 )}
               </div>
             )}
             {routeCosts[selectedRouteIndex] !== null && routeCosts[selectedRouteIndex] !== undefined && (
               <div className="mx-3 mb-3 flex items-center justify-between rounded-xl border border-slate-600 bg-slate-900/70 px-3 py-2 text-sm">
-                <span className="font-medium text-slate-200">Totale indicatieve kosten incl. veerboot-vanafprijs</span>
+                <span className="font-medium text-slate-200">Totale indicatieve routekosten</span>
                 <strong className="text-base text-white">€{routeCosts[selectedRouteIndex]!.toFixed(2)}</strong>
               </div>
             )}
