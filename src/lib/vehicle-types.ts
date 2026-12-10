@@ -55,8 +55,7 @@ export function selectVehicleYearSpec(models: VehicleModel[], modelYear: number)
     [vehicle.batteryKWh, vehicle.usableKWh, vehicle.rangeKm, vehicle.summerRangeKm,
       vehicle.winterRangeKm, vehicle.summerConsumptionKWh100, vehicle.consumptionKWh100,
       vehicle.winterConsumptionKWh100, vehicle.maxChargeKw]
-      .some((value) => typeof value === "number" && Number.isFinite(value) && value > 0)
-    || (vehicle.wheelSizes?.length ?? 0) > 0;
+      .some((value) => typeof value === "number" && Number.isFinite(value) && value > 0);
   const sortByGeneration = (rows: VehicleModel[]) => [...rows].sort((a, b) => {
     const aStart = a.productionYearFrom ?? -1;
     const bStart = b.productionYearFrom ?? -1;
