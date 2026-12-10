@@ -401,6 +401,26 @@ export default {
       }
     }
 
+    if (pathname === "/api/admin/users") {
+      if (request.method !== "GET") return jsonResponse({ error: "Methode niet toegestaan." }, 405);
+      try {
+        const db = getD1Binding(env);
+        if (!db) return jsonResponse({ error: "Cloudflare D1-binding DB ontbreekt." }, 503);
+        const admin = await authorizeAdmin(request, db);
+        if (admin instanceof Response) return admin;
+        const [userRows, roleRows] = await Promise.all([
+          db.prepare("SELECT id,email,display_name,blocked,last_active_at,route_count,created_at FROM users ORDER BY created_at DESC").all<Record<string, unknown>>(),
+          db.prepare("SELECT user_id,role FROM user_roles").all<{ user_id: string; role: string }>(),
+        ]);
+        if (!Array.isArray(userRows.results) || !Array.isArray(roleRows.results)) {
+          return jsonResponse({ error: "Cloudflare D1 gaf geen geldige gebruikerslijst terug." }, 502);
+        }
+        return jsonResponse({ users: userRows.results, roles: roleRows.results, count: userRows.results.length });
+      } catch (error) {
+        console.error("[TeslaNavigation] Direct admin user list failed:", error);
+        return jsonResponse({ error: error instanceof Error ? error.message : "Gebruikers uit D1 laden mislukt." }, 500);
+      }
+    }
     if (pathname === "/api/admin/superchargers" && request.method === "POST") {
       try {
         const db = getD1Binding(env);
