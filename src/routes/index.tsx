@@ -1041,7 +1041,12 @@ function Index() {
   const elevationWeatherPendingRef = useRef<Map<string, Promise<ElevationWeather>>>(new Map());
   const trailerReductionEffective = trailerEnabled ? trailerReductionPercent : 0;
 
-  const catalogueBatteryForRange = packKWh;
+  // Derive the profile's baseline consumption from the catalogue battery,
+  // not a saved-vehicle battery override. Saved vehicles may be a different
+  // trim/year; their battery must not distort the selected Tesla profile range.
+  const catalogueBatteryForRange = selectedCatalogueVehicle?.usableKWh
+    ?? selectedCatalogueVehicle?.batteryKWh
+    ?? packKWh;
   const activeSeasonalConsumption = weatherMode === "winter"
     ? activeVehicle?.winter_consumption_kwh100
     : activeVehicle?.summer_consumption_kwh100;
