@@ -1174,6 +1174,11 @@ export default function InputPanel({
               const seasonalUse = weatherMode === "winter"
                 ? selectedVariant.winterConsumptionKWh100
                 : selectedVariant.summerConsumptionKWh100 ?? selectedVariant.consumptionKWh100;
+              // Toon de daadwerkelijk opgeslagen seizoensrange uit exact de
+              // geselecteerde voertuig-/jaarspecificatie, los van de berekende range.
+              const seasonalRange = weatherMode === "winter"
+                ? selectedVariant.winterRangeKm
+                : selectedVariant.summerRangeKm;
               const maxKw = selectedVariant.maxChargeKw ?? teslaMaxChargeKw[selectedModel] ?? null;
               const practicalRange = practicalRangeKm > 0 ? Math.round(practicalRangeKm) : (battery && seasonalUse && seasonalUse > 0 ? Math.round(battery / seasonalUse * 100) : null);
               const connectors = selectedVariant.connectors?.filter(Boolean).join(" · ");
@@ -1183,6 +1188,7 @@ export default function InputPanel({
                   <div className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-[11px]">
                     <div><span className="text-slate-500">Accu bruikbaar</span><div className="font-semibold text-white">{battery ? `${battery} kWh` : "Onbekend"}</div></div>
                     <div><span className="text-slate-500">Max. laadvermogen auto</span><div className="font-semibold text-white">{maxKw ? `${maxKw} kW` : "Onbekend"}</div></div>
+                    <div><span className="text-slate-500">{weatherMode === "winter" ? "Winter" : "Zomer"}bereik database</span><div className="font-semibold text-white">{seasonalRange != null && seasonalRange > 0 ? `${seasonalRange.toLocaleString('nl-NL')} km` : "Onbekend"}</div></div>
                     <div><span className="text-slate-500">{weatherMode === "winter" ? "Winter" : "Zomer"}verbruik</span><div className="font-semibold text-white">{seasonalUse ? `${seasonalUse} kWh/100 km` : "Nog niet ingesteld"}</div></div>
                     <div><span className="text-slate-500">Praktijkbereik ({trailerEnabled ? "met aanhanger/caravan" : weatherMode === "winter" ? "winter" : "zomer"})</span><div className="font-semibold text-white">{practicalRange ? `±${practicalRange.toLocaleString("nl-NL")} km` : "Nog niet te berekenen"}</div><div className="text-[10px] text-slate-500">{practicalConsumptionKWh100.toLocaleString("nl-NL", { maximumFractionDigits: 1 })} kWh/100 km · actuele omstandigheden</div></div>
                     {connectors && <div className="col-span-2"><span className="text-slate-500">Aansluitingen</span><div className="font-semibold text-white">{connectors}</div></div>}
