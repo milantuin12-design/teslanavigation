@@ -665,7 +665,11 @@ export function calculateChargingStops(
 
   // De batterij-what-if-berekeningen gebruiken dezelfde filters; hergebruik
   // daarom de routekandidaten in plaats van alle routepunten opnieuw te scannen.
-  const nearChargers = getCachedChargersNearRoute(route.coordinates, filtered, 20, route.ferrySegments);
+  // Zoek voldoende laadstations naast de route. De ingestelde omrijafstand
+  // wordt hieronder exact gecontroleerd; deze ruimere voorselectie voorkomt
+  // dat laadstations op lange Europese trajecten al vóór die controle wegvallen.
+  const chargerSearchRadiusKm = maxDetourKm > 0 ? Math.max(20, maxDetourKm / 2) : 50;
+  const nearChargers = getCachedChargersNearRoute(route.coordinates, filtered, chargerSearchRadiusKm, route.ferrySegments);
   const routeDist = buildRouteDistanceIndex(route.coordinates, route.ferrySegments);
   // Cache ook de projectie per route/station; +5%, -5% en eventuele retry
   // hoeven daardoor niet opnieuw ieder routepunt voor elk station te scannen.
