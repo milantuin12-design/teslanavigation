@@ -1096,8 +1096,11 @@ function Index() {
   // Vóór de eerste route gebruiken we de ingestelde seizoens-/handmatige basis.
   const fallbackTrailerFactor = trailerEnabled && trailerReductionEffective > 0 ? 1 / (1 - Math.min(60, trailerReductionEffective) / 100) : 1;
   const effectiveKWh100 = autoConsumptionKWh100State ?? (wheelAdjustedBaseConsumption * fallbackTrailerFactor);
-  // Gebruik dezelfde 80%-basis als 100%-actieradius; alle actuele accupercentages rekenen hiervan af.
-  const fullEnergyRangeKm = Math.max(50, (packKWh / effectiveKWh100) * 100);
+  // Zonder route is de door de beheerder ingevulde seizoenspraktijkrange leidend.
+  // Na een routeberekening nemen we het volledig gecorrigeerde verbruik over.
+  const fullEnergyRangeKm = Math.max(50, autoConsumptionKWh100State != null
+    ? (packKWh / effectiveKWh100) * 100
+    : modelRange * fallbackTrailerFactor);
   const availableRange = fullEnergyRangeKm * batteryPercent / 100;
 
   // De kaart leest live uit dezelfde Cloudflare D1-database als het Admin-paneel.
