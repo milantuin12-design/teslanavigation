@@ -33,6 +33,7 @@ import OwnerPanel from "@/components/OwnerPanel";
 import ChargerCompareDialog from "@/components/ChargerCompareDialog";
 import SuperchargerLab from "@/components/SuperchargerLab";
 import SplashScreen from "@/components/SplashScreen";
+import { useSystemCurrency } from "@/lib/system-currency";
 import {
   Supercharger,
   ChargingStop,
@@ -315,6 +316,8 @@ function desiredRouteCount(_distanceKm: number): number {
 }
 
 function Index() {
+  const { currency: defaultCurrency, format: formatSystemCurrency } = useSystemCurrency();
+  const formatMoney = (amount: number, sourceCurrency = "EUR") => formatSystemCurrency(amount, sourceCurrency) ?? "Informatie is niet beschikbaar";
   const [superchargerLabOpen, setSuperchargerLabOpen] = useState(false);
   const [startCoord, setStartCoord] = useState<{ lat: number; lng: number } | null>(null);
   const [destCoord, setDestCoord] = useState<{ lat: number; lng: number } | null>(null);
@@ -3116,7 +3119,7 @@ function Index() {
                     {plan.routeLabel ?? `Route ${i + 1}`} · {plan.route.totalDistanceKm.toLocaleString('nl-NL', { maximumFractionDigits: 1 })} km · {plan.stops.length} stop{plan.stops.length === 1 ? "" : "s"} · {(() => { const totalMin = Math.round(routeTotalMinutes(plan, i)); const hours = Math.floor(totalMin / 60); const minutes = totalMin % 60; return hours > 0 ? `${hours} uur ${minutes} min totaal` : `${minutes} min totaal`; })()}
                     {i === fastestRouteIndex && <span className="ml-1 rounded bg-emerald-500/20 px-1 text-emerald-300">Snelst</span>}
                     {i === fewestStopsIndex && <span className="ml-1 rounded bg-blue-500/20 px-1 text-blue-300">Minste stops</span>}
-                    {i === cheapestRouteIndex && <span className="ml-1 rounded bg-amber-500/20 px-1 text-amber-300">Goedkoopst · {routeCosts[i] === 0 ? "GRATIS" : `€${routeCosts[i]!.toFixed(2)}`}</span>}
+                    {i === cheapestRouteIndex && <span className="ml-1 rounded bg-amber-500/20 px-1 text-amber-300">Goedkoopst · {routeCosts[i] === 0 ? "GRATIS" : formatMoney(routeCosts[i]!)}</span>}
                     {i === quietestRouteIndex && routeCrowdLevels[i] !== null && <span className="ml-1 rounded bg-emerald-500/20 px-1 text-emerald-300">Rustigst · {Math.round(routeCrowdLevels[i]!)}% drukte</span>}
                     {routeCrowdLevels[i] !== null && i !== quietestRouteIndex && <span className="ml-1 text-slate-400">± {Math.round(routeCrowdLevels[i]!)}% drukte</span>}
                     {routeCosts[i] !== null && i !== cheapestRouteIndex && <span className="ml-1 text-slate-400">± {routeCosts[i] === 0 ? "GRATIS" : `€${routeCosts[i]!.toFixed(2)}`}</span>}
