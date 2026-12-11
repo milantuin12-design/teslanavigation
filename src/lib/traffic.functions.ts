@@ -62,9 +62,12 @@ export const fetchTrafficRoutes = createServerFn({ method: "POST" })
             "routes.duration,routes.staticDuration,routes.distanceMeters,routes.polyline.encodedPolyline,routes.travelAdvisory.speedReadingIntervals",
         },
         body: JSON.stringify(body),
-        signal: AbortSignal.timeout(3000),
+        signal: AbortSignal.timeout(12000),
       });
-      if (!res.ok) return null;
+      if (!res.ok) {
+        console.error("[TeslaNavigation] Live verkeersinformatie geweigerd door Google Routes:", res.status, await res.text().catch(() => ""));
+        return null;
+      }
       const json = (await res.json()) as {
         routes?: {
           duration?: string;
@@ -107,7 +110,8 @@ export const fetchTrafficRoutes = createServerFn({ method: "POST" })
           } satisfies TrafficRoute;
         })
         .filter((r): r is TrafficRoute => r !== null);
-    } catch {
+    } catch (error) {
+      console.error("[TeslaNavigation] Live verkeersinformatie niet opgehaald:", error);
       return null;
     }
   });
