@@ -316,7 +316,7 @@ function desiredRouteCount(_distanceKm: number): number {
 }
 
 function Index() {
-  const { currency: defaultCurrency, format: formatSystemCurrency } = useSystemCurrency();
+  const { format: formatSystemCurrency } = useSystemCurrency();
   const formatMoney = (amount: number, sourceCurrency = "EUR") => formatSystemCurrency(amount, sourceCurrency) ?? "Informatie is niet beschikbaar";
   const [superchargerLabOpen, setSuperchargerLabOpen] = useState(false);
   const [startCoord, setStartCoord] = useState<{ lat: number; lng: number } | null>(null);
