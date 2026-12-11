@@ -63,10 +63,58 @@ export default function SuperchargerLab({open,onOpenChange,chargers}:Props) {
   },[open,loadHistory]);
 
   const normalize=(s?:string|null)=>(s??"").normalize("NFKC").trim().toLocaleLowerCase("nl-NL");
+  // Combineer Nederlandse, Engelse en veelvoorkomende schrijfwijzen tot één land.
+  const countryAliases:Record<string,string>={
+    "the netherlands":"nl","netherlands":"nl","nederland":"nl","holland":"nl","nl":"nl",
+    "belgium":"be","belgië":"be","belgie":"be","belgique":"be","be":"be",
+    "germany":"de","duitsland":"de","deutschland":"de","de":"de",
+    "france":"fr","frankrijk":"fr","fr":"fr",
+    "spain":"es","spanje":"es","españa":"es","espana":"es","es":"es",
+    "italy":"it","italië":"it","italie":"it","italia":"it","it":"it",
+    "austria":"at","oostenrijk":"at","österreich":"at","osterreich":"at","at":"at",
+    "switzerland":"ch","zwitserland":"ch","schweiz":"ch","suisse":"ch","svizzera":"ch","ch":"ch",
+    "united kingdom":"gb","uk":"gb","great britain":"gb","verenigd koninkrijk":"gb","gb":"gb",
+    "ireland":"ie","ierland":"ie","éire":"ie","eire":"ie","ie":"ie",
+    "czechia":"cz","czech republic":"cz","tsjechië":"cz","tsjechie":"cz","česko":"cz","cz":"cz",
+    "slovakia":"sk","slowakije":"sk","slovensko":"sk","sk":"sk",
+    "slovenia":"si","slovenië":"si","slovenie":"si","si":"si",
+    "croatia":"hr","kroatië":"hr","kroatie":"hr","hr":"hr",
+    "greece":"gr","griekenland":"gr","ελλάδα":"gr","ellada":"gr","gr":"gr",
+    "poland":"pl","polen":"pl","polska":"pl","pl":"pl",
+    "hungary":"hu","hongarije":"hu","magyarország":"hu","hu":"hu",
+    "romania":"ro","roemenië":"ro","roemenie":"ro","românia":"ro","ro":"ro",
+    "bulgaria":"bg","bulgarije":"bg","българия":"bg","bg":"bg",
+    "sweden":"se","zweden":"se","sverige":"se","se":"se",
+    "norway":"no","noorwegen":"no","norge":"no","no":"no",
+    "denmark":"dk","denemarken":"dk","danmark":"dk","dk":"dk",
+    "finland":"fi","suomi":"fi","fi":"fi",
+    "estonia":"ee","estland":"ee","eesti":"ee","ee":"ee",
+    "latvia":"lv","letland":"lv","latvija":"lv","lv":"lv",
+    "lithuania":"lt","litouwen":"lt","lietuva":"lt","lt":"lt",
+    "luxembourg":"lu","luxemburg":"lu","lu":"lu",
+    "portugal":"pt","pt":"pt",
+    "iceland":"is","ijsland":"is","ísland":"is","is":"is",
+    "turkey":"tr","türkiye":"tr","turkije":"tr","tr":"tr",
+    "cyprus":"cy","cy":"cy",
+    "malta":"mt","mt":"mt"
+  };
+  const countryCodeNames:Record<string,string>={
+    nl:"Nederland",be:"België",de:"Duitsland",fr:"Frankrijk",es:"Spanje",it:"Italië",
+    at:"Oostenrijk",ch:"Zwitserland",gb:"Verenigd Koninkrijk",ie:"Ierland",cz:"Tsjechië",
+    sk:"Slowakije",si:"Slovenië",hr:"Kroatië",gr:"Griekenland",pl:"Polen",hu:"Hongarije",
+    ro:"Roemenië",bg:"Bulgarije",se:"Zweden",no:"Noorwegen",dk:"Denemarken",fi:"Finland",
+    ee:"Estland",lv:"Letland",lt:"Litouwen",lu:"Luxemburg",pt:"Portugal",is:"IJsland",
+    tr:"Turkije",cy:"Cyprus",mt:"Malta"
+  };
+  const countryIdentity=(s?:string|null)=>{
+    const value=normalize(s);
+    const alias=countryAliases[value];
+    return alias?{key:alias,name:countryCodeNames[alias]||s||"Land onbekend"}:{key:value,name:(s??"Land onbekend").trim()||"Land onbekend"};
+  };
   const countries=useMemo(()=>{
     const m=new Map<string,{name:string;total:number;active:number;building:number;closed:number}>();
     for(const c of chargers){
-      const name=(c.country||"Land onbekend").trim(), k=normalize(name);
+      const identity=countryIdentity(c.country), name=identity.name, k=identity.key;
       const row=m.get(k)||{name,total:0,active:0,building:0,closed:0};
       row.total++;
       if(c.status==="operational")row.active++;
@@ -79,7 +127,7 @@ export default function SuperchargerLab({open,onOpenChange,chargers}:Props) {
   const filtered=useMemo(()=>chargers.filter(c=>{
     const hay=[c.name,c.country,c.city,c.province,c.ownerName].map(normalize).join(" ");
     if(query && !hay.includes(normalize(query)))return false;
-    if(country && normalize(c.country)!==normalize(country))return false;
+    if(country && countryIdentity(c.country).key!==countryIdentity(country).key)return false;
     if(status!=="all" && (c.status||"unknown")!==status)return false;
     if((c.maxSpeedKw||0)<Number(minPower))return false;
     if((c.totalStalls||0)<Number(minStalls))return false;
@@ -101,8 +149,8 @@ export default function SuperchargerLab({open,onOpenChange,chargers}:Props) {
   const earnedBadges=[...(visited.length>=1?["Eerste Supercharger"]:[]),...(visited.length>=5?["Vijf locaties"]:[]),...(visited.length>=10?["Netwerkverkenner"]:[]),...(visitedCountries.length>=2?["Grensoverschrijdend"]:[]),...(visitedCountries.length>=5?["Europa-ontdekker"]:[]),...(favorites.length>=5?["Curator"]:[])];
   const calculatedXp=visited.length*100+visitedCountries.length*250+favorites.length*25;
   useEffect(()=>{setXp(calculatedXp);setUnlockedBadges(earnedBadges);try{window.localStorage.setItem("teslanavigation-discover-progress-v1",JSON.stringify({xp:calculatedXp,badges:earnedBadges}));}catch{}},[calculatedXp,earnedBadges.join("|")]);
-  const countryStats=countries.map(country=>{const rows=chargers.filter(c=>normalize(c.country)===normalize(country.name));const withPower=rows.filter(c=>c.status==="operational"&&typeof c.maxSpeedKw==="number"&&c.maxSpeedKw>0);const free=rows.filter(c=>c.pricePerKwh===0).length;return {...country,avgKw:withPower.length?withPower.reduce((sum,c)=>sum+(c.maxSpeedKw||0),0)/withPower.length:0,free};});
-  const finderResults=chargers.filter(c=>c.status==="operational"&&(!finderCountry||normalize(c.country)===normalize(finderCountry))&&(c.maxSpeedKw||0)>=Number(finderMinKw)).sort((a,b)=>(b.maxSpeedKw||0)-(a.maxSpeedKw||0)).slice(0,12);
+  const countryStats=countries.map(country=>{const rows=chargers.filter(c=>countryIdentity(c.country).key===countryIdentity(country.name).key);const withPower=rows.filter(c=>c.status==="operational"&&typeof c.maxSpeedKw==="number"&&c.maxSpeedKw>0);const free=rows.filter(c=>c.pricePerKwh===0).length;return {...country,avgKw:withPower.length?withPower.reduce((sum,c)=>sum+(c.maxSpeedKw||0),0)/withPower.length:0,free};});
+  const finderResults=chargers.filter(c=>c.status==="operational"&&(!finderCountry||countryIdentity(c.country).key===countryIdentity(finderCountry).key)&&(c.maxSpeedKw||0)>=Number(finderMinKw)).sort((a,b)=>(b.maxSpeedKw||0)-(a.maxSpeedKw||0)).slice(0,12);
   const energy=Number(costEnergy), pricedNetwork=chargers.filter(c=>c.status==="operational"&&typeof c.pricePerKwh==="number"&&c.pricePerKwh>=0);
   const averagePrice=pricedNetwork.length?pricedNetwork.reduce((sum,c)=>sum+(c.pricePerKwh||0),0)/pricedNetwork.length:null;
   const priceMin=pricedNetwork.length?Math.min(...pricedNetwork.map(c=>c.pricePerKwh||0)):null;
