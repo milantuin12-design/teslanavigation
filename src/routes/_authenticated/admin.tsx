@@ -7,7 +7,6 @@ import localDataset from "@/data/superchargers.json";
 import tariffDataset from "@/data/supercharger-tariffs.json";
 import { getPendingAdminChanges } from "@/lib/local-store";
 import { Button } from "@/components/ui/button";
-import SystemCurrencySettings from "@/components/SystemCurrencySettings";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
@@ -335,7 +334,6 @@ function stripLegacyTrafficColumn<T extends Record<string, unknown>>(input: T): 
 }
 
 function AdminPage() {
-  const [systemCurrencyOpen, setSystemCurrencyOpen] = useState(false);
   const [isAdmin, setIsAdmin] = useState<boolean | null>(null);
   const [chargers, setChargers] = useState<Charger[]>([]);
   const [search, setSearch] = useState("");
@@ -859,7 +857,7 @@ function AdminPage() {
             <p className="text-sm text-slate-400">{chargers.length} laders totaal</p>
           </div>
           <div className="flex items-center gap-2">
-            <Button variant="outline" size="sm" className="border-slate-700" onClick={() => setSystemCurrencyOpen(true)}>Systeeminstellingen</Button>
+            <Link to="/systeeminstellingen"><Button variant="outline" size="sm" className="border-slate-700">Systeeminstellingen</Button></Link>
             <Link to="/eigenaren"><Button variant="outline" size="sm" className="border-slate-700">Eigenaren</Button></Link>
             <Link to="/meldingen"><Button variant="outline" size="sm" className="border-slate-700">Meldingen</Button></Link>
             <Link to="/voertuigmodellen"><Button variant="outline" size="sm" className="border-slate-700">Voertuigdatabase</Button></Link>
@@ -998,7 +996,6 @@ function AdminPage() {
         )}
       </div>
 
-      <SystemCurrencySettings open={systemCurrencyOpen} onOpenChange={setSystemCurrencyOpen} />
       <Dialog open={!!editing} onOpenChange={(o) => !o && setEditing(null)}>
         <DialogContent className="bg-slate-950 border-slate-700/80 text-white max-w-4xl max-h-[92vh] overflow-y-auto shadow-2xl">
           <DialogHeader>
