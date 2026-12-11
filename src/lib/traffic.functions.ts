@@ -35,7 +35,10 @@ export const fetchTrafficRoutes = createServerFn({ method: "POST" })
   .inputValidator((raw: unknown) => trafficInput.parse(raw))
   .handler(async ({ data }): Promise<TrafficRoute[] | null> => {
     const key = trafficApiKey();
-    if (!key) return null;
+    if (!key) {
+      console.error("[TeslaNavigation] Live fileverkeer niet beschikbaar: configureer GOOGLE_MAPS_API_KEY als Cloudflare Worker-secret (Routes API).");
+      return null;
+    }
 
     const body = {
       origin: { location: { latLng: { latitude: data.origin.lat, longitude: data.origin.lng } } },
