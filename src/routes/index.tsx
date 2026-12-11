@@ -1295,7 +1295,8 @@ function Index() {
         key: Date.now(),
       });
       if (payload.plan?.route?.coordinates?.length) {
-        // Meteen tonen zoals opgeslagen — geen herberekening nodig.
+        // Toon de opgeslagen route meteen, maar bereken daarna opnieuw met de herstelde auto-, accu-, datum- en weerinstellingen.
+        // Anders blijven de dynamische energie- en aankomstberekeningen leeg bij een ingeladen route.
         setRouteOptions([payload.plan]);
         setSelectedRouteIndex(0);
         setRoute(payload.plan.route);
@@ -1303,7 +1304,8 @@ function Index() {
         setChargingStops(payload.plan.stops ?? []);
         setArrivalPercent(payload.plan.arrivalPercent ?? null);
         setLiveBattery(data.battery_percent);
-        toast.success("Route geladen");
+        setPendingLoadCalc(true);
+        toast.success("Route geladen · berekeningen worden bijgewerkt");
       } else {
         setPendingLoadCalc(true);
       }
@@ -1332,8 +1334,12 @@ function Index() {
   const handleCalculateRef = useRef<(() => void) | null>(null);
   useEffect(() => {
     if (!pendingLoadCalc || superchargers.length === 0 || !startCoord || !destCoord) return;
-    setPendingLoadCalc(false);
-    handleCalculateRef.current?.();
+    // Laat eerst alle herstelde route-/voertuiginstellingen in de berekenfunctie landen.
+    const timer = window.setTimeout(() => {
+      setPendingLoadCalc(false);
+      handleCalculateRef.current?.();
+    }, 180);
+    return () => window.clearTimeout(timer);
   }, [pendingLoadCalc, superchargers.length, startCoord, destCoord]);
 
 
@@ -2979,7 +2985,7 @@ function Index() {
               departure={departureDate}
               route={route}
               packKWh={packKWh}
-              consumptionKWh100={energySummary?.kWh100 ?? null}
+              consumptionKWh100={effectiveKWh100}
               arrivalPercent={arrivalPercent}
               weather={routeWeather}
               elevation={elevProfile}
