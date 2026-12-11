@@ -3031,7 +3031,7 @@ function Index() {
       <div className="flex-1 relative">
         {!isNavigating && (
           <>
-          <div className="absolute top-16 left-3 z-[1000]">
+          {!superchargerLabOpen && <div className="absolute top-16 left-3 z-[1000]">
             <Button size="sm" variant="outline" className="dark bg-background/90 text-foreground border-border shadow-lg" onClick={() => setShowFavoriteList((v) => !v)}>Favorieten ({favoriteChargerIds.length})</Button>
             {showFavoriteList && (
               <div className="mt-2 w-[min(320px,calc(100vw-24px))] max-h-[45vh] overflow-y-auto rounded-xl border border-slate-700 bg-slate-950/95 p-2 shadow-2xl">
@@ -3047,7 +3047,7 @@ function Index() {
                 ))}
               </div>
             )}
-          </div>
+          </div>}
           {chargerLoadError && (
             <div role="alert" className="absolute top-20 left-3 z-[1100] max-w-[min(420px,calc(100vw-24px))] rounded-lg border border-red-500/40 bg-slate-950/95 px-3 py-2 text-xs text-red-200 shadow-xl">
               Superchargers laden mislukt: {chargerLoadError}
@@ -3070,7 +3070,7 @@ function Index() {
               >Opnieuw proberen</button>
             </div>
           )}
-          <div className="absolute top-3 right-3 z-[1000] flex flex-col items-end gap-2">
+          {!superchargerLabOpen && <div className="absolute top-3 right-3 z-[1000] flex flex-col items-end gap-2">
             <div className="flex items-center gap-2">
               <Button size="sm" variant="outline" aria-pressed={!showDevelopmentChargers} className={`dark bg-background/90 text-foreground border-border shadow-lg ${!showDevelopmentChargers ? "ring-2 ring-blue-500" : ""}`} onClick={() => setShowDevelopmentChargers((v) => !v)}>
                 {showDevelopmentChargers ? "Verberg bouwlocaties" : "Toon bouwlocaties"}
@@ -3131,7 +3131,7 @@ function Index() {
             {route && currentUser && (
               <Button size="sm" onClick={() => setSaveOpen(true)} className="bg-red-600 hover:bg-red-700"><Bookmark className="w-4 h-4 mr-1" />Opslaan</Button>
             )}
-          </div>
+          </div>}
           </>
         )}
         {error && (
