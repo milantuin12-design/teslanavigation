@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useSystemCurrency } from "@/lib/system-currency";
 import { useServerFn } from "@tanstack/react-start";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -93,6 +94,7 @@ export function AccountSettingsDialog({ open, onOpenChange, onSaved }: {
   open: boolean; onOpenChange: (open: boolean) => void;
   onSaved: (displayName: string | null, gender: Gender) => void;
 }) {
+  const { format: formatSystemCurrency } = useSystemCurrency();
   const [settings, setSettings] = useState<Settings>(defaults);
   const [availableLanguages, setAvailableLanguages] = useState(FALLBACK_LANGUAGES);
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
