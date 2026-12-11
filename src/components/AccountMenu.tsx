@@ -83,11 +83,18 @@ export function AccountMenu() {
           <MessageSquare className="w-4 h-4 mr-2" /> Chat met admin {unreadAdminMessages > 0 && <span className="ml-auto inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-red-600 px-1.5 text-xs font-bold text-white" aria-label="Ongelezen chatberichten">!</span>}
         </DropdownMenuItem>
         {user.is_admin && (
-          <DropdownMenuItem asChild>
-            <Link to="/admin">
-              <Shield className="w-4 h-4 mr-2" /> Admin
-            </Link>
-          </DropdownMenuItem>
+          <>
+            <DropdownMenuItem asChild>
+              <Link to="/systeeminstellingen">
+                <Settings className="w-4 h-4 mr-2" /> Systeeminstellingen
+              </Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild>
+              <Link to="/admin">
+                <Shield className="w-4 h-4 mr-2" /> Admin
+              </Link>
+            </DropdownMenuItem>
+          </>
         )}
         <DropdownMenuSeparator className="bg-slate-700" />
         <DropdownMenuItem onClick={async () => { await signOut(); window.location.assign("/"); }}>
