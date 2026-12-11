@@ -11,6 +11,7 @@ import { useEffect, type ReactNode } from "react";
 import { Toaster } from "@/components/ui/sonner";
 import { LanguageProvider } from "@/components/LanguageProvider";
 import SiteUpdatesPopup from "@/components/SiteUpdatesPopup";
+import { SystemCurrencyProvider } from "@/lib/system-currency";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -125,10 +126,12 @@ function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   return (
     <QueryClientProvider client={queryClient}>
-      <Outlet />
-      <SiteUpdatesPopup />
-      <Toaster />
-      <LanguageProvider />
+      <SystemCurrencyProvider>
+        <Outlet />
+        <SiteUpdatesPopup />
+        <Toaster />
+        <LanguageProvider />
+      </SystemCurrencyProvider>
     </QueryClientProvider>
   );
 }
