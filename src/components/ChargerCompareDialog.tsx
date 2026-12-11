@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import type { Supercharger } from "@/lib/tesla-types";
 import { getChargerStatus, getTotalStallsFromConfigs, parseMaxSpeed } from "@/lib/tesla-utils";
 import { getTrafficForecastAt } from "@/lib/traffic-forecast";
+import { useSystemCurrency } from "@/lib/system-currency";
 
 interface Props {
   open: boolean;
@@ -13,14 +14,6 @@ interface Props {
   departure: Date;
 }
 
-function money(charger: Supercharger): string {
-  const currency = charger.priceCurrency || "EUR";
-  const block = (charger.priceBlocks ?? []).find((item) => item.type !== "power" && typeof item.pricePerKwh === "number");
-  const price = block?.pricePerKwh ?? charger.pricePerKwh;
-  if (typeof price !== "number") return "Geen prijs bekend";
-  try { return new Intl.NumberFormat("nl-NL", { style: "currency", currency }).format(price) + "/kWh"; }
-  catch { return price.toFixed(3) + " " + currency + "/kWh"; }
-}
 
 function crowd(charger: Supercharger, departure: Date): number | null {
   const value = getTrafficForecastAt(charger.trafficForecast, departure, charger.province)?.level;
@@ -86,7 +79,17 @@ function exportComparisonCsv(chargers: Supercharger[], departure: Date) {
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export default function ChargerCompareDialog({ open, onOpenChange, chargers, departure }: Props) {
+export default function ChargerCompareDialog({
+  const { format: formatSystemCurrency } = useSystemCurrency();
+  const money = (charger: Supercharger): string => {
+    const sourceCurrency = charger.priceCurrency || "EUR";
+    const block = (charger.priceBlocks ?? []).find((item) => item.type !== "power" && typeof item.pricePerKwh === "number");
+    const price = block?.pricePerKwh ?? charger.pricePerKwh;
+    if (typeof price !== "number") return "Geen prijs bekend";
+    const formatted = formatSystemCurrency(price, sourceCurrency);
+    return formatted ? formatted + "/kWh" : "Informatie is niet beschikbaar";
+  };
+ open, onOpenChange, chargers, departure }: Props) {
   const [query, setQuery] = useState("");
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const filtered = useMemo(() => chargers
