@@ -152,7 +152,7 @@ function MyRoutesPage() {
                 {costStats.months.map((item) => (
                   <div key={item.label + item.currency} className="flex justify-between gap-2 border-t border-slate-700 py-1.5 text-sm">
                     <span className="capitalize text-slate-300">{item.label}</span>
-                    <span className="font-semibold tabular-nums">{new Intl.NumberFormat("nl-NL", { style: "currency", currency: item.currency }).format(item.amount)}</span>
+                    <span className="font-semibold tabular-nums">{formatMoney(item.amount, item.currency)}</span>
                   </div>
                 ))}
               </div>
