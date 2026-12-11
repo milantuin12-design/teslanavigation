@@ -3021,7 +3021,7 @@ function Index() {
                       <div>Vaartijd: <strong>{Math.floor(ferrySchedules[selectedRouteIndex]!.sailingMinutes/60)} uur {ferrySchedules[selectedRouteIndex]!.sailingMinutes%60} min</strong></div>
                     </div>
                     <div className="mt-2">Rederij: <strong>{ferrySchedules[selectedRouteIndex]!.operator}</strong> · Schip: <strong>{ferrySchedules[selectedRouteIndex]!.vessel}</strong></div>
-                    <div className="mt-2">Veerbootprijs: <strong>{ferrySchedules[selectedRouteIndex]!.priceFromEuro == null ? "Informatie is niet beschikbaar." : "€" + ferrySchedules[selectedRouteIndex]!.priceFromEuro!.toFixed(2)}</strong></div>
+                    <div className="mt-2">Veerbootprijs: <strong>{ferrySchedules[selectedRouteIndex]!.priceFromEuro == null ? "Informatie is niet beschikbaar." : formatMoney(ferrySchedules[selectedRouteIndex]!.priceFromEuro!, "EUR")}</strong></div>
                     <div className="mt-1 text-amber-200">Indicatieve vanafprijs, niet gepersonaliseerd. Een voertuigtoeslag kan ontbreken; controleer het definitieve autotarief bij het boeken.</div>
                     {!ferrySchedules[selectedRouteIndex]!.hasVehicles && <div className="mt-1 text-amber-200">Deze afvaart toont geen voertuigbeschikbaarheid.</div>}
                   </>
@@ -3033,7 +3033,7 @@ function Index() {
             {routeCosts[selectedRouteIndex] !== null && routeCosts[selectedRouteIndex] !== undefined && (
               <div className="mx-3 mb-3 flex items-center justify-between rounded-xl border border-slate-600 bg-slate-900/70 px-3 py-2 text-sm">
                 <span className="font-medium text-slate-200">Totale indicatieve routekosten</span>
-                <strong className="text-base text-white">€{routeCosts[selectedRouteIndex]!.toFixed(2)}</strong>
+                <strong className="text-base text-white">{formatMoney(routeCosts[selectedRouteIndex]!)}</strong>
               </div>
             )}
           </div>}
@@ -3102,7 +3102,7 @@ function Index() {
             )}
             {departureAdvice && (
               <div className="glass-panel rounded-xl border border-amber-400/20 px-3 py-2 text-[11px] text-amber-200">
-                💡 Tariefadvies: vertrek rond {departureAdvice.departure.toLocaleTimeString("nl-NL", { hour: "2-digit", minute: "2-digit" })} voor ongeveer €{departureAdvice.saving.toFixed(2)} lagere laadkosten.
+                💡 Tariefadvies: vertrek rond {departureAdvice.departure.toLocaleTimeString("nl-NL", { hour: "2-digit", minute: "2-digit" })} voor ongeveer {formatMoney(departureAdvice.saving, "EUR")} lagere laadkosten.
                 <span className="ml-1 text-slate-400">{departureAdvice.traffic !== null ? `Verwachte drukte bij laadstops: ${Math.round(departureAdvice.traffic)}%` : "Geen druktegegevens voor deze laadstops"}. Het weer wordt op reisdatum geschat; verkeerssituatie kan veranderen.</span>
               </div>
             )}
@@ -3122,7 +3122,7 @@ function Index() {
                     {i === cheapestRouteIndex && <span className="ml-1 rounded bg-amber-500/20 px-1 text-amber-300">Goedkoopst · {routeCosts[i] === 0 ? "GRATIS" : formatMoney(routeCosts[i]!)}</span>}
                     {i === quietestRouteIndex && routeCrowdLevels[i] !== null && <span className="ml-1 rounded bg-emerald-500/20 px-1 text-emerald-300">Rustigst · {Math.round(routeCrowdLevels[i]!)}% drukte</span>}
                     {routeCrowdLevels[i] !== null && i !== quietestRouteIndex && <span className="ml-1 text-slate-400">± {Math.round(routeCrowdLevels[i]!)}% drukte</span>}
-                    {routeCosts[i] !== null && i !== cheapestRouteIndex && <span className="ml-1 text-slate-400">± {routeCosts[i] === 0 ? "GRATIS" : `€${routeCosts[i]!.toFixed(2)}`}</span>}
+                    {routeCosts[i] !== null && i !== cheapestRouteIndex && <span className="ml-1 text-slate-400">± {routeCosts[i] === 0 ? "GRATIS" : formatMoney(routeCosts[i]!)}</span>}
                     {(plan.route.trafficDelayMin ?? 0) > 0 && (
                       <span className={plan.route.trafficDelayMin! >= 20 ? "text-red-400" : "text-amber-400"}>
                         {" "}· +{plan.route.trafficDelayMin} min file
@@ -3254,7 +3254,7 @@ function Index() {
               {countryPriceStats.map((item) => (
                 <div key={item.country + item.currency} className="flex items-center justify-between gap-3 rounded-lg border border-slate-700 bg-slate-800 px-3 py-2">
                   <div><div className="text-sm font-medium">{item.country}</div><div className="text-[10px] text-slate-400">{item.count} Superchargers met bekend tarief</div></div>
-                  <div className="text-right"><div className="text-sm font-semibold tabular-nums">{new Intl.NumberFormat("nl-NL", { style: "currency", currency: item.currency }).format(item.average)}/kWh</div><div className="text-[10px] text-slate-500">gemiddelde</div></div>
+                  <div className="text-right"><div className="text-sm font-semibold tabular-nums">{formatMoney(item.average, item.currency)}/kWh</div><div className="text-[10px] text-slate-500">gemiddelde</div></div>
                 </div>
               ))}
             </div>
