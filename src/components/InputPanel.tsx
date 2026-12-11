@@ -1518,10 +1518,10 @@ export default function InputPanel({
             {requireAccessibleStalls && <p className="ml-6 mt-1 text-[10px] text-sky-300/80">De routeplanner probeert eerst Superchargers met een bevestigde invalidenplek. Lukt de route daarmee niet, dan kiest hij automatisch een geschikte Supercharger zonder invalidenplek.</p>}
           </div>
 
-          <label className="flex items-center gap-2 rounded-lg border border-slate-700/60 bg-slate-800/40 p-3 text-xs text-slate-300">
+          {!tripDate && !departTime && <label className="flex items-center gap-2 rounded-lg border border-slate-700/60 bg-slate-800/40 p-3 text-xs text-slate-300">
             <input type="checkbox" checked={onlineTraffic} onChange={(e) => onOnlineTrafficChange(e.target.checked)} className="accent-green-500" />
             Files meenemen in routeberekening
-          </label>
+          </label>}
 
           {/* Aanhanger / caravan */}
           <div>
