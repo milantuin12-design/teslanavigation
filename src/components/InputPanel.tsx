@@ -317,11 +317,11 @@ function SelfRouteBuilder({
     && baseModelForSelfRoute(vehicleKey(vehicle)) === selectedBaseForSelfRoute
     && canonicalSelfRouteTrim(vehicleKey(vehicle), selectedBaseForSelfRoute) === selectedTrimForSelfRoute);
   const profileYears = Array.from(new Set(matchingYearModels
-    .filter((vehicle) => (vehicle.summerRangeKm ?? 0) > 0 || (vehicle.winterRangeKm ?? 0) > 0)
+    .filter((vehicle) => (vehicle.summerRangeKm ?? 0) > 0 || (vehicle.winterRangeKm ?? 0) > 0 || (vehicle.summerConsumptionKWh100 ?? 0) > 0 || (vehicle.consumptionKWh100 ?? 0) > 0 || (vehicle.winterConsumptionKWh100 ?? 0) > 0 || (vehicle.batteryKWh ?? 0) > 0 || (vehicle.usableKWh ?? 0) > 0 || (vehicle.rangeKm ?? 0) > 0 || (vehicle.maxChargeKw ?? 0) > 0)
     .map((vehicle) => vehicle.yearFrom)
     .filter((year): year is number => typeof year === "number" && Number.isFinite(year))))
     .sort((a, b) => a - b);
-  // Toon uitsluitend jaren waarvoor daadwerkelijk een zomer- of winterbereik is opgeslagen.
+  // Toon ook jaren waarvoor verbruik, accu, laadvermogen of andere voertuigspecificaties zijn opgeslagen.
   const validProfileYears = profileYears;
   const minVehicleYear = validProfileYears[0] ?? minYearForModel(selectedModel);
   const maxVehicleYear = validProfileYears.length ? validProfileYears[validProfileYears.length - 1] : new Date().getFullYear();
@@ -486,7 +486,7 @@ function SelfRouteBuilder({
           {vehicleBaseSelection && <div className="space-y-1.5">
             <label className="block text-[10px] font-semibold uppercase tracking-wide text-slate-400">Kies de uitvoering</label>
             {variantsForBase(vehicleBaseSelection).map((variant) => {
-              const item = vehicleModels.filter((vehicle) => vehicleKey(vehicle) === variant && ((vehicle.summerRangeKm ?? 0) > 0 || (vehicle.winterRangeKm ?? 0) > 0)).sort((a,b)=>(a.yearFrom ?? 2100)-(b.yearFrom ?? 2100))[0];
+              const item = vehicleModels.filter((vehicle) => vehicleKey(vehicle) === variant && ((vehicle.summerRangeKm ?? 0) > 0 || (vehicle.winterRangeKm ?? 0) > 0 || (vehicle.summerConsumptionKWh100 ?? 0) > 0 || (vehicle.consumptionKWh100 ?? 0) > 0 || (vehicle.winterConsumptionKWh100 ?? 0) > 0 || (vehicle.batteryKWh ?? 0) > 0 || (vehicle.usableKWh ?? 0) > 0 || (vehicle.rangeKm ?? 0) > 0 || (vehicle.maxChargeKw ?? 0) > 0)).sort((a,b)=>(a.yearFrom ?? 2100)-(b.yearFrom ?? 2100))[0];
               return <button type="button" key={variant} onClick={() => onModelChange(variant)} className={`w-full rounded-lg border px-3 py-2 text-left text-xs ${selectedModel === variant ? "border-cyan-400 bg-cyan-500/10 text-white" : "border-slate-700 bg-slate-800 text-slate-300"}`}>
                 <span className="font-semibold">{variant.replace(vehicleBaseSelection, "").trim() || vehicleBaseSelection}</span>
                 {item?.yearFrom != null && <span className="mt-0.5 block text-[10px] text-slate-500">Profiel vanaf {item.yearFrom}</span>}
@@ -674,10 +674,10 @@ export default function InputPanel({
   const matchingModels = vehicleModels.filter((vehicle) => vehicle.brand.toLowerCase() === "tesla"
     && baseModelForKey(vehicleKey(vehicle)) === selectedBase
     && canonicalTrimForBase(vehicleKey(vehicle), selectedBase) === selectedCanonicalTrim);
-  // Alleen bouwjaren met daadwerkelijk ingevulde praktijkbereikgegevens zijn profieljaren.
+  // Alle bouwjaren met opgeslagen voertuiggegevens (ook alleen verbruik) zijn beschikbare profieljaren.
   // Lege tussenjaren (en oude lege records) worden niet als beschikbaar aangeboden.
   const profileYears = Array.from(new Set(matchingModels
-    .filter((vehicle) => (vehicle.summerRangeKm ?? 0) > 0 || (vehicle.winterRangeKm ?? 0) > 0)
+    .filter((vehicle) => (vehicle.summerRangeKm ?? 0) > 0 || (vehicle.winterRangeKm ?? 0) > 0 || (vehicle.summerConsumptionKWh100 ?? 0) > 0 || (vehicle.consumptionKWh100 ?? 0) > 0 || (vehicle.winterConsumptionKWh100 ?? 0) > 0 || (vehicle.batteryKWh ?? 0) > 0 || (vehicle.usableKWh ?? 0) > 0 || (vehicle.rangeKm ?? 0) > 0 || (vehicle.maxChargeKw ?? 0) > 0)
     .map((vehicle) => vehicle.yearFrom)
     .filter((year): year is number => typeof year === "number" && Number.isFinite(year))))
     .sort((a, b) => a - b);
@@ -1131,7 +1131,7 @@ export default function InputPanel({
                       .filter((vehicle) => vehicle.brand.toLowerCase() === "tesla"
                         && baseModelForKey(vehicleKey(vehicle)) === variantBase
                         && canonicalTrimForBase(vehicleKey(vehicle), variantBase) === variantTrim
-                        && ((vehicle.summerRangeKm ?? 0) > 0 || (vehicle.winterRangeKm ?? 0) > 0))
+                        && ((vehicle.summerRangeKm ?? 0) > 0 || (vehicle.winterRangeKm ?? 0) > 0 || (vehicle.summerConsumptionKWh100 ?? 0) > 0 || (vehicle.consumptionKWh100 ?? 0) > 0 || (vehicle.winterConsumptionKWh100 ?? 0) > 0 || (vehicle.batteryKWh ?? 0) > 0 || (vehicle.usableKWh ?? 0) > 0 || (vehicle.rangeKm ?? 0) > 0 || (vehicle.maxChargeKw ?? 0) > 0))
                       .sort((a, b) => (a.yearFrom ?? 2100) - (b.yearFrom ?? 2100))[0];
                     return <button key={variantKey} type="button" onClick={() => { onModelChange(variantKey); setVehiclePickerExpanded(false); }}
                       className={`rounded-lg border px-3 py-2 text-left text-xs transition-all ${chosen ? "border-red-400 bg-red-500/10 text-white" : "border-slate-700 bg-slate-800/60 text-slate-300 hover:border-slate-500"}`}>
