@@ -569,7 +569,7 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
           const rawPriceCurrency = typeof charger.priceCurrency === "string" ? charger.priceCurrency.trim().toUpperCase() : "EUR";
           const priceCurrency = /^[A-Z]{3}$/.test(rawPriceCurrency) ? rawPriceCurrency : "EUR";
           const currentPriceText = currentKwhPrice === 0 ? "GRATIS" : formatSystemCurrency(currentKwhPrice, priceCurrency) ?? 'Informatie is niet beschikbaar';
-          popup += `<div style="margin-top:6px;padding:6px 8px;border-radius:7px;background:#eff6ff;color:#1e40af;font-weight:700;">⚡ Actueel tarief per kWh: <span data-current-kwh-price>${escapeHtml(currentPriceText)}${currentKwhPrice === 0 ? "" : " → €…"}</span></div>`;
+          popup += `<div style="margin-top:6px;padding:6px 8px;border-radius:7px;background:#eff6ff;color:#1e40af;font-weight:700;">⚡ Actueel tarief per kWh: <span data-current-kwh-price>${escapeHtml(currentPriceText)}${""}</span></div>`;
         } else if (!permanentlyClosed && minuteRates.length === 0) {
           const missingPriceLabel = countryHasAnyKwhPrice ? "Onbekend" : "Niet Beschikbaar Voor Dit Land";
           popup += `<div style="margin-top:6px;padding:6px 8px;border-radius:7px;background:#eff6ff;color:#1e40af;font-weight:700;">⚡ Actueel tarief per kWh: ${missingPriceLabel}</div>`;
@@ -627,33 +627,12 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
             L.DomEvent.stop(ev);
           const rawCurrency = typeof charger.priceCurrency === 'string' ? charger.priceCurrency.trim().toUpperCase() : 'EUR';
           const currency = /^[A-Z]{3}$/.test(rawCurrency) ? rawCurrency : 'EUR';
-          let exchangeRate = 1;
-          let rateDate = "";
-          let exchangeRateError = false;
-          if (currency !== "EUR") {
-            L.popup({ maxWidth: 360 }).setLatLng([charger.lat, charger.lng]).setContent(`<div style="font-family:system-ui;padding:6px;">Wisselkoers ophalen voor ${escapeHtml(currency)}…</div>`).openOn(map);
-            try {
-              const quote = await getCurrencyToEurRate(currency);
-              exchangeRate = quote.rate;
-              rateDate = quote.date;
-            } catch (rateError) {
-              exchangeRateError = true;
-              console.warn("[TeslaNavigation] Wisselkoers niet beschikbaar:", rateError);
-            }
-          }
-          const localMoney = (v: number) => formatSystemCurrency(v, currency) ?? "Informatie is niet beschikbaar";
-          const euroMoney = (v: number) => formatSystemCurrency(v, currency) ?? "Informatie is niet beschikbaar";
           const eur = (v?: number | null) => {
             if (typeof v !== 'number' || !Number.isFinite(v)) return '—';
             if (v === 0) return 'GRATIS';
             return formatSystemCurrency(v, currency) ?? "Informatie is niet beschikbaar";
           };
           const parkingBlocks = (Array.isArray(charger.parkingBlocks) ? charger.parkingBlocks : []) as ParkingFeeBlock[];
-          const parkingRates = new Map<string, number | null>();
-          await Promise.all([...new Set(parkingBlocks.map((block) => (block.currency || "EUR").toUpperCase()))].map(async (code) => {
-            try { parkingRates.set(code, (await getCurrencyToEurRate(code)).rate); }
-            catch { parkingRates.set(code, null); }
-          }));
           const parkingMoney = (amount: number, rawCode: string) => {
             const code = /^[A-Z]{3}$/.test(rawCode) ? rawCode : "EUR";
             return formatSystemCurrency(amount, code) ?? "Informatie is niet beschikbaar";
