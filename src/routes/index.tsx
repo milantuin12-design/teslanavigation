@@ -32,7 +32,6 @@ import ReportChargerDialog, { type ReportTarget } from "@/components/ReportCharg
 import OwnerPanel from "@/components/OwnerPanel";
 import ChargerCompareDialog from "@/components/ChargerCompareDialog";
 import SuperchargerLab from "@/components/SuperchargerLab";
-import SiteUpdatesPopup from "@/components/SiteUpdatesPopup";
 import SplashScreen from "@/components/SplashScreen";
 import {
   Supercharger,
@@ -3353,7 +3352,6 @@ function Index() {
           setOwnerPanelId(null);
         }}
       />
-      <SiteUpdatesPopup />
       <SplashScreen show={isLoadingChargers} />
 
     </div>
