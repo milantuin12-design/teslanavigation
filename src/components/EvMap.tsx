@@ -8,6 +8,7 @@ import { Supercharger, ChargingStop, RouteResult, ChargerStatus, constructionSte
 import { describeChargerStatus, formatChargerConfig, formatOpeningHoursSummary, getChargerConfigs, getChargerStatus, isVisibleOnMap, getTotalStallsFromConfigs, getOpenStalls, formatStallAvailability, isChargerUsable, normalizeChargerConfigs, normalizeOpeningHours, openingDayKeys, openingDayLabels, parseMaxSpeed, shouldHideSpeed, distanceToRoute } from '@/lib/tesla-utils';
 import { getTrafficForecastAt, isSnowRegion } from '@/lib/traffic-forecast';
 import { estimateChargingCost, getCurrentKwhPrice } from '@/lib/charging-cost';
+import { useSystemCurrency } from '@/lib/system-currency';
 
 
 // Exchange rates are reference rates, cached in memory for 24 hours.
@@ -199,6 +200,7 @@ function groupChargerConfigs(configs: ChargerConfig[]): string[] {
 }
 
 export default function EvMap({ startCoord, destCoord, superchargers, chargingStops = [], departure, modelName = 'Model 3 Long Range AWD', packKWh, carMaxKwOverride, route, routeVariants, selectedRouteType, currentPosition, isNavigating, heading, headingUp, showDrafts = false, focusCoord, waypoints = [], routeChargersOnly = false, favoriteChargerIds = [], winterSportsMode = false, holidayPeriodMode = false, mapType = "satellite", mapZoom = 7, statusColors = {}, markerSize = 30 }: EvMapProps) {
+  const { currency: displayCurrency, format: formatSystemCurrency } = useSystemCurrency();
   const mapRef = useRef<L.Map | null>(null);
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const baseTileRef = useRef<L.TileLayer | null>(null);
@@ -502,7 +504,7 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
         const forecastAt = routeStop?.etaMinFromStart != null ? new Date((departure ?? new Date()).getTime() + routeStop.etaMinFromStart * 60000) : new Date();
         const routeCost = routeStop ? estimateChargingCost(routeStop, forecastAt, modelName, packKWh, carMaxKwOverride) : null;
         if (routeCost) {
-          const formattedCost = new Intl.NumberFormat('nl-NL', { style: 'currency', currency: routeCost.currency }).format(routeCost.amount);
+          const formattedCost = formatSystemCurrency(routeCost.amount, routeCost.currency) ?? 'Informatie is niet beschikbaar';
           popup += `<div style="margin-top:5px;color:#047857;font-weight:700;">Geschatte laadkosten: ${formattedCost} ${routeCost.type === "minute" ? "· per minuut" : "· kWh-tarief"}</div>`;
         }
         if (winterSportsMode && isSnowRegion(charger)) {
@@ -566,7 +568,7 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
         if (currentKwhPrice !== null) {
           const rawPriceCurrency = typeof charger.priceCurrency === "string" ? charger.priceCurrency.trim().toUpperCase() : "EUR";
           const priceCurrency = /^[A-Z]{3}$/.test(rawPriceCurrency) ? rawPriceCurrency : "EUR";
-          const currentPriceText = currentKwhPrice === 0 ? "GRATIS" : new Intl.NumberFormat("nl-NL", { style: "currency", currency: priceCurrency }).format(currentKwhPrice);
+          const currentPriceText = currentKwhPrice === 0 ? "GRATIS" : formatSystemCurrency(currentKwhPrice, priceCurrency) ?? 'Informatie is niet beschikbaar';
           popup += `<div style="margin-top:6px;padding:6px 8px;border-radius:7px;background:#eff6ff;color:#1e40af;font-weight:700;">⚡ Actueel tarief per kWh: <span data-current-kwh-price>${escapeHtml(currentPriceText)}${currentKwhPrice === 0 ? "" : " → €…"}</span></div>`;
         } else if (!permanentlyClosed && minuteRates.length === 0) {
           const missingPriceLabel = countryHasAnyKwhPrice ? "Onbekend" : "Niet Beschikbaar Voor Dit Land";
@@ -575,7 +577,7 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
         if (!permanentlyClosed && minuteRates.length > 0) {
           const minMinuteRate = Math.min(...minuteRates);
           const maxMinuteRate = Math.max(...minuteRates);
-          const minuteRangeText = minMinuteRate === 0 && maxMinuteRate === 0 ? "GRATIS" : minMinuteRate === maxMinuteRate ? new Intl.NumberFormat("nl-NL", { style: "currency", currency: "EUR" }).format(minMinuteRate) : `${new Intl.NumberFormat("nl-NL", { style: "currency", currency: "EUR" }).format(minMinuteRate)}–${new Intl.NumberFormat("nl-NL", { style: "currency", currency: "EUR" }).format(maxMinuteRate)}`;
+          const minuteRangeText = minMinuteRate === 0 && maxMinuteRate === 0 ? "GRATIS" : minMinuteRate === maxMinuteRate ? formatSystemCurrency(minMinuteRate, charger.priceCurrency || 'EUR') ?? 'Informatie is niet beschikbaar' : `${new Intl.NumberFormat("nl-NL", { style: "currency", currency: "EUR" }).format(minMinuteRate)}–${formatSystemCurrency(maxMinuteRate, charger.priceCurrency || 'EUR') ?? 'Informatie is niet beschikbaar'}`;
           popup += `<div style="margin-top:6px;padding:6px 8px;border-radius:7px;background:#fff7ed;color:#9a3412;font-weight:700;">⏱️ Actueel tarief: <span data-current-minute-range>${escapeHtml(minuteRangeText)}</span> / min</div>`;
         }
 
@@ -605,15 +607,8 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
           if (!priceElement || currentKwhPrice === null) return;
           const rawCode = typeof charger.priceCurrency === "string" ? charger.priceCurrency.trim().toUpperCase() : "EUR";
           const code = /^[A-Z]{3}$/.test(rawCode) ? rawCode : "EUR";
-          try {
-            const quote = await getCurrencyToEurRate(code);
-            if (currentKwhPrice === 0) { priceElement.textContent = "GRATIS"; return; }
-            const local = new Intl.NumberFormat("nl-NL", { style: "currency", currency: code }).format(currentKwhPrice);
-            const euro = new Intl.NumberFormat("nl-NL", { style: "currency", currency: "EUR" }).format(currentKwhPrice * quote.rate);
-            priceElement.textContent = code === "EUR" ? euro : `${local} → ${euro}`;
-          } catch {
-            priceElement.textContent = `${new Intl.NumberFormat("nl-NL", { style: "currency", currency: code }).format(currentKwhPrice)} · EUR-koers niet beschikbaar`;
-          }
+          const formatted = formatSystemCurrency(currentKwhPrice, code);
+          priceElement.textContent = currentKwhPrice === 0 ? "GRATIS" : (formatted ?? "Informatie is niet beschikbaar");
           const minuteElement = event.popup.getElement()?.querySelector<HTMLElement>('[data-current-minute-range]');
           if (minuteElement) {
             const rates = (charger.priceBlocks ?? []).filter((block) => block?.type === "power" && typeof block.pricePerMinute === "number" && Number.isFinite(block.pricePerMinute) && block.pricePerMinute >= 0).map((block) => block.pricePerMinute as number);
@@ -622,13 +617,8 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
               const maxRate = Math.max(...rates);
               if (minRate === 0 && maxRate === 0) { minuteElement.textContent = "GRATIS"; return; }
               const code = typeof charger.priceCurrency === "string" && /^[A-Z]{3}$/.test(charger.priceCurrency.trim().toUpperCase()) ? charger.priceCurrency.trim().toUpperCase() : "EUR";
-              try {
-                const quote = await getCurrencyToEurRate(code);
-                const format = (value: number) => new Intl.NumberFormat("nl-NL", { style: "currency", currency: "EUR" }).format(value * quote.rate);
-                minuteElement.textContent = minRate === maxRate ? format(minRate) : `${format(minRate)}–${format(maxRate)}`;
-              } catch {
-                minuteElement.textContent = minRate === maxRate ? new Intl.NumberFormat("nl-NL", { style: "currency", currency: code }).format(minRate) : `${new Intl.NumberFormat("nl-NL", { style: "currency", currency: code }).format(minRate)}–${new Intl.NumberFormat("nl-NL", { style: "currency", currency: code }).format(maxRate)}`;
-              }
+              const format = (value: number) => formatSystemCurrency(value, code) ?? "Informatie is niet beschikbaar";
+              minuteElement.textContent = minRate === maxRate ? format(minRate) : `${format(minRate)}–${format(maxRate)}`;
             }
           }
         });
@@ -651,14 +641,12 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
               console.warn("[TeslaNavigation] Wisselkoers niet beschikbaar:", rateError);
             }
           }
-          const localMoney = (v: number) => new Intl.NumberFormat('nl-NL', { style: 'currency', currency }).format(v);
-          const euroMoney = (v: number) => new Intl.NumberFormat('nl-NL', { style: 'currency', currency: 'EUR' }).format(v * exchangeRate);
+          const localMoney = (v: number) => formatSystemCurrency(v, currency) ?? "Informatie is niet beschikbaar";
+          const euroMoney = (v: number) => formatSystemCurrency(v, currency) ?? "Informatie is niet beschikbaar";
           const eur = (v?: number | null) => {
             if (typeof v !== 'number' || !Number.isFinite(v)) return '—';
             if (v === 0) return 'GRATIS';
-            if (currency === 'EUR') return euroMoney(v);
-            if (exchangeRateError) return `${localMoney(v)} · EUR-koers niet beschikbaar`;
-            return `${localMoney(v)} → ${euroMoney(v)}`;
+            return formatSystemCurrency(v, currency) ?? "Informatie is niet beschikbaar";
           };
           const parkingBlocks = (Array.isArray(charger.parkingBlocks) ? charger.parkingBlocks : []) as ParkingFeeBlock[];
           const parkingRates = new Map<string, number | null>();
@@ -668,11 +656,7 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
           }));
           const parkingMoney = (amount: number, rawCode: string) => {
             const code = /^[A-Z]{3}$/.test(rawCode) ? rawCode : "EUR";
-            const local = new Intl.NumberFormat("nl-NL", { style: "currency", currency: code }).format(amount);
-            if (code === "EUR") return local;
-            const rate = parkingRates.get(code);
-            if (rate == null) return local + " · EUR-koers niet beschikbaar";
-            return local + " → " + new Intl.NumberFormat("nl-NL", { style: "currency", currency: "EUR" }).format(amount * rate);
+            return formatSystemCurrency(amount, code) ?? "Informatie is niet beschikbaar";
           };
           const row = (k: string, v: string) => `<div style="display:flex;justify-content:space-between;gap:12px;"><span style="color:#64748b;">${k}</span><strong>${v}</strong></div>`;
           const allPriceBlocks = (Array.isArray(charger.priceBlocks) ? charger.priceBlocks : []).filter((b) => !!b);
