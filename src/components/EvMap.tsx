@@ -374,6 +374,17 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
     // Zo verdwijnt de bestaande kaart niet tijdelijk tijdens een gegevensupdate.
     const nextChargerMarkers: L.Marker[] = [];
     const nextStandaloneMarkers: L.Marker[] = [];
+    // Eén lineaire scan vooraf voorkomt een dure superchargers.some()-scan
+    // voor iedere marker (kwadratisch werk bij duizenden locaties).
+    const normalizeCountry = (value?: string | null) => (value ?? "").trim().normalize("NFKC").replace(/\\s+/g, " ").toLocaleLowerCase("nl-NL");
+    const countriesWithKwhPrice = new Set(
+      superchargers
+        .filter((item) => item.published !== false && (
+          (typeof item.pricePerKwh === "number" && Number.isFinite(item.pricePerKwh) && item.pricePerKwh >= 0)
+          || (item.priceBlocks ?? []).some((block) => block.type !== "power" && typeof block.pricePerKwh === "number" && Number.isFinite(block.pricePerKwh) && block.pricePerKwh >= 0)
+        ))
+        .map((item) => normalizeCountry(item.country))
+    );
     if (routeChargersOnly) clusterRef.current?.remove();
     else clusterRef.current?.addTo(map);
 
@@ -542,18 +553,15 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
           popup += `<div style="margin-top:6px;color:#2563eb;font-weight:600;">Max ${maxSpeed} kW</div>`;
         }
 
-        const hideOpeningHours = status === 'In aanbouw' || status === 'Vergunning aangevraagd';
+        const permanentlyClosed = charger.status === 'long_closed' || status === 'Permanent gesloten';
+        const hideOpeningHours = permanentlyClosed || status === 'In aanbouw' || status === 'Vergunning aangevraagd';
         if (!hideOpeningHours) {
           popup += `<div style="margin-top:3px;color:#475569;">${escapeHtml(formatOpeningHoursSummary(charger))}</div>`;
         }
 
-        const permanentlyClosed = charger.status === 'long_closed' || status === 'Permanent gesloten';
         const currentKwhPrice = permanentlyClosed ? null : getCurrentKwhPrice(charger.priceBlocks, charger.pricePerKwh, new Date());
         const normalizeCountry = (value?: string | null) => (value ?? "").trim().normalize("NFKC").replace(/\\s+/g, " ").toLocaleLowerCase("nl-NL");
-        const countryHasAnyKwhPrice = superchargers.some((item) => item.published !== false && normalizeCountry(item.country) === normalizeCountry(charger.country) && (
-          (typeof item.pricePerKwh === "number" && Number.isFinite(item.pricePerKwh) && item.pricePerKwh >= 0)
-          || (item.priceBlocks ?? []).some((block) => block.type !== "power" && typeof block.pricePerKwh === "number" && Number.isFinite(block.pricePerKwh) && block.pricePerKwh >= 0)
-        ));
+        const countryHasAnyKwhPrice = countriesWithKwhPrice.has(normalizeCountry(charger.country));
         const minuteRates = (charger.priceBlocks ?? []).filter((block) => block?.type === "power" && typeof block.pricePerMinute === "number" && Number.isFinite(block.pricePerMinute) && block.pricePerMinute >= 0).map((block) => block.pricePerMinute as number);
         if (currentKwhPrice !== null) {
           const rawPriceCurrency = typeof charger.priceCurrency === "string" ? charger.priceCurrency.trim().toUpperCase() : "EUR";
@@ -624,7 +632,7 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
             }
           }
         });
-        marker.on('dblclick', async (ev: L.LeafletMouseEvent) => {
+        if (!permanentlyClosed) marker.on('dblclick', async (ev: L.LeafletMouseEvent) => {
           try {
             L.DomEvent.stop(ev);
           const rawCurrency = typeof charger.priceCurrency === 'string' ? charger.priceCurrency.trim().toUpperCase() : 'EUR';
@@ -689,24 +697,26 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
               ${charger.pricePerKwhPeak != null ? row('Piek per kWh', eur(charger.pricePerKwhPeak)) : ''}
               ${charger.peakHours ? row('Piekuren', escapeHtml(charger.peakHours)) : ''}`;
           }
-          const openingHours = normalizeOpeningHours(charger.openingHours, charger.openingTime, charger.closingTime);
-          const openingHoursHtml = openingHours.mode === '24_7'
-            ? `<div style="font-weight:700;margin-top:6px;">🕒 Openingstijden</div><div>24/7 open (gebruikelijke openingstijden)</div>`
-            : `
-            <div style="font-weight:700;margin-top:6px;">🕒 Openingstijden hele week</div>
-            <div style="display:grid;gap:3px;margin-top:2px;">
-              ${(() => {
-                const todayKey = (['sun','mon','tue','wed','thu','fri','sat'] as const)[new Date().getDay()];
-                return openingDayKeys.map((day) => {
-                  const dayHours = openingHours.days[day];
-                  const isToday = day === todayKey;
-                  const value = dayHours?.closed ? 'Gesloten' : `${dayHours?.open ?? '00:00'} – ${dayHours?.close ?? '23:59'}`;
-                  return `<div style="display:flex;justify-content:space-between;gap:12px;padding:2px 5px;border-radius:4px;background:${isToday ? '#eff6ff' : 'transparent'};font-weight:${isToday ? '700' : '400'};"><span>${openingDayLabels[day]}${isToday ? ' · vandaag' : ''}</span><span style="color:${dayHours?.closed ? '#dc2626' : '#334155'};">${escapeHtml(value)}</span></div>`;
-                }).join('');
-              })()}
-            </div>`;
-          d += `${openingHoursHtml}
-            <div style="font-weight:700;margin-top:6px;">🅿️ Parkeren</div>`;
+          if (!permanentlyClosed) {
+            const openingHours = normalizeOpeningHours(charger.openingHours, charger.openingTime, charger.closingTime);
+            const openingHoursHtml = openingHours.mode === '24_7'
+              ? `<div style="font-weight:700;margin-top:6px;">🕒 Openingstijden</div><div>24/7 open</div>`
+              : `
+              <div style="font-weight:700;margin-top:6px;">🕒 Openingstijden hele week</div>
+              <div style="display:grid;gap:3px;margin-top:2px;">
+                ${(() => {
+                  const todayKey = (['sun','mon','tue','wed','thu','fri','sat'] as const)[new Date().getDay()];
+                  return openingDayKeys.map((day) => {
+                    const dayHours = openingHours.days[day];
+                    const isToday = day === todayKey;
+                    const value = dayHours?.closed ? 'Gesloten' : `${dayHours?.open ?? '00:00'} – ${dayHours?.close ?? '23:59'}`;
+                    return `<div style="display:flex;justify-content:space-between;gap:12px;padding:2px 5px;border-radius:4px;background:${isToday ? '#eff6ff' : 'transparent'};font-weight:${isToday ? '700' : '400'};"><span>${openingDayLabels[day]}${isToday ? ' · vandaag' : ''}</span><span style="color:${dayHours?.closed ? '#dc2626' : '#334155'};">${escapeHtml(value)}</span></div>`;
+                  }).join('');
+                })()}
+              </div>`;
+            d += openingHoursHtml;
+          }
+          d += `<div style="font-weight:700;margin-top:6px;">🅿️ Parkeren</div>`;
           // Free initial periods may be stored in the legacy field or as a zero-cost
           // parking block. Detect them for every Supercharger.
           const freeBlockIndex = parkingBlocks.findIndex((block) =>
