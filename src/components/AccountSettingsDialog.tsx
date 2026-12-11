@@ -11,6 +11,7 @@ import { getDefaultVehiclePhoto } from "@/lib/vehicle-images";
 import { changeLanguage } from "@/components/LanguageProvider";
 import { FALLBACK_LANGUAGES } from "@/lib/i18n";
 import { getEnabledLanguages } from "@/lib/translate.functions";
+import { adminSetSystemCurrency, getSystemCurrency } from "@/lib/admin.functions";
 
 type Gender = "male" | "female" | "other" | "unspecified";
 type Preferences = {
@@ -90,9 +91,10 @@ const canonicalTeslaTrim = (model: string, trim: string | null | undefined): str
   return "RWD";
 };
 
-export function AccountSettingsDialog({ open, onOpenChange, onSaved }: {
+export function AccountSettingsDialog({ open, onOpenChange, onSaved, isAdmin = false }: {
   open: boolean; onOpenChange: (open: boolean) => void;
   onSaved: (displayName: string | null, gender: Gender) => void;
+  isAdmin?: boolean;
 }) {
   const { currency: defaultCurrency, format: formatSystemCurrency, convert: convertSystemCurrency } = useSystemCurrency();
   const [settings, setSettings] = useState<Settings>(defaults);
@@ -110,6 +112,10 @@ export function AccountSettingsDialog({ open, onOpenChange, onSaved }: {
   const [chargingSessions, setChargingSessions] = useState<ChargingSession[]>([]);
   const [sessionDraft, setSessionDraft] = useState({ charger_name: "", energy_kwh: "30", cost_amount: "", notes: "" });
   const [loading, setLoading] = useState(false);
+  const [systemCurrency, setSystemCurrency] = useState(defaultCurrency);
+  const [currencySaving, setCurrencySaving] = useState(false);
+  const getSystemCurrencyFn = useServerFn(getSystemCurrency);
+  const saveSystemCurrencyFn = useServerFn(adminSetSystemCurrency);
   const [saving, setSaving] = useState(false);
   const [vehicleSaving, setVehicleSaving] = useState(false);
   const [currentPassword, setCurrentPassword] = useState("");
@@ -131,6 +137,7 @@ export function AccountSettingsDialog({ open, onOpenChange, onSaved }: {
     if (!open) return;
     let active = true;
     setLoading(true);
+    if (isAdmin) void getSystemCurrencyFn().then(result => setSystemCurrency(result.currency || "EUR")).catch(() => toast.error("Valuta-instelling kon niet worden geladen."));
     void getEnabledLanguages().then((items) => {
       if (items.length) setAvailableLanguages(items.map((l) => ({
         code: l.code, name: l.name, nativeName: l.native_name, enabled: l.enabled,
@@ -154,7 +161,7 @@ export function AccountSettingsDialog({ open, onOpenChange, onSaved }: {
     }).catch((error) => toast.error(error instanceof Error ? error.message : "Accountinstellingen laden mislukt"))
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [open, listVehiclesFn]);
+  }, [open, listVehiclesFn, isAdmin, getSystemCurrencyFn]);
 
   const setPref = <K extends keyof Preferences,>(key: K, value: Preferences[K]) =>
     setSettings(old => ({ ...old, preferences: { ...old.preferences, [key]: value } }));
@@ -177,6 +184,15 @@ export function AccountSettingsDialog({ open, onOpenChange, onSaved }: {
   };
   const setNested = (section: "notifications" | "map" | "route_preferences" | "status_colors", key: string, value: unknown) =>
     setSettings(old => ({ ...old, preferences: { ...old.preferences, [section]: { ...((old.preferences[section] ?? {}) as object), [key]: value } } }));
+  const saveSystemCurrency = async () => {
+    setCurrencySaving(true);
+    try {
+      const result = await saveSystemCurrencyFn({ data: { currency: systemCurrency } });
+      window.dispatchEvent(new CustomEvent("tn-system-currency-updated", { detail: { currency: result.currency } }));
+      toast.success("Valuta voor de hele website opgeslagen.");
+    } catch (error) { toast.error(error instanceof Error ? error.message : "Valuta opslaan mislukt."); }
+    finally { setCurrencySaving(false); }
+  };
   const save = async () => {
     setSaving(true);
     try {
@@ -400,6 +416,11 @@ export function AccountSettingsDialog({ open, onOpenChange, onSaved }: {
             <Button disabled={vehicleSaving||(!manualVehicle&&(!selectedCatalogueId||!selectedVehicleTrim))} onClick={()=>void addVehicle()} className="bg-red-600 hover:bg-red-700">{vehicleSaving?"Opslaan…":"Voertuig toevoegen"}</Button>
           </div>
 </section>
+
+        {isAdmin && <section id="tn-settings-currency" className={sectionClass}>
+          <div><p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-cyan-300">03 · Valuta</p><h3 className="mt-1 text-base font-semibold">Valuta voor de hele website</h3><p className="mt-1 text-xs text-slate-400">Bepaalt in welke valuta alle laadprijzen, parkeerkosten, routekosten, tol, vignetten en veerbootkosten worden getoond.</p></div>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-end"><div className="flex-1"><label className={labelClass}>Standaardvaluta</label><select value={systemCurrency} disabled={currencySaving} onChange={e=>setSystemCurrency(e.target.value)} className={fieldClass}>{[["EUR","Euro"],["USD","Amerikaanse dollar"],["GBP","Britse pond"],["NOK","Noorse kroon"],["SEK","Zweedse kroon"],["DKK","Deense kroon"],["CHF","Zwitserse frank"],["PLN","Poolse złoty"],["CZK","Tsjechische kroon"],["HUF","Hongaarse forint"],["ISK","IJslandse kroon"],["CAD","Canadese dollar"],["AUD","Australische dollar"],["JPY","Japanse yen"],["CNY","Chinese yuan"],["TRY","Turkse lira"],["RON","Roemeense leu"],["BGN","Bulgaarse lev"],["HRK","Kroatische kuna"],["AED","VAE-dirham"],["ZAR","Zuid-Afrikaanse rand"]].map(([code,name])=><option key={code} value={code}>{code} — {name}</option>)}</select></div><Button onClick={()=>void saveSystemCurrency()} disabled={currencySaving} className="bg-red-600 hover:bg-red-700">{currencySaving?"Opslaan…":"Valuta opslaan"}</Button></div>
+        </section>}
 
         <section id="tn-settings-appearance" className={sectionClass}>
           <div><p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-cyan-300">03 · Interface</p><h3 className="mt-1 text-base font-semibold">Weergave en taal</h3></div>
