@@ -857,7 +857,6 @@ function AdminPage() {
             <p className="text-sm text-slate-400">{chargers.length} laders totaal</p>
           </div>
           <div className="flex items-center gap-2">
-            <Link to="/systeeminstellingen"><Button variant="outline" size="sm" className="border-slate-700">Systeeminstellingen</Button></Link>
             <Link to="/eigenaren"><Button variant="outline" size="sm" className="border-slate-700">Eigenaren</Button></Link>
             <Link to="/meldingen"><Button variant="outline" size="sm" className="border-slate-700">Meldingen</Button></Link>
             <Link to="/voertuigmodellen"><Button variant="outline" size="sm" className="border-slate-700">Voertuigdatabase</Button></Link>
