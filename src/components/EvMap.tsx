@@ -569,7 +569,7 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
           const rawPriceCurrency = typeof charger.priceCurrency === "string" ? charger.priceCurrency.trim().toUpperCase() : "EUR";
           const priceCurrency = /^[A-Z]{3}$/.test(rawPriceCurrency) ? rawPriceCurrency : "EUR";
           const currentPriceText = currentKwhPrice === 0 ? "GRATIS" : formatSystemCurrency(currentKwhPrice, priceCurrency) ?? 'Informatie is niet beschikbaar';
-          popup += `<div style="margin-top:6px;padding:6px 8px;border-radius:7px;background:#eff6ff;color:#1e40af;font-weight:700;">⚡ Actueel tarief per kWh: <span data-current-kwh-price>${escapeHtml(currentPriceText)}${""}</span></div>`;
+          popup += `<div style="margin-top:6px;padding:6px 8px;border-radius:7px;background:#eff6ff;color:#1e40af;font-weight:700;">⚡ Actueel tarief per kWh: <span data-current-kwh-price>${escapeHtml(currentPriceText)}</span></div>`;
         } else if (!permanentlyClosed && minuteRates.length === 0) {
           const missingPriceLabel = countryHasAnyKwhPrice ? "Onbekend" : "Niet Beschikbaar Voor Dit Land";
           popup += `<div style="margin-top:6px;padding:6px 8px;border-radius:7px;background:#eff6ff;color:#1e40af;font-weight:700;">⚡ Actueel tarief per kWh: ${missingPriceLabel}</div>`;
@@ -577,7 +577,7 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
         if (!permanentlyClosed && minuteRates.length > 0) {
           const minMinuteRate = Math.min(...minuteRates);
           const maxMinuteRate = Math.max(...minuteRates);
-          const minuteRangeText = minMinuteRate === 0 && maxMinuteRate === 0 ? "GRATIS" : minMinuteRate === maxMinuteRate ? formatSystemCurrency(minMinuteRate, charger.priceCurrency || 'EUR') ?? 'Informatie is niet beschikbaar' : `${new Intl.NumberFormat("nl-NL", { style: "currency", currency: "EUR" }).format(minMinuteRate)}–${formatSystemCurrency(maxMinuteRate, charger.priceCurrency || 'EUR') ?? 'Informatie is niet beschikbaar'}`;
+          const minuteRangeText = minMinuteRate === 0 && maxMinuteRate === 0 ? "GRATIS" : minMinuteRate === maxMinuteRate ? (formatSystemCurrency(minMinuteRate, charger.priceCurrency || "EUR") ?? "Informatie is niet beschikbaar") : `${formatSystemCurrency(minMinuteRate, charger.priceCurrency || "EUR") ?? "Informatie is niet beschikbaar"}–${formatSystemCurrency(maxMinuteRate, charger.priceCurrency || "EUR") ?? "Informatie is niet beschikbaar"}`;
           popup += `<div style="margin-top:6px;padding:6px 8px;border-radius:7px;background:#fff7ed;color:#9a3412;font-weight:700;">⏱️ Actueel tarief: <span data-current-minute-range>${escapeHtml(minuteRangeText)}</span> / min</div>`;
         }
 
@@ -752,7 +752,7 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
       clusterRef.current?.addLayers(nextChargerMarkers);
     }
     nextStandaloneMarkers.forEach((marker) => markersRef.current.addLayer(marker));
-  }, [startCoord, destCoord, superchargers, chargingStops, departure, modelName, packKWh, carMaxKwOverride, statusTick, showDrafts, waypoints, routeChargersOnly, favoriteChargerIds, winterSportsMode, holidayPeriodMode, statusColors, markerSize]);
+  }, [startCoord, destCoord, superchargers, chargingStops, departure, modelName, packKWh, carMaxKwOverride, statusTick, showDrafts, waypoints, routeChargersOnly, favoriteChargerIds, winterSportsMode, holidayPeriodMode, statusColors, markerSize, displayCurrency, formatSystemCurrency]);
 
   // Draai de kaart tijdens navigatie wanneer rijrichting boven is ingeschakeld.
 
