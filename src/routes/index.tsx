@@ -368,6 +368,7 @@ function Index() {
   const [avoidParkingFee, setAvoidParkingFee] = useState(false);
   const [requireAccessibleStalls, setRequireAccessibleStalls] = useState(false);
   const [onlineTraffic, setOnlineTraffic] = useState(false);
+  // Live files are only meaningful for an immediate departure. A selected date OR time disables them.
   const [consumptionMode, setConsumptionMode] = useState<'auto' | 'manual'>('auto');
   const [manualConsumptionKWh100, setManualConsumptionKWh100] = useState(0);
   const applySavedVehicle = (vehicle: SavedVehicle) => {
@@ -383,6 +384,9 @@ function Index() {
   };
   const [tripDate, setTripDate] = useState<string>("");
   const [departTime, setDepartTime] = useState<string>("");
+  // Live files are only available for "nu vertrekken": either departure field disables the option.
+  const useLiveTraffic = onlineTraffic && !tripDate && !departTime;
+  useEffect(() => { if (tripDate || departTime) setOnlineTraffic(false); }, [tripDate, departTime]);
   const [elevProfile, setElevProfile] = useState<number[] | null>(null);
   const departureDate = useMemo(() => {
     const now = new Date();
@@ -1698,7 +1702,7 @@ function Index() {
       let avgSpeedKmh = routeDistanceKm > 0 && routeDurationMin > 0
         ? (routeDistanceKm / routeDurationMin) * 60
         : 90;
-      if (onlineTraffic && !isFutureTrip && hasDestination) {
+      if (useLiveTraffic && hasDestination) {
         const traffic = await fetchTrafficRoutesFn({
           origin: { lat: origin.lat, lng: origin.lng },
           destination: destCoord!,
@@ -1840,7 +1844,7 @@ function Index() {
     // Gebruik, wanneer live files zijn ingeschakeld, dezelfde verkeersroute
     // en reistijd ook voor het energieverbruik. Zo wordt stapvoets verkeer
     // niet behandeld alsof de auto de vrije-doorstromingssnelheid rijdt.
-    const trafficRouteForEnergy = onlineTraffic && !isFutureTrip && !base.route.ferrySegments?.length && !extraWaypoints.some((point) => point.corridor)
+    const trafficRouteForEnergy = useLiveTraffic && !base.route.ferrySegments?.length && !extraWaypoints.some((point) => point.corridor)
       ? await fetchTrafficRoutesFn({
           origin: fromCoord,
           destination: toCoord,
@@ -2011,7 +2015,7 @@ function Index() {
     if (result.stops.length === 0) {
       // Verkeersroutes zijn gewone autoroutes; ze mogen de samengestelde ferryroute
       // niet vervangen, anders verdwijnen de ferry-segmenten en de aparte zeelijn.
-      if (!base.route.ferrySegments?.length && onlineTraffic && !isFutureTrip && !extraWaypoints.some((point) => point.corridor)) {
+      if (!base.route.ferrySegments?.length && useLiveTraffic && !extraWaypoints.some((point) => point.corridor)) {
         const waypoints = extraWaypoints.filter((point) => !point.corridor).slice(0, 20).map((point) => ({ lat: point.lat, lng: point.lng }));
         const trafficRoute = trafficRouteForEnergy ?? await fetchTrafficRoutesFn({
           origin: fromCoord,
@@ -2118,7 +2122,7 @@ function Index() {
         ...extraWaypoints.filter((point) => !point.corridor && point.chargeMode !== "forced" && !point.charge).map((point) => [point.lng, point.lat] as [number, number]),
         ...result.stops.map((stop) => [stop.charger.lng, stop.charger.lat] as [number, number]),
       ];
-      const trafficRequest = onlineTraffic && !isFutureTrip
+      const trafficRequest = useLiveTraffic
         ? fetchTrafficRoutesFn({
             origin: fromCoord,
             destination: toCoord,
@@ -2437,7 +2441,7 @@ function Index() {
     const routeCount = desiredRouteCount(bases[0].route.totalDistanceKm);
     // De bijzondere Groningen–Thessaloniki-reis toont exact de twee gevraagde corridors.
     const candidates: RouteCandidate[] = specialCandidates ?? bases
-      .slice(0, onlineTraffic && !isFutureTrip ? Math.min(2, routeCount) : routeCount)
+      .slice(0, useLiveTraffic ? Math.min(2, routeCount) : routeCount)
       .map((base) => ({ base, waypoints: extraWaypoints }));
     let completed = 0;
     const plans = (await Promise.all(candidates.map(async (candidate) => {
@@ -2903,7 +2907,7 @@ function Index() {
               minChargerSpeedKw={minChargerSpeedKw}
               avoidLowSpeed={avoidLowSpeed}
               avoidParkingFee={avoidParkingFee}
-              onlineTraffic={onlineTraffic}
+              onlineTraffic={useLiveTraffic}
               consumptionMode={consumptionMode}
               onConsumptionModeChange={setConsumptionMode}
               manualConsumptionKWh100={manualConsumptionKWh100}
@@ -2979,7 +2983,7 @@ function Index() {
               arrivalPercent={arrivalPercent}
               weather={routeWeather}
               elevation={elevProfile}
-              liveTraffic={onlineTraffic && !isFutureTrip}
+              liveTraffic={useLiveTraffic}
               ccsBlocked={ccsBlocked}
               showTrailer={trailerEnabled || preferTrailerFriendly || trailerReductionEffective > 0}
               modelName={selectedModel}
