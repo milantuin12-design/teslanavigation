@@ -79,7 +79,7 @@ function exportComparisonCsv(chargers: Supercharger[], departure: Date) {
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export default function ChargerCompareDialog({
+export default function ChargerCompareDialog({ open, onOpenChange, chargers, departure }: Props) {
   const { format: formatSystemCurrency } = useSystemCurrency();
   const money = (charger: Supercharger): string => {
     const sourceCurrency = charger.priceCurrency || "EUR";
@@ -89,7 +89,6 @@ export default function ChargerCompareDialog({
     const formatted = formatSystemCurrency(price, sourceCurrency);
     return formatted ? formatted + "/kWh" : "Informatie is niet beschikbaar";
   };
- open, onOpenChange, chargers, departure }: Props) {
   const [query, setQuery] = useState("");
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const filtered = useMemo(() => chargers
