@@ -172,6 +172,8 @@ function LegRow({ fromLabel, toLabel, km, kWh, rangeKm, from, to, climbInfo, tem
 }
 
 export default function ChargingStops({ stops, allChargers = [], holidayMode = false, winterSportsMode = false, totalDistanceKm, onBatteryChange, onRemoveCharger, onArrivalChange, departure, route, packKWh, consumptionKWh100, arrivalPercent, weather, elevation, liveTraffic, ccsBlocked, showTrailer, restMin = 0, modelName = 'Model 3 Long Range AWD', carMaxKwOverride, requireAccessibleStalls = false, whatIf }: ChargingStopsProps) {
+  const { currency: defaultCurrency, format: formatSystemCurrency } = useSystemCurrency();
+  const money = (amount: number, sourceCurrency = "EUR") => formatSystemCurrency(amount, sourceCurrency) ?? "Informatie is niet beschikbaar";
   const [eurRates, setEurRates] = useState<EuroRates>({});
   useEffect(() => {
     let active = true;
@@ -241,13 +243,13 @@ export default function ChargingStops({ stops, allChargers = [], holidayMode = f
         <div className="rounded-lg bg-white/5 p-2"><div className="text-slate-400">Verbruik</div><div className="text-sm font-semibold text-emerald-300">{totalKWh !== null ? `${totalKWh.toFixed(0)} kWh` : '–'}{k100 ? <span className="text-[11px] font-normal text-slate-400"> · {k100.toFixed(1)}/100km</span> : null}</div></div>
         <div className="rounded-lg bg-white/5 p-2"><div className="text-slate-400">Actieradius nu</div><div className="text-sm font-semibold text-blue-300">{fullRange !== null ? `${fullRange} km` : '–'}<span className="text-[11px] font-normal text-slate-400"> bij 100%</span></div></div>
         <div className="rounded-lg bg-white/5 p-2"><div className="text-slate-400">Laden</div><div className="text-sm font-semibold text-white">{stops.length} stop{stops.length === 1 ? '' : 's'} · {dur(totalChargeMin)}</div></div>
-        <div className="rounded-lg bg-white/5 p-2"><div className="text-slate-400">Kosten</div><div className="text-sm font-semibold text-white">{allCostsKnown ? euro(totalCost) : 'onbekend'}</div></div>
+        <div className="rounded-lg bg-white/5 p-2"><div className="text-slate-400">Kosten</div><div className="text-sm font-semibold text-white">{allCostsKnown ? money(totalCost) : 'onbekend'}</div></div>
       </div>
       <div className="mt-2 rounded-lg border border-white/10 bg-black/10 p-2 text-[11px]">
         <div className="mb-1 font-semibold text-slate-300">Kostenraming van alle laadstops</div>
-        <div className="flex justify-between gap-3"><span className="text-slate-400">Elektriciteit laden</span><strong className="text-white">{chargingCostsKnown ? euro(totalChargingCost) : 'gedeeltelijk bekend'}</strong></div>
-        <div className="flex justify-between gap-3"><span className="text-slate-400">Parkeren</span><strong className="text-white">{parkingCostsKnown ? euro(totalParkingCost) : 'tarief onbekend'}</strong></div>
-        <div className="mt-1 flex justify-between gap-3 border-t border-white/10 pt-1"><span className="font-semibold text-slate-300">Totaal geschat</span><strong className="text-emerald-300">{allCostsKnown ? euro(totalCost) : 'niet volledig bekend'}</strong></div>
+        <div className="flex justify-between gap-3"><span className="text-slate-400">Elektriciteit laden</span><strong className="text-white">{chargingCostsKnown ? money(totalChargingCost) : 'gedeeltelijk bekend'}</strong></div>
+        <div className="flex justify-between gap-3"><span className="text-slate-400">Parkeren</span><strong className="text-white">{parkingCostsKnown ? money(totalParkingCost) : 'tarief onbekend'}</strong></div>
+        <div className="mt-1 flex justify-between gap-3 border-t border-white/10 pt-1"><span className="font-semibold text-slate-300">Totaal geschat</span><strong className="text-emerald-300">{allCostsKnown ? money(totalCost) : 'niet volledig bekend'}</strong></div>
         {!allCostsKnown && <p className="mt-1 text-[10px] text-amber-300">Niet alle laad- of parkeertarieven zijn bekend. De uiteindelijke kosten kunnen afwijken.</p>}
       </div>
       {whatIf && (
@@ -401,28 +403,28 @@ export default function ChargingStops({ stops, allChargers = [], holidayMode = f
       <div className="mt-2 flex flex-wrap gap-2 text-[11px]">
                 {costEstimate?.type === "minute" && (
                   <span className="rounded-md bg-emerald-500/10 px-2 py-0.5 text-emerald-300">
-                    {localCurrency(costEstimate.amount, costEstimate.currency)}{euroEquivalent(costEstimate.amount, costEstimate.currency, eurRates)} · per minuut ({Math.round(costEstimate.initialPowerKw ?? 0)} kW start)
+                    {money(costEstimate.amount, costEstimate.currency)} · per minuut ({Math.round(costEstimate.initialPowerKw ?? 0)} kW start)
                   </span>
                 )}
                 {costEstimate?.type === "kwh" && (
                   <span className="rounded-md bg-emerald-500/10 px-2 py-0.5 text-emerald-300">
-                    {localCurrency(costEstimate.amount, costEstimate.currency)}{euroEquivalent(costEstimate.amount, costEstimate.currency, eurRates)}
+                    {money(costEstimate.amount, costEstimate.currency)}
                   </span>
                 )}
                 {!costEstimate && activePrice !== null && (
-                  <span className="rounded-md bg-emerald-500/10 px-2 py-0.5 text-emerald-300">{localCurrency(activePrice, stop.charger.priceCurrency)}{euroEquivalent(activePrice, stop.charger.priceCurrency, eurRates)}/kWh{charge !== null ? ` · ${localCurrency(charge, stop.charger.priceCurrency)}${euroEquivalent(charge, stop.charger.priceCurrency, eurRates)}` : ''}</span>
+                  <span className="rounded-md bg-emerald-500/10 px-2 py-0.5 text-emerald-300">{money(activePrice, stop.charger.priceCurrency)}/kWh{charge !== null ? ` · ${money(charge, 'EUR')}$` : ''}</span>
                 )}
                 {stop.charger.parkingFee && (
-                  <span className="rounded-md bg-orange-500/10 px-2 py-0.5 text-orange-300">🅿️ {park === 0 ? 'nu gratis' : park !== null ? euro(park) : 'parkeergeld'}</span>
+                  <span className="rounded-md bg-orange-500/10 px-2 py-0.5 text-orange-300">🅿️ {park === 0 ? 'nu gratis' : park !== null ? money(park) : 'parkeergeld'}</span>
                 )}
               </div>
               <div className="mt-2 rounded-lg border border-white/10 bg-black/10 p-2 text-[11px] space-y-1">
                 <div className="font-semibold text-slate-300">Kosten van deze laadstop</div>
                 <div className="flex justify-between gap-3"><span className="text-slate-400">Bijgeladen</span><strong className="text-white">{typeof stop.energyChargedKWh === 'number' ? `${stop.energyChargedKWh.toFixed(1)} kWh` : 'onbekend'}</strong></div>
-                <div className="flex justify-between gap-3"><span className="text-slate-400">Laadtarief</span><strong className="text-white">{costEstimate?.type === 'minute' ? (stopCosts[idx].originalCharge !== null && stopCosts[idx].originalCharge !== undefined && stopCosts[idx].charge !== null ? `${localCurrency(stopCosts[idx].originalCharge, stopCosts[idx].chargeCurrency)}${euroEquivalent(stopCosts[idx].originalCharge, stopCosts[idx].chargeCurrency, eurRates)} totaal · per minuut` : 'omrekening naar EUR ophalen') : activePrice !== null ? `${localCurrency(activePrice, stop.charger.priceCurrency)}${euroEquivalent(activePrice, stop.charger.priceCurrency, eurRates)} /kWh` : (allChargers.some((charger) => (charger.country ?? '').trim().normalize('NFKC').toLocaleLowerCase('nl-NL') === (stop.charger.country ?? '').trim().normalize('NFKC').toLocaleLowerCase('nl-NL') && (typeof charger.pricePerKwh === 'number' || (charger.priceBlocks ?? []).some((block) => block.type !== 'power' && typeof block.pricePerKwh === 'number'))) ? 'Onbekend' : 'Niet Beschikbaar Voor Dit Land')}</strong></div>
-                <div className="flex justify-between gap-3"><span className="text-slate-400">Elektriciteit</span><strong className="text-white">{stopCosts[idx].originalCharge !== null && stopCosts[idx].originalCharge !== undefined && stopCosts[idx].charge !== null ? `${localCurrency(stopCosts[idx].originalCharge, stopCosts[idx].chargeCurrency)}${euroEquivalent(stopCosts[idx].originalCharge, stopCosts[idx].chargeCurrency, eurRates)}` : 'omrekening naar EUR ophalen'}</strong></div>
-                <div className="flex justify-between gap-3"><span className="text-slate-400">Parkeren</span><strong className="text-white">{!stop.charger.parkingFee ? 'Geen parkeerkosten' : park !== null ? euro(park) : 'tarief onbekend'}</strong></div>
-                <div className="flex justify-between gap-3 border-t border-white/10 pt-1"><span className="font-semibold text-slate-300">Totaal stop</span><strong className="text-emerald-300">{stopCosts[idx].known ? euro((stopCosts[idx].charge ?? 0) + (stopCosts[idx].parking ?? 0)) : 'niet volledig bekend'}</strong></div>
+                <div className="flex justify-between gap-3"><span className="text-slate-400">Laadtarief</span><strong className="text-white">{costEstimate?.type === 'minute' ? (stopCosts[idx].originalCharge !== null && stopCosts[idx].originalCharge !== undefined && stopCosts[idx].charge !== null ? `${money(stopCosts[idx].originalCharge, stopCosts[idx].chargeCurrency)}$ totaal · per minuut` : 'omrekening ophalen') : activePrice !== null ? `${money(activePrice, stop.charger.priceCurrency)}$ /kWh` : (allChargers.some((charger) => (charger.country ?? '').trim().normalize('NFKC').toLocaleLowerCase('nl-NL') === (stop.charger.country ?? '').trim().normalize('NFKC').toLocaleLowerCase('nl-NL') && (typeof charger.pricePerKwh === 'number' || (charger.priceBlocks ?? []).some((block) => block.type !== 'power' && typeof block.pricePerKwh === 'number'))) ? 'Onbekend' : 'Niet Beschikbaar Voor Dit Land')}</strong></div>
+                <div className="flex justify-between gap-3"><span className="text-slate-400">Elektriciteit</span><strong className="text-white">{stopCosts[idx].originalCharge !== null && stopCosts[idx].originalCharge !== undefined && stopCosts[idx].charge !== null ? `${money(stopCosts[idx].originalCharge, stopCosts[idx].chargeCurrency)}$` : 'omrekening naar EUR ophalen'}</strong></div>
+                <div className="flex justify-between gap-3"><span className="text-slate-400">Parkeren</span><strong className="text-white">{!stop.charger.parkingFee ? 'Geen parkeerkosten' : park !== null ? money(park) : 'tarief onbekend'}</strong></div>
+                <div className="flex justify-between gap-3 border-t border-white/10 pt-1"><span className="font-semibold text-slate-300">Totaal stop</span><strong className="text-emerald-300">{stopCosts[idx].known ? money((stopCosts[idx].charge ?? 0) + (stopCosts[idx].parking ?? 0)) : 'niet volledig bekend'}</strong></div>
               </div>
               <details className="mt-3 rounded-lg border border-white/10 bg-black/10 px-2 py-2">
                 <summary className="cursor-pointer text-[11px] font-medium text-slate-300">Laadcurve bekijken · {modelName}</summary>
