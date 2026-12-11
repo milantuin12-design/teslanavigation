@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { ArrowUpRight, CalendarDays, Check, ChevronDown, Megaphone, Sparkles, X, Zap } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { listSiteUpdates } from "@/lib/admin.functions";
 import type { SiteUpdate } from "@/lib/tesla-types";
 
@@ -15,6 +15,7 @@ const importanceStyle: Record<string, { label: string; className: string; icon: 
 export default function SiteUpdatesPopup() {
   const [dismissed, setDismissed] = useState(true);
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const hasShownForPageLoad = useRef(false);
   const { data } = useQuery({
     queryKey: ["site-updates"],
     queryFn: () => listSiteUpdates(),
@@ -26,10 +27,12 @@ export default function SiteUpdatesPopup() {
   // Toon het updatevenster bij iedere nieuwe app-start, ook als de gebruiker
   // het bij een eerdere sessie al heeft gesloten.
   useEffect(() => {
+    if (data === undefined || hasShownForPageLoad.current) return;
+    hasShownForPageLoad.current = true;
     if (updates.length === 0) return;
     setExpandedId(updates[0].id);
     setDismissed(false);
-  }, [data]);
+  }, [data, updates]);
 
   const close = () => {
     // Alleen sluiten voor deze app-sessie; bij de volgende start verschijnt het weer.
