@@ -41,12 +41,36 @@ export function SystemCurrencyProvider({ children }: { children: ReactNode }) {
   }, []);
   useEffect(() => {
     let active = true;
-    fetch("https://api.frankfurter.app/latest?from=EUR", { cache: "no-store" })
-      .then((response) => { if (!response.ok) throw new Error("Wisselkoersen niet beschikbaar"); return response.json(); })
-      .then((data: { rates?: Record<string, number> }) => {
-        if (active && data.rates) setRates({ EUR: 1, ...data.rates });
-      })
-      .catch((error) => console.error("[TeslaNavigation] Wisselkoersen ophalen mislukt:", error));
+    const loadRates = async () => {
+      const merged: Record<string, number> = { EUR: 1 };
+      let loaded = false;
+      // Use two independent free rate sources. The backup fills currencies
+      // that may be missing or temporarily unavailable at the primary source.
+      const sources = [
+        async () => {
+          const response = await fetch("https://api.frankfurter.app/latest?from=EUR", { cache: "no-store" });
+          if (!response.ok) throw new Error("Frankfurter HTTP " + response.status);
+          const data = await response.json() as { rates?: Record<string, number> };
+          if (!data.rates || typeof data.rates !== "object") throw new Error("Frankfurter returned no rates");
+          Object.assign(merged, data.rates);
+          loaded = true;
+        },
+        async () => {
+          const response = await fetch("https://open.er-api.com/v6/latest/EUR", { cache: "no-store" });
+          if (!response.ok) throw new Error("ExchangeRate-API HTTP " + response.status);
+          const data = await response.json() as { result?: string; rates?: Record<string, number> };
+          if (data.result !== "success" || !data.rates || typeof data.rates !== "object") throw new Error("ExchangeRate-API returned no rates");
+          for (const [code, rate] of Object.entries(data.rates)) {
+            if (!(code in merged) && Number.isFinite(rate) && rate > 0) merged[code] = rate;
+          }
+          loaded = true;
+        },
+      ];
+      const results = await Promise.allSettled(sources.map((source) => source()));
+      if (active && loaded) setRates(merged);
+      if (!loaded) console.error("[TeslaNavigation] Beide wisselkoersbronnen zijn niet beschikbaar:", results);
+    };
+    void loadRates();
     return () => { active = false; };
   }, []);
   const convert = useCallback((amount: number, sourceCurrency?: string | null) => {
