@@ -85,11 +85,6 @@ export function AccountMenu() {
         {user.is_admin && (
           <>
             <DropdownMenuItem asChild>
-              <Link to="/systeeminstellingen">
-                <Settings className="w-4 h-4 mr-2" /> Systeeminstellingen
-              </Link>
-            </DropdownMenuItem>
-            <DropdownMenuItem asChild>
               <Link to="/admin">
                 <Shield className="w-4 h-4 mr-2" /> Admin
               </Link>
@@ -101,7 +96,7 @@ export function AccountMenu() {
           <LogOut className="w-4 h-4 mr-2" /> Uitloggen
         </DropdownMenuItem>
       </DropdownMenuContent>
-      <AccountSettingsDialog open={settingsOpen} onOpenChange={setSettingsOpen} onSaved={(displayName, gender) => { setUser((old) => old ? { ...old, display_name: displayName, gender } : old); window.dispatchEvent(new CustomEvent("tn-profile-updated", { detail: { display_name: displayName, gender } })); }} />
+      <AccountSettingsDialog open={settingsOpen} onOpenChange={setSettingsOpen} isAdmin={!!user.is_admin} onSaved={(displayName, gender) => { setUser((old) => old ? { ...old, display_name: displayName, gender } : old); window.dispatchEvent(new CustomEvent("tn-profile-updated", { detail: { display_name: displayName, gender } })); }} />
     </DropdownMenu>
   );
 }
