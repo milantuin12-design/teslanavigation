@@ -172,7 +172,7 @@ function LegRow({ fromLabel, toLabel, km, kWh, rangeKm, from, to, climbInfo, tem
 }
 
 export default function ChargingStops({ stops, allChargers = [], holidayMode = false, winterSportsMode = false, totalDistanceKm, onBatteryChange, onRemoveCharger, onArrivalChange, departure, route, packKWh, consumptionKWh100, arrivalPercent, weather, elevation, liveTraffic, ccsBlocked, showTrailer, restMin = 0, modelName = 'Model 3 Long Range AWD', carMaxKwOverride, requireAccessibleStalls = false, whatIf }: ChargingStopsProps) {
-  const { currency: defaultCurrency, format: formatSystemCurrency } = useSystemCurrency();
+  const { format: formatSystemCurrency } = useSystemCurrency();
   const money = (amount: number, sourceCurrency = "EUR") => formatSystemCurrency(amount, sourceCurrency) ?? "Informatie is niet beschikbaar";
   const [eurRates, setEurRates] = useState<EuroRates>({});
   useEffect(() => {
