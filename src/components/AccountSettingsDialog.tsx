@@ -449,7 +449,7 @@ export function AccountSettingsDialog({ open, onOpenChange, onSaved }: {
           </div>
           <div className="rounded border border-slate-700 bg-slate-800/60 p-2 text-xs text-slate-300">Totaal geregistreerd: {chargingSessions.reduce((sum, item) => sum + Number(item.energy_kwh || 0), 0).toFixed(1)} kWh · {chargingSessions.filter(item => item.cost_amount != null).reduce((sum, item) => sum + Number(item.cost_amount || 0), 0).toFixed(2)} EUR</div>
           <Button onClick={()=>void addChargingSession()} className="bg-red-600 hover:bg-red-700">Laadsessie toevoegen</Button>
-          {chargingSessions.slice(0,8).map(session=><div key={session.id} className="flex items-center justify-between gap-2 rounded border border-slate-700 p-2 text-xs"><span>{session.charger_name || "Locatie onbekend"} · {session.energy_kwh} kWh{session.cost_amount != null ? " · €" + Number(session.cost_amount).toFixed(2) : ""}</span><Button size="sm" variant="ghost" onClick={()=>void removeChargingSession(session.id)}>Verwijderen</Button></div>)}
+          {chargingSessions.slice(0,8).map(session=><div key={session.id} className="flex items-center justify-between gap-2 rounded border border-slate-700 p-2 text-xs"><span>{session.charger_name || "Locatie onbekend"} · {session.energy_kwh} kWh{session.cost_amount != null ? " · " + (formatSystemCurrency(Number(session.cost_amount), session.currency) ?? "Informatie is niet beschikbaar") : ""}</span><Button size="sm" variant="ghost" onClick={()=>void removeChargingSession(session.id)}>Verwijderen</Button></div>)}
         </section>
 
         <section id="tn-settings-notifications" className={sectionClass}>
