@@ -713,3 +713,23 @@ export const listPublicChargerHistory = createServerFn({ method: "GET" })
       };
     });
   });
+
+
+/* ---------------- Global system settings ---------------- */
+export const getSystemCurrency = createServerFn({ method: "GET" }).handler(async () => {
+  const db = getD1();
+  await db.prepare("CREATE TABLE IF NOT EXISTS system_settings (setting_key TEXT PRIMARY KEY, setting_value TEXT NOT NULL, updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
+  const row = await db.prepare("SELECT setting_value FROM system_settings WHERE setting_key='default_currency'").first<{setting_value:string}>();
+  return { currency: (row?.setting_value || "EUR").toUpperCase() };
+});
+
+export const adminSetSystemCurrency = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) => z.object({ currency: z.string().trim().toUpperCase().regex(/^[A-Z]{3}$/) }).parse(input))
+  .handler(async ({ data }) => {
+    const user = await requireD1Admin();
+    const db = getD1();
+    await db.prepare("CREATE TABLE IF NOT EXISTS system_settings (setting_key TEXT PRIMARY KEY, setting_value TEXT NOT NULL, updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
+    await db.prepare("INSERT INTO system_settings (setting_key,setting_value,updated_at) VALUES ('default_currency',?,CURRENT_TIMESTAMP) ON CONFLICT(setting_key) DO UPDATE SET setting_value=excluded.setting_value,updated_at=CURRENT_TIMESTAMP").bind(data.currency).run();
+    await d1Audit(user.id, "system_currency_update", 1, { currency: data.currency });
+    return { currency: data.currency };
+  });
