@@ -4,8 +4,6 @@ import { useEffect, useState } from "react";
 import { listSiteUpdates } from "@/lib/admin.functions";
 import type { SiteUpdate } from "@/lib/tesla-types";
 
-const STORAGE_KEY = "seen-site-updates";
-
 const importanceStyle: Record<string, { label: string; className: string; icon: typeof Zap }> = {
   critical: { label: "Belangrijk", className: "border-red-400/30 bg-red-500/10 text-red-300", icon: Zap },
   high: { label: "Nieuw", className: "border-amber-400/30 bg-amber-500/10 text-amber-200", icon: Sparkles },
@@ -25,28 +23,17 @@ export default function SiteUpdatesPopup() {
 
   const updates: SiteUpdate[] = (data ?? []).filter((u) => u.visible).slice(0, 5);
 
+  // Toon het updatevenster bij iedere nieuwe app-start, ook als de gebruiker
+  // het bij een eerdere sessie al heeft gesloten.
   useEffect(() => {
     if (updates.length === 0) return;
-    let seen: string[] = [];
-    try {
-      seen = JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? "[]") as string[];
-    } catch {
-      seen = [];
-    }
-    const unseen = updates.filter((u) => !seen.includes(u.id));
-    if (unseen.length > 0) {
-      setExpandedId(unseen[0].id);
-      setDismissed(false);
-    }
-  }, [updates]);
+    setExpandedId(updates[0].id);
+    setDismissed(false);
+  }, [data]);
 
   const close = () => {
+    // Alleen sluiten voor deze app-sessie; bij de volgende start verschijnt het weer.
     setDismissed(true);
-    try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(updates.map((u) => u.id)));
-    } catch {
-      /* opslag kan geblokkeerd zijn */
-    }
   };
 
   if (dismissed || updates.length === 0) return null;
