@@ -280,6 +280,15 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
 
     map.on('popupopen', (event: L.PopupEvent) => {
       const node = event.popup.getElement();
+      // The open popup covers the marker; handle double-clicks on its content too.
+      const popupBody = node?.querySelector<HTMLElement>('.tn-sc-popup');
+      popupBody?.addEventListener('dblclick', (domEvent) => {
+        if ((domEvent.target as HTMLElement | null)?.closest('img,button,a')) return;
+        const source = (event.popup as L.Popup & { _source?: L.Marker })._source;
+        if (!source) return;
+        L.DomEvent.stop(domEvent);
+        source.fire('dblclick', { latlng: source.getLatLng(), originalEvent: domEvent });
+      });
       const button = node?.querySelector<HTMLButtonElement>('[data-report-id]');
       if (button) {
         button.addEventListener('click', () => {
@@ -538,7 +547,8 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
           popup += `<div style="margin-top:3px;color:#475569;">${escapeHtml(formatOpeningHoursSummary(charger))}</div>`;
         }
 
-        const currentKwhPrice = getCurrentKwhPrice(charger.priceBlocks, charger.pricePerKwh, new Date());
+        const permanentlyClosed = charger.status === 'long_closed' || status === 'Permanent gesloten';
+        const currentKwhPrice = permanentlyClosed ? null : getCurrentKwhPrice(charger.priceBlocks, charger.pricePerKwh, new Date());
         const normalizeCountry = (value?: string | null) => (value ?? "").trim().normalize("NFKC").replace(/\\s+/g, " ").toLocaleLowerCase("nl-NL");
         const countryHasAnyKwhPrice = superchargers.some((item) => item.published !== false && normalizeCountry(item.country) === normalizeCountry(charger.country) && (
           (typeof item.pricePerKwh === "number" && Number.isFinite(item.pricePerKwh) && item.pricePerKwh >= 0)
@@ -550,11 +560,11 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
           const priceCurrency = /^[A-Z]{3}$/.test(rawPriceCurrency) ? rawPriceCurrency : "EUR";
           const currentPriceText = currentKwhPrice === 0 ? "GRATIS" : new Intl.NumberFormat("nl-NL", { style: "currency", currency: priceCurrency }).format(currentKwhPrice);
           popup += `<div style="margin-top:6px;padding:6px 8px;border-radius:7px;background:#eff6ff;color:#1e40af;font-weight:700;">⚡ Actueel tarief per kWh: <span data-current-kwh-price>${escapeHtml(currentPriceText)}${currentKwhPrice === 0 ? "" : " → €…"}</span></div>`;
-        } else if (minuteRates.length === 0) {
+        } else if (!permanentlyClosed && minuteRates.length === 0) {
           const missingPriceLabel = countryHasAnyKwhPrice ? "Onbekend" : "Niet Beschikbaar Voor Dit Land";
           popup += `<div style="margin-top:6px;padding:6px 8px;border-radius:7px;background:#eff6ff;color:#1e40af;font-weight:700;">⚡ Actueel tarief per kWh: ${missingPriceLabel}</div>`;
         }
-        if (minuteRates.length > 0) {
+        if (!permanentlyClosed && minuteRates.length > 0) {
           const minMinuteRate = Math.min(...minuteRates);
           const maxMinuteRate = Math.max(...minuteRates);
           const minuteRangeText = minMinuteRate === 0 && maxMinuteRate === 0 ? "GRATIS" : minMinuteRate === maxMinuteRate ? new Intl.NumberFormat("nl-NL", { style: "currency", currency: "EUR" }).format(minMinuteRate) : `${new Intl.NumberFormat("nl-NL", { style: "currency", currency: "EUR" }).format(minMinuteRate)}–${new Intl.NumberFormat("nl-NL", { style: "currency", currency: "EUR" }).format(maxMinuteRate)}`;
@@ -579,7 +589,7 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
         popup += `</div>`;
         if (!hideOpeningHours) {
           const outerClose = popup.lastIndexOf('</div>');
-          popup = popup.slice(0, outerClose) + '<div style="margin-top:6px;color:#64748b;font-size:11px;">Dubbelklik voor prijzen en parkeergeld</div>' + popup.slice(outerClose);
+          popup = popup.slice(0, outerClose) + '<div style="margin-top:6px;color:#64748b;font-size:11px;">Dubbelklik voor openingstijden en parkeergegevens</div>' + popup.slice(outerClose);
         }
         marker.bindPopup(popup);
         marker.on('popupopen', async (event: L.PopupEvent) => {
@@ -614,7 +624,7 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
             }
           }
         });
-        if (!hideOpeningHours) marker.on('dblclick', async (ev: L.LeafletMouseEvent) => {
+        marker.on('dblclick', async (ev: L.LeafletMouseEvent) => {
           try {
             L.DomEvent.stop(ev);
           const rawCurrency = typeof charger.priceCurrency === 'string' ? charger.priceCurrency.trim().toUpperCase() : 'EUR';
@@ -665,22 +675,24 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
           const hasRegularPricing = charger.pricePerKwh != null || charger.pricePerKwhPeak != null || !!charger.peakHours;
           let d = `<div style="font-family:system-ui;font-size:13px;min-width:260px;color:#0f172a;display:grid;gap:4px;">
             <strong data-no-translate="true" style="font-size:15px;">${escapeHtml(charger.name || 'Onbekend')}</strong>`;
-          if (hasTimeBasedPricing) {
+          if (!permanentlyClosed && hasTimeBasedPricing) {
             d += `<div style="font-weight:700;margin-top:4px;">⚡ Prijzen per tijdsblok</div>
               ${priceBlocks.map((b) => row(escapeHtml(`${b.days ?? 'Dagelijks'} ${b.from ?? ''}–${b.to ?? ''}`), eur(b.pricePerKwh))).join('')}`;
           }
-          if (hasPowerPricing) {
+          if (!permanentlyClosed && hasPowerPricing) {
             d += `<div style="font-weight:700;margin-top:8px;">⏱️ Prijzen per minuut · actueel laadvermogen</div>
               ${powerPriceBlocks.sort((a,b) => (a.minKw ?? 0) - (b.minKw ?? 0)).map((b) => row(escapeHtml(`${b.minKw ?? 0}–${b.maxKw == null ? '∞' : b.maxKw} kW`), eur(b.pricePerMinute) + ' / min')).join('')}`;
           }
-          if (!hasTimeBasedPricing && !hasPowerPricing && hasRegularPricing) {
+          if (!permanentlyClosed && !hasTimeBasedPricing && !hasPowerPricing && hasRegularPricing) {
             d += `<div style="font-weight:700;margin-top:4px;">⚡ Prijzen</div>
               ${charger.pricePerKwh != null ? row('Per kWh', eur(charger.pricePerKwh)) : ''}
               ${charger.pricePerKwhPeak != null ? row('Piek per kWh', eur(charger.pricePerKwhPeak)) : ''}
               ${charger.peakHours ? row('Piekuren', escapeHtml(charger.peakHours)) : ''}`;
           }
           const openingHours = normalizeOpeningHours(charger.openingHours, charger.openingTime, charger.closingTime);
-          const openingHoursHtml = openingHours.mode === '24_7' ? '' : `
+          const openingHoursHtml = openingHours.mode === '24_7'
+            ? `<div style="font-weight:700;margin-top:6px;">🕒 Openingstijden</div><div>24/7 open (gebruikelijke openingstijden)</div>`
+            : `
             <div style="font-weight:700;margin-top:6px;">🕒 Openingstijden hele week</div>
             <div style="display:grid;gap:3px;margin-top:2px;">
               ${(() => {
