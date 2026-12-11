@@ -7,6 +7,7 @@ import { Trash2, Route as RouteIcon, Share2, Car } from "lucide-react";
 import { toast } from "sonner";
 import type { ChargingStop } from "@/lib/tesla-types";
 import { estimateChargingCost } from "@/lib/charging-cost";
+import { useSystemCurrency } from "@/lib/system-currency";
 
 export const Route = createFileRoute("/_authenticated/mijn-routes")({
   ssr: false,
@@ -28,6 +29,8 @@ type SavedRoute = {
 };
 
 function MyRoutesPage() {
+  const { format: formatSystemCurrency } = useSystemCurrency();
+  const formatMoney = (amount: number, sourceCurrency: string) => formatSystemCurrency(amount, sourceCurrency) ?? "Informatie is niet beschikbaar";
   const [routes, setRoutes] = useState<SavedRoute[]>([]);
   const [loading, setLoading] = useState(true);
 
