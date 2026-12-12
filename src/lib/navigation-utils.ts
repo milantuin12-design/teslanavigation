@@ -2,7 +2,7 @@
 export function formatNavigationDistance(meters: number): string {
   if (!Number.isFinite(meters) || meters < 0) return "—";
   if (meters <= 15) return "NU";
-  if (meters > 10_000) return `${Math.ceil(meters / 1_000)} km`;
+  if (meters >= 10_000) return `${Math.ceil(meters / 1_000)} km`;
   if (meters >= 1_000) {
     const tenths = Math.floor(meters / 100) / 10;
     return `${tenths.toFixed(1).replace(".", ",")} km`;
