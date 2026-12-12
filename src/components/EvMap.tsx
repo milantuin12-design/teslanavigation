@@ -233,7 +233,7 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
   const formatLocalAndDisplayCurrency = (amount: number, sourceCurrency?: string | null, digits = 2) => {
     const source = (sourceCurrency || "EUR").trim().toUpperCase();
     const formatIn = (value: number, code: string) => {
-      try { return new Intl.NumberFormat("nl-NL", { style: "currency", currency: code, currencyDisplay: "code", minimumFractionDigits: digits, maximumFractionDigits: digits }).format(value); }
+      try { return new Intl.NumberFormat("nl-NL", { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(value) + " " + code; }
       catch { return value.toFixed(digits) + " " + code; }
     };
     const original = formatIn(amount, source);
