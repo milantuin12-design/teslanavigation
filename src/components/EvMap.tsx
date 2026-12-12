@@ -229,6 +229,18 @@ function groupChargerConfigs(configs: ChargerConfig[]): string[] {
 
 export default function EvMap({ startCoord, destCoord, superchargers, chargingStops = [], departure, modelName = 'Model 3 Long Range AWD', packKWh, carMaxKwOverride, route, routeVariants, selectedRouteType, currentPosition, isNavigating, heading, headingUp, showDrafts = false, focusCoord, waypoints = [], routeChargersOnly = false, favoriteChargerIds = [], winterSportsMode = false, holidayPeriodMode = false, mapType = "satellite", mapZoom = 7, statusColors = {}, markerSize = 30 }: EvMapProps) {
   const { currency: displayCurrency, format: formatSystemCurrency } = useSystemCurrency();
+  // Toon de oorspronkelijke landvaluta en daarna de ingestelde websitevaluta.
+  const formatLocalAndDisplayCurrency = (amount: number, sourceCurrency?: string | null, digits = 2) => {
+    const source = (sourceCurrency || "EUR").trim().toUpperCase();
+    const formatIn = (value: number, code: string) => {
+      try { return new Intl.NumberFormat("nl-NL", { style: "currency", currency: code, minimumFractionDigits: digits, maximumFractionDigits: digits }).format(value); }
+      catch { return value.toFixed(digits) + " " + code; }
+    };
+    const original = formatIn(amount, source);
+    if (source === displayCurrency) return original;
+    const converted = formatSystemCurrency(amount, source, digits);
+    return converted ? original + " → " + converted : original + " → Informatie is niet beschikbaar in " + displayCurrency;
+  };
   const mapRef = useRef<L.Map | null>(null);
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const baseTileRef = useRef<L.TileLayer | null>(null);
@@ -603,7 +615,7 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
         if (currentKwhPrice !== null) {
           const rawPriceCurrency = typeof charger.priceCurrency === "string" ? charger.priceCurrency.trim().toUpperCase() : "EUR";
           const priceCurrency = /^[A-Z]{3}$/.test(rawPriceCurrency) ? rawPriceCurrency : "EUR";
-          const currentPriceText = currentKwhPrice === 0 ? "GRATIS" : formatSystemCurrency(currentKwhPrice, priceCurrency) ?? 'Informatie is niet beschikbaar';
+          const currentPriceText = currentKwhPrice === 0 ? "GRATIS" : formatLocalAndDisplayCurrency(currentKwhPrice, priceCurrency) ?? 'Informatie is niet beschikbaar';
           popup += `<div style="margin-top:6px;padding:6px 8px;border-radius:7px;background:#eff6ff;color:#1e40af;font-weight:700;">⚡ Actueel tarief per kWh: <span data-current-kwh-price>${escapeHtml(currentPriceText)}</span></div>`;
         } else if (!permanentlyClosed && !underConstruction && minuteRates.length === 0) {
           const missingPriceLabel = countryHasAnyKwhPrice ? "Onbekend" : "Niet Beschikbaar Voor Dit Land";
@@ -612,7 +624,7 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
         if (!permanentlyClosed && !underConstruction && minuteRates.length > 0) {
           const minMinuteRate = Math.min(...minuteRates);
           const maxMinuteRate = Math.max(...minuteRates);
-          const minuteRangeText = minMinuteRate === 0 && maxMinuteRate === 0 ? "GRATIS" : minMinuteRate === maxMinuteRate ? (formatSystemCurrency(minMinuteRate, charger.priceCurrency || "EUR") ?? "Informatie is niet beschikbaar") : `${formatSystemCurrency(minMinuteRate, charger.priceCurrency || "EUR") ?? "Informatie is niet beschikbaar"}–${formatSystemCurrency(maxMinuteRate, charger.priceCurrency || "EUR") ?? "Informatie is niet beschikbaar"}`;
+          const minuteRangeText = minMinuteRate === 0 && maxMinuteRate === 0 ? "GRATIS" : minMinuteRate === maxMinuteRate ? (formatLocalAndDisplayCurrency(minMinuteRate, charger.priceCurrency || "EUR") ?? "Informatie is niet beschikbaar") : `${formatLocalAndDisplayCurrency(minMinuteRate, charger.priceCurrency || "EUR") ?? "Informatie is niet beschikbaar"}–${formatLocalAndDisplayCurrency(maxMinuteRate, charger.priceCurrency || "EUR") ?? "Informatie is niet beschikbaar"}`;
           popup += `<div style="margin-top:6px;padding:6px 8px;border-radius:7px;background:#fff7ed;color:#9a3412;font-weight:700;">⏱️ Actueel tarief: <span data-current-minute-range>${escapeHtml(minuteRangeText)}</span> / min</div>`;
         }
 
@@ -642,7 +654,7 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
           if (!priceElement || currentKwhPrice === null) return;
           const rawCode = typeof charger.priceCurrency === "string" ? charger.priceCurrency.trim().toUpperCase() : "EUR";
           const code = /^[A-Z]{3}$/.test(rawCode) ? rawCode : "EUR";
-          const formatted = formatSystemCurrency(currentKwhPrice, code);
+          const formatted = formatLocalAndDisplayCurrency(currentKwhPrice, code);
           priceElement.textContent = currentKwhPrice === 0 ? "GRATIS" : (formatted ?? "Informatie is niet beschikbaar");
           const minuteElement = event.popup.getElement()?.querySelector<HTMLElement>('[data-current-minute-range]');
           if (minuteElement) {
