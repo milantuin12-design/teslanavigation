@@ -8,6 +8,7 @@ import { fetchRouteWeather } from "@/lib/weather";
 import ChargingStops, { parkingCost } from "@/components/ChargingStops";
 import { estimateChargingCost } from "@/lib/charging-cost";
 import NavigationPanel from "@/components/NavigationPanel";
+import { speedConsumptionFactor } from "@/lib/navigation-utils";
 import ChargingScreen from "@/components/ChargingScreen";
 import { AccountMenu } from "@/components/AccountMenu";
 import { LanguageSwitcher, changeLanguage } from "@/components/LanguageProvider";
@@ -1029,6 +1030,9 @@ function Index() {
   const [lastAvailabilityUpdate, setLastAvailabilityUpdate] = useState<string | null>(null);
   const [chargerRevision, setChargerRevision] = useState(0);
   const [navStartBattery, setNavStartBattery] = useState<number>(80);
+  const [navConsumedPercent, setNavConsumedPercent] = useState(0);
+  const navLastProjectedKmRef = useRef<number | null>(null);
+  const batteryRerouteCooldownRef = useRef(0);
   const [navStartKm, setNavStartKm] = useState<number>(0);
   const [routeChangedAt, setRouteChangedAt] = useState<number | null>(null);
   const [routeChangedStops, setRouteChangedStops] = useState<ChargingStop[] | null>(null);
@@ -2536,6 +2540,8 @@ function Index() {
     if (!route) return;
     setLiveBattery(batteryPercent);
     setNavStartBattery(batteryPercent);
+    setNavConsumedPercent(0);
+    navLastProjectedKmRef.current = null;
     setNavStartKm(0);
     setHeadingUp(true);
     setIsNavigating(true);
@@ -2557,22 +2563,43 @@ function Index() {
     return projectOntoRoute(currentPosition.lat, currentPosition.lng, route.coordinates);
   }, [isNavigating, currentPosition, route]);
 
-  // Estimated current battery based on distance traveled from nav start
-  const fullRangeKmActive = useMemo(() => {
-    return fullEnergyRangeKm;
-  }, [fullEnergyRangeKm]);
+  // Houd de verbruikte energie tijdens het rijden bij. Elke nieuwe routepositie
+  // telt alleen de afgelegde afstand erbij; sneller rijden verhoogt het verbruik
+  // blijvend en een latere lagere snelheid draait de accuschattingswaarde niet terug.
+  const fullRangeKmActive = useMemo(() => fullEnergyRangeKm, [fullEnergyRangeKm]);
+  useEffect(() => {
+    if (!isNavigating || !positionProj || !route) {
+      navLastProjectedKmRef.current = null;
+      return;
+    }
+    const currentKm = positionProj.km;
+    const previousKm = navLastProjectedKmRef.current;
+    navLastProjectedKmRef.current = currentKm;
+    if (previousKm === null || currentKm <= previousKm) return;
+    const deltaKm = currentKm - previousKm;
+    const plannedAverageSpeed = route.totalTimeMin > 0
+      ? route.totalDistanceKm / (route.totalTimeMin / 60)
+      : 90;
+    const factor = speedConsumptionFactor(currentSpeedKmh, plannedAverageSpeed);
+    setNavConsumedPercent((used) => Math.min(100, used + (deltaKm / fullRangeKmActive) * 100 * factor));
+  }, [isNavigating, positionProj, route, currentSpeedKmh, fullRangeKmActive]);
 
   const estimatedBattery = useMemo(() => {
     if (!isNavigating || !positionProj) return null;
-    const traveledKm = Math.max(0, positionProj.km - navStartKm);
-    const consumed = (traveledKm / fullRangeKmActive) * 100;
-    return Math.max(0, navStartBattery - consumed);
-  }, [isNavigating, positionProj, navStartKm, navStartBattery, fullRangeKmActive]);
+    return Math.max(0, navStartBattery - navConsumedPercent);
+  }, [isNavigating, positionProj, navStartBattery, navConsumedPercent]);
+
+  // Bereken de routekilometers van manoeuvres één keer per route, niet bij elke GPS-update.
+  const routeStepDistances = useMemo(() => {
+    if (!route || routeSteps.length === 0) return [];
+    return routeSteps.map((step) => projectOntoRoute(step.maneuver.location[1], step.maneuver.location[0], route.coordinates).km);
+  }, [route, routeSteps]);
 
   // Derived values for navigation HUD
   const navInfo = useMemo(() => {
     if (!isNavigating || !currentPosition || !route || !destCoord || !positionProj) return null;
     const proj = positionProj;
+    const batteryNow = estimatedBattery ?? liveBattery;
     const remainingKm = Math.max(0, route.totalDistanceKm - proj.km);
     const remainingMin = route.totalTimeMin > 0 && route.totalDistanceKm > 0
       ? Math.round((remainingKm / route.totalDistanceKm) * route.totalTimeMin)
@@ -2581,7 +2608,9 @@ function Index() {
     let nextStop: ChargingStop | null = null;
     let nextKmFromStart = Infinity;
     for (const s of chargingStops) {
-      if (s.distanceFromStart > proj.km + 0.5 && s.distanceFromStart < nextKmFromStart) {
+      // Houd de laadstop zichtbaar tot vlak bij/iets voorbij de locatie, zodat
+      // het aankomstscherm niet verdwijnt in de laatste 500 meter.
+      if (s.distanceFromStart > proj.km - 0.05 && s.distanceFromStart < nextKmFromStart) {
         nextStop = s;
         nextKmFromStart = s.distanceFromStart;
       }
@@ -2594,13 +2623,13 @@ function Index() {
         ? Math.round((km / route.totalDistanceKm) * route.totalTimeMin)
         : 0;
       const consumed = (km / fullRangeKmActive) * 100;
-      const arrivalPct = Math.max(0, liveBattery - consumed);
+      const arrivalPct = Math.max(0, batteryNow - consumed);
       nextCharging = { stop: nextStop, kmFromHere: km, etaMin: minEta, arrivalPercent: arrivalPct };
     }
 
     const destConsumed = (remainingKm / fullRangeKmActive) * 100;
     // For destination % we assume charging happens at planned stops
-    let destPct = liveBattery;
+    let destPct = batteryNow;
     let runningKm = proj.km;
     let runningBat = liveBattery;
     for (const s of chargingStops) {
@@ -2612,7 +2641,7 @@ function Index() {
     }
     const finalLeg = route.totalDistanceKm - runningKm;
     destPct = Math.max(0, runningBat - (finalLeg / fullRangeKmActive) * 100);
-    if (chargingStops.length === 0) destPct = Math.max(0, liveBattery - destConsumed);
+    if (chargingStops.length === 0) destPct = Math.max(0, batteryNow - destConsumed);
 
     // Bepaal de afstand tot een manoeuvre via de echte routegeometrie.
     // OSRM step-afstanden beginnen per leg/step opnieuw; ze optellen vanaf nul
@@ -2623,9 +2652,7 @@ function Index() {
       const traveledKm = proj.km;
       let foundIdx = -1;
       for (let i = 0; i < routeSteps.length; i++) {
-        const [maneuverLng, maneuverLat] = routeSteps[i].maneuver.location;
-        const maneuverOnRoute = projectOntoRoute(maneuverLat, maneuverLng, route.coordinates);
-        const remainingKm = maneuverOnRoute.km - traveledKm;
+        const remainingKm = (routeStepDistances[i] ?? Infinity) - traveledKm;
         if (remainingKm > 0.01) {
           foundIdx = i;
           distanceToNextManeuver = remainingKm * 1000;
@@ -2648,9 +2675,12 @@ function Index() {
       distanceToNextManeuver,
       nextCharging,
       destination: { kmFromHere: remainingKm, etaMin: remainingMin, arrivalPercent: destPct },
+      rangeWarning: nextCharging && nextCharging.arrivalPercent < 5
+        ? `Je verwachte aankomst bij ${nextCharging.stop.charger.name} is ${Math.round(nextCharging.arrivalPercent)}%. De routebewaking zoekt zo nodig een eerdere laadstop.`
+        : null,
       offRouteKm: distanceToRoute(currentPosition.lat, currentPosition.lng, route.coordinates),
     };
-  }, [isNavigating, currentPosition, route, destCoord, chargingStops, routeSteps, positionProj, liveBattery, fullRangeKmActive]);
+  }, [isNavigating, currentPosition, route, destCoord, chargingStops, routeSteps, routeStepDistances, positionProj, liveBattery, estimatedBattery, fullRangeKmActive]);
 
 
   // Auto-reroute when off-route
@@ -2682,6 +2712,7 @@ function Index() {
     if (isReroutingRef.current) return;
     if (!navInfo.nextCharging) return;
     const fullRange = fullEnergyRangeKm;
+    const batteryNow = estimatedBattery ?? liveBattery;
     const neededForNext = (navInfo.nextCharging.kmFromHere / fullRange) * 100 + 3;
 
     // Find the stop AFTER next (within current chargingStops)
@@ -2695,16 +2726,17 @@ function Index() {
       }
     }
     const canSkip = stopAfter && proj
-      ? liveBattery >= ((stopAfter.distanceFromStart - proj.km) / fullRange) * 100 + 8
+      ? batteryNow >= ((stopAfter.distanceFromStart - proj.km) / fullRange) * 100 + 8
       : false;
 
-    const shouldReroute = liveBattery < neededForNext - 1 || canSkip;
+    const batteryRisk = batteryNow < neededForNext - 0.5;
+    const cooldownReady = Date.now() - batteryRerouteCooldownRef.current > 30_000;
+    const shouldReroute = canSkip || (batteryRisk && cooldownReady);
     if (shouldReroute) {
       isReroutingRef.current = true;
+      batteryRerouteCooldownRef.current = Date.now();
       (async () => {
-        const res = await computeRoute(currentPosition, destCoord, liveBattery, []);
-        setNavStartBattery(liveBattery);
-        setNavStartKm(proj?.km ?? 0);
+        const res = await computeRoute(currentPosition, destCoord, batteryNow, []);
         setRouteChangedAt(Date.now());
         // Toon NIEUWE stops (route zoals hij nu is).
         setRouteChangedStops(res.plan?.stops ?? null);
@@ -2715,7 +2747,7 @@ function Index() {
         isReroutingRef.current = false;
       })();
     }
-  }, [liveBattery, isNavigating, navInfo, currentPosition, destCoord, route, modelRange, fullEnergyRangeKm, trailerReductionEffective, weatherMode, timeMode, computeRoute, chargingStops, positionProj]);
+  }, [liveBattery, estimatedBattery, isNavigating, navInfo, currentPosition, destCoord, route, modelRange, fullEnergyRangeKm, trailerReductionEffective, weatherMode, timeMode, computeRoute, chargingStops, positionProj]);
 
   useEffect(() => {
     if (!isNavigating || !navInfo?.nextCharging || !currentPosition || !destCoord) return;
@@ -2760,7 +2792,7 @@ function Index() {
   // Auto-open charging screen when arrived at (or nearly at) next supercharger
   useEffect(() => {
     if (!isNavigating || !navInfo?.nextCharging || activeChargingStop) return;
-    if (navInfo.nextCharging.kmFromHere > 0.15) return;
+    if (navInfo.nextCharging.kmFromHere > 0.05) return;
     const stop = navInfo.nextCharging.stop;
     const key = `${stop.charger.id ?? stop.charger.name}-${stop.distanceFromStart}`;
     if (chargedStopKeysRef.current.has(key)) return;
@@ -2773,6 +2805,8 @@ function Index() {
   useEffect(() => {
     if (!isNavigating || !positionProj) return;
     setNavStartBattery(liveBattery);
+    setNavConsumedPercent(0);
+    navLastProjectedKmRef.current = positionProj.km;
     setNavStartKm(positionProj.km);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [liveBattery]);
@@ -3216,6 +3250,7 @@ function Index() {
             distanceToNextManeuver={navInfo?.distanceToNextManeuver ?? null}
             nextChargingStop={navInfo?.nextCharging ?? null}
             destination={navInfo?.destination ?? null}
+            rangeWarning={navInfo?.rangeWarning ?? null}
             currentBattery={liveBattery}
             estimatedBattery={estimatedBattery}
             onBatteryChange={setLiveBattery}
