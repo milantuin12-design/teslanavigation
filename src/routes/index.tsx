@@ -2631,7 +2631,7 @@ function Index() {
     // For destination % we assume charging happens at planned stops
     let destPct = batteryNow;
     let runningKm = proj.km;
-    let runningBat = liveBattery;
+    let runningBat = batteryNow;
     for (const s of chargingStops) {
       if (s.distanceFromStart <= proj.km) continue;
       const leg = s.distanceFromStart - runningKm;
