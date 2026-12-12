@@ -742,3 +742,4 @@ export function estimateQueueCars(total: number | undefined, level: number): num
 
   // Alleen bij volledige bezetting wordt een kleine, indicatieve wachtrij getoond.
   return Math.min(4, Math.max(1, Math.ceil((normalizedLevel - 90) / 5)));
+}
