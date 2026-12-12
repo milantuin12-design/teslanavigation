@@ -548,7 +548,7 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
         }
         const routeCost = routeStop ? estimateChargingCost(routeStop, forecastAt, modelName, packKWh, carMaxKwOverride) : null;
         if (routeCost) {
-          const formattedCost = formatSystemCurrency(routeCost.amount, routeCost.currency) ?? 'Informatie is niet beschikbaar';
+          const formattedCost = formatLocalAndDisplayCurrency(routeCost.amount, routeCost.currency) ?? 'Informatie is niet beschikbaar';
           popup += `<div style="margin-top:5px;color:#047857;font-weight:700;">Geschatte laadkosten: ${formattedCost} ${routeCost.type === "minute" ? "· per minuut" : "· kWh-tarief"}</div>`;
         }
         if (winterSportsMode && isSnowRegion(charger)) {
@@ -664,7 +664,7 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
               const maxRate = Math.max(...rates);
               if (minRate === 0 && maxRate === 0) { minuteElement.textContent = "GRATIS"; return; }
               const code = typeof charger.priceCurrency === "string" && /^[A-Z]{3}$/.test(charger.priceCurrency.trim().toUpperCase()) ? charger.priceCurrency.trim().toUpperCase() : "EUR";
-              const format = (value: number) => formatSystemCurrency(value, code) ?? "Informatie is niet beschikbaar";
+              const format = (value: number) => formatLocalAndDisplayCurrency(value, code) ?? "Informatie is niet beschikbaar";
               minuteElement.textContent = minRate === maxRate ? format(minRate) : `${format(minRate)}–${format(maxRate)}`;
             }
           }
@@ -677,12 +677,12 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
           const eur = (v?: number | null) => {
             if (typeof v !== 'number' || !Number.isFinite(v)) return '—';
             if (v === 0) return 'GRATIS';
-            return formatSystemCurrency(v, currency) ?? "Informatie is niet beschikbaar";
+            return formatLocalAndDisplayCurrency(v, currency);
           };
           const parkingBlocks = (Array.isArray(charger.parkingBlocks) ? charger.parkingBlocks : []) as ParkingFeeBlock[];
           const parkingMoney = (amount: number, rawCode: string) => {
             const code = /^[A-Z]{3}$/.test(rawCode) ? rawCode : "EUR";
-            return formatSystemCurrency(amount, code) ?? "Informatie is niet beschikbaar";
+            return formatLocalAndDisplayCurrency(amount, code);
           };
           const row = (k: string, v: string) => `<div style="display:flex;justify-content:space-between;gap:12px;"><span style="color:#64748b;">${k}</span><strong>${v}</strong></div>`;
           const allPriceBlocks = (Array.isArray(charger.priceBlocks) ? charger.priceBlocks : []).filter((b) => !!b);
