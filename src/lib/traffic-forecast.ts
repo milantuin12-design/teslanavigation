@@ -528,7 +528,10 @@ function regionalNetworkFactor(charger: Supercharger, network: NetworkLocation[]
         if (distance <= 25) nearby25++;
         // Nabije Tesla-alternatieven tellen zwaarder dan stations aan de rand
         // van de regio. Dit maakt de schatting lokaal in plaats van per provincie.
-        weightedCompetition += Math.pow(1 - distance / 65, 2);
+        // Nabije alternatieven tellen mee naar afstand én laadcapaciteit.
+        const neighborCapacity = Math.max(1, Number((site as NetworkLocation & { totalStalls?: number }).totalStalls) || 8);
+        const capacityWeight = Math.max(0.55, Math.min(1.8, neighborCapacity / 12));
+        weightedCompetition += Math.pow(1 - distance / 65, 2) * capacityWeight;
       }
     }
   }
