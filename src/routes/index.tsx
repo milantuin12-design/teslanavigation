@@ -2644,7 +2644,7 @@ function Index() {
     for (const s of chargingStops) {
       // Houd de laadstop zichtbaar tot vlak bij/iets voorbij de locatie, zodat
       // het aankomstscherm niet verdwijnt in de laatste 500 meter.
-      if (s.distanceFromStart > proj.km - 0.05 && s.distanceFromStart < nextKmFromStart) {
+      if (s.distanceFromStart > proj.km - 0.2 && s.distanceFromStart < nextKmFromStart) {
         nextStop = s;
         nextKmFromStart = s.distanceFromStart;
       }
@@ -2835,10 +2835,10 @@ function Index() {
 
   // When user manually updates liveBattery, reset estimate baseline
   useEffect(() => {
-    if (!isNavigating || !positionProj) return;
+    if (!isNavigating) return;
     setNavStartBattery(liveBattery);
     setNavConsumedPercent(0);
-    navLastProjectedKmRef.current = positionProj.km;
+    navLastProjectedKmRef.current = positionProj?.km ?? null;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [liveBattery]);
 
