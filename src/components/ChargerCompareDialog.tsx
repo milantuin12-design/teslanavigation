@@ -67,7 +67,7 @@ function exportComparisonCsv(chargers: Supercharger[], departure: Date) {
     ["Rustigste moment komende 24 uur", ...chargers.map((charger) => formatQuietest(charger, departure))],
     ["kWh-tarief (eerste blok)", ...chargers.map(money)],
     ["Parkeerkosten bekend", ...chargers.map((charger) => charger.parkingFee ? "Ja / mogelijk betaald" : "Geen bekende parkeerkosten")],
-    ["Aanhanger", ...chargers.map((charger) => charger.trailerFriendly ? "Geschikt volgens gegevens" : "Niet bevestigd")],
+    ["Aanhanger", ...chargers.map((charger) => charger.trailerFriendly ? "Ja" : "Nee")],
     ["Eigenaar", ...chargers.map((charger) => charger.ownerName || "Tesla / niet opgegeven")],
   ];
   const csv = "\uFEFF" + rows.map((row) => row.map((cell) => '"' + String(cell).replace(/"/g, '""') + '"').join(";")).join("\r\n");
