@@ -34,7 +34,7 @@ import OwnerPanel from "@/components/OwnerPanel";
 import ChargerCompareDialog from "@/components/ChargerCompareDialog";
 import SuperchargerLab from "@/components/SuperchargerLab";
 import SplashScreen from "@/components/SplashScreen";
-import { useSystemCurrency } from "@/lib/system-currency";
+import * as systemCurrency from "@/lib/system-currency";
 import {
   Supercharger,
   ChargingStop,
@@ -379,7 +379,7 @@ function desiredRouteCount(_distanceKm: number): number {
 }
 
 function Index() {
-  const { format: formatSystemCurrency } = useSystemCurrency();
+  const { format: formatSystemCurrency } = systemCurrency.useSystemCurrency();
   const formatMoney = (amount: number, sourceCurrency = "EUR") => formatSystemCurrency(amount, sourceCurrency) ?? "Informatie is niet beschikbaar";
   const [superchargerLabOpen, setSuperchargerLabOpen] = useState(false);
   const [startCoord, setStartCoord] = useState<{ lat: number; lng: number } | null>(null);
