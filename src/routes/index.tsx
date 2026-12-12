@@ -1041,6 +1041,7 @@ function Index() {
   const [activeChargingStop, setActiveChargingStop] = useState<ChargingStop | null>(null);
   const chargedStopKeysRef = useRef<Set<string>>(new Set());
   const prevPositionRef = useRef<{ lat: number; lng: number } | null>(null);
+  const prevPositionTimestampRef = useRef<number | null>(null);
   const displayedPositionRef = useRef<{ lat: number; lng: number } | null>(null);
   const gpsTargetPositionRef = useRef<{ lat: number; lng: number } | null>(null);
   const gpsAnimationFrameRef = useRef<number | null>(null);
@@ -1362,7 +1363,19 @@ function Index() {
         (pos) => {
           setGpsError(false);
           const newPos = { lat: pos.coords.latitude, lng: pos.coords.longitude };
-          setCurrentSpeedKmh(typeof pos.coords.speed === "number" && Number.isFinite(pos.coords.speed) && pos.coords.speed >= 0 ? Math.round(pos.coords.speed * 3.6) : null);
+          let measuredSpeedKmh = typeof pos.coords.speed === "number" && Number.isFinite(pos.coords.speed) && pos.coords.speed >= 0
+            ? pos.coords.speed * 3.6
+            : null;
+          if (measuredSpeedKmh === null && prevPositionRef.current && prevPositionTimestampRef.current !== null) {
+            const elapsedSeconds = (pos.timestamp - prevPositionTimestampRef.current) / 1000;
+            if (elapsedSeconds >= 1 && elapsedSeconds <= 15) {
+              const previous = prevPositionRef.current;
+              const travelledKm = haversineDistance(previous.lat, previous.lng, newPos.lat, newPos.lng);
+              const derivedSpeed = travelledKm / (elapsedSeconds / 3600);
+              if (Number.isFinite(derivedSpeed) && derivedSpeed <= 200) measuredSpeedKmh = derivedSpeed;
+            }
+          }
+          setCurrentSpeedKmh(measuredSpeedKmh === null ? null : Math.round(measuredSpeedKmh));
           // Compute heading from GPS heading or from prev->new bearing
           let h: number | null = typeof pos.coords.heading === 'number' && !isNaN(pos.coords.heading) ? pos.coords.heading : null;
           if (h === null && prevPositionRef.current) {
@@ -1376,6 +1389,7 @@ function Index() {
           }
           if (h !== null) setCurrentHeading(h);
           prevPositionRef.current = newPos;
+          prevPositionTimestampRef.current = pos.timestamp;
           // Bewaar steeds de nieuwste GPS-fix als doel. Laat één doorlopende animatie
           // daar vloeiend naartoe bewegen; een nieuwe GPS-fix mag de huidige beweging
           // nooit afbreken of opnieuw vanaf nul laten beginnen.
@@ -1437,6 +1451,7 @@ function Index() {
       setCurrentSpeedKmh(null);
       setCurrentHeading(null);
       prevPositionRef.current = null;
+      prevPositionTimestampRef.current = null;
       displayedPositionRef.current = null;
       if (gpsAnimationFrameRef.current !== null) {
         cancelAnimationFrame(gpsAnimationFrameRef.current);
@@ -2738,16 +2753,10 @@ function Index() {
     const remainingSpeedFactor = speedConsumptionFactor(currentSpeedKmh, plannedAverageSpeed);
     const neededForNext = (navInfo.nextCharging.kmFromHere / fullRange) * 100 * remainingSpeedFactor + 3;
 
-    // Find the stop AFTER next (within current chargingStops)
+    // Vind de laadstop ná de huidige volgende stop, ook wanneer we er al vlakbij zijn.
     const proj = positionProj;
-    let stopAfter: ChargingStop | null = null;
-    let foundCurrent = false;
-    for (const s of chargingStops) {
-      if (proj && s.distanceFromStart > proj.km + 0.5) {
-        if (!foundCurrent) { foundCurrent = true; continue; }
-        stopAfter = s; break;
-      }
-    }
+    const currentStopIndex = chargingStops.indexOf(navInfo.nextCharging.stop);
+    const stopAfter = currentStopIndex >= 0 ? chargingStops[currentStopIndex + 1] ?? null : null;
     const canSkip = stopAfter && proj
       ? batteryNow >= ((stopAfter.distanceFromStart - proj.km) / fullRange) * 100 * remainingSpeedFactor + 8
       : false;
