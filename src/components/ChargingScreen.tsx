@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { BatteryCharging, X, Play, Edit3 } from 'lucide-react';
+import { BatteryCharging, X, Play, Edit3, MapPin, Zap } from 'lucide-react';
 import { ChargingStop } from '@/lib/tesla-types';
 import { calculateChargeDuration, effectiveChargeSpeedKw, parseMaxSpeed } from '@/lib/tesla-utils';
 import { teslaBatteryKWh } from '@/lib/tesla-types';
@@ -58,7 +58,7 @@ export default function ChargingScreen({
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-2">
             <BatteryCharging className="text-amber-400" size={24} />
-            <h2 className="text-lg font-bold text-white">Aan het laden</h2>
+            <h2 className="text-lg font-bold text-white">Aangekomen bij Supercharger</h2>
           </div>
           <button
             onClick={() => onDone(currentEstimated)}
@@ -69,15 +69,34 @@ export default function ChargingScreen({
           </button>
         </div>
 
-        <div className="text-sm text-slate-300 mb-1 truncate">{stop.charger.name}</div>
-        <div className="text-xs text-slate-500 mb-5">Max {speedKw} kW</div>
+        <div className="mb-1 truncate text-base font-semibold text-white">{stop.charger.name}</div>
+        <div className="mb-3 flex items-center gap-1 text-xs text-slate-400"><MapPin size={12}/>{[stop.charger.city, stop.charger.province, stop.charger.country].filter(Boolean).join(", ") || "Locatie onbekend"}</div>
+        <div className="mb-4 grid grid-cols-2 gap-2">
+          {[
+            ["Laadpunten", typeof stop.charger.totalStalls === "number" ? String(stop.charger.totalStalls) : "Onbekend"],
+            ["Maximaal vermogen", speedKw > 0 ? String(speedKw) + " kW" : "Onbekend"],
+            ["Aansluitingen", stop.charger.connectors?.join(", ") || stop.charger.stallTypes || "Onbekend"],
+            ["Laadtarief", stop.charger.pricePerKwh === 0 ? "GRATIS" : typeof stop.charger.pricePerKwh === "number" ? stop.charger.pricePerKwh.toLocaleString("nl-NL") + " " + (stop.charger.priceCurrency || "EUR") + "/kWh" : "Onbekend"],
+            ["Status", stop.charger.status || "Onbekend"],
+            ["Aankomstaccu", Math.round(currentBattery) + "%"],
+          ].map(([label, value]) => (
+            <div key={label} className="rounded-lg border border-slate-700 bg-slate-900/70 p-2">
+              <div className="text-[10px] text-slate-400">{label}</div>
+              <div className="mt-0.5 break-words text-sm font-semibold text-white">{value}</div>
+            </div>
+          ))}
+        </div>
+        <div className="mb-4 flex items-center gap-2 rounded-lg border border-amber-500/20 bg-amber-500/10 p-2 text-xs text-amber-100">
+          <Zap size={14} className="shrink-0 text-amber-300"/>
+          Controleer de laadgegevens. De laadtijd hieronder is een schatting; de werkelijke snelheid hangt af van accu en laadpaal.
+        </div>
 
         <div className="text-center mb-5">
           <div className="text-6xl font-bold text-white tabular-nums">
             {remainingMin}
             <span className="text-2xl font-medium text-slate-400 ml-2">min</span>
           </div>
-          <div className="text-xs text-slate-500 mt-1">resterend (totaal {totalMin} min)</div>
+          <div className="text-xs text-slate-500 mt-1">geschatte laadtijd (totaal {totalMin} min)</div>
         </div>
 
         <div className="mb-5">
@@ -127,7 +146,7 @@ export default function ChargingScreen({
           onClick={() => onDone(Math.max(currentEstimated, targetPercent))}
           className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-green-600 hover:bg-green-500 text-white rounded-lg text-base font-semibold"
         >
-          <Play size={16} /> Klaar &mdash; verder rijden
+          <Play size={16} /> Verder met route
         </button>
         <button
           onClick={onSkip}
