@@ -385,17 +385,28 @@ function siteOverride(charger: Supercharger): { label: string; levels: Record<Tr
 function siteDemandAdjustment(charger: Supercharger, zone: ReturnType<typeof zoneFor>, category: TrafficCategory): number {
   const identity = [charger.name, charger.city, charger.province].filter(Boolean).join(" ").toLowerCase();
   let adjustment = 0;
+  // Bestemmingsverkeer en grote verkeersknooppunten trekken extra laadverkeer.
   if (/airport|flughafen|a[eé]roport|schiphol|terminal/.test(identity)) adjustment += 18;
-  if (/knooppunt|junction|interchange|border|grens|tunnel|pass|service plaza|motorway services|rastplatz|rasthof|autogrill/.test(identity)) adjustment += 10;
-  if (/outlet|shopping|mall|einkaufszentrum|retail park|ikea|lidl|aldi|carrefour|auchan|leclerc|kaufland|globus|intermarch[eé]|grand frais|decathlon|supermarket/.test(identity)) adjustment += 10;
-  if (/autohof|rastst[aä]tte|aire de|service area|autobahn|motorway|autoroute|tankstelle|tankstation/.test(identity)) adjustment += 7;
-  if (/centrum|city centre|downtown|innenstadt/.test(identity)) adjustment += 7;
-  if (/industrial|industriegebiet|business park/.test(identity)) adjustment -= 8;
-  if (/rural|landelijk|dorp|village/.test(identity)) adjustment -= 8;
+  if (/knooppunt|junction|interchange|border|grens|tunnel|pass|service plaza|motorway services|rastplatz|rasthof|autogrill/.test(identity)) adjustment += 13;
+  if (/outlet|shopping|mall|einkaufszentrum|retail park|ikea|lidl|aldi|carrefour|auchan|leclerc|kaufland|globus|intermarch[eé]|grand frais|decathlon|supermarket/.test(identity)) adjustment += 9;
+  if (/autohof|rastst[aä]tte|aire de|service area|autobahn|motorway|autoroute|tankstelle|tankstation|service station/.test(identity)) adjustment += 11;
+  if (/centrum|city centre|downtown|innenstadt|central station|hauptbahnhof/.test(identity)) adjustment += 9;
+  if (/industrial|industriegebiet|business park/.test(identity)) adjustment -= 7;
+  if (/rural|landelijk|dorp|village/.test(identity)) adjustment -= 7;
 
-  // Capaciteit is geen bewijs van vraag: 8 stalls maakt een locatie niet
-  // automatisch drukker dan een locatie met 40. De stall-count wordt daarom
-  // niet als druktecorrectie gebruikt, maar alleen voor de vrije-stalls-berekening.
+  // Stadsgrootte en stedelijke verkeersdruk: grote metropolen zwaarder dan
+  // middelgrote steden; landelijke gemeenten krijgen geen stadsbonus.
+  const city = (charger.city ?? "").toLowerCase();
+  const majorCities = /paris|london|berlin|m[uü]nchen|munich|hamburg|frankfurt|wien|vienna|amsterdam|rotterdam|brussels|bruxelles|barcelona|madrid|rome|milano|milan|zurich|z[uü]rich|stockholm|oslo|copenhagen|k[oø]benhavn|prague|warsaw|budapest|athens|istanbul|lisbon|lisboa|dublin|manchester|birmingham|lyon|marseille|antwerp|antwerpen|geneva|gen[eè]ve|helsinki|bucharest|belgrade|thessaloniki/;
+  const mediumCities = /utrecht|eindhoven|groningen|zwolle|arnhem|nijmegen|breda|tilburg|maastricht|leiden|haarlem|delft|gent|ghent|brugge|graz|linz|salzburg|brno|krak[oó]w|gdansk|porto|valencia|seville|malaga|cork|galway|bergen|trondheim|tampere|turku/;
+  if (majorCities.test(city)) adjustment += category === "weekday" ? 13 : 9;
+  else if (mediumCities.test(city)) adjustment += category === "weekday" ? 7 : 5;
+  if (zone === "urban" && !majorCities.test(city) && !mediumCities.test(city)) adjustment += 3;
+
+  // Snelle doorgaande routes hebben sterke pieken op reis- en vakantiedagen.
+  if (/e[ -]?\d{1,3}|a[ -]?\d{1,3}|ap[ -]?\d{1,3}|autostrada|autoroute|motorway|autobahn|highway|ring road|rondweg|ringweg/.test(identity)) {
+    adjustment += category === "weekday" ? 8 : category === "weekend" ? 13 : 18;
+  }
 
   const country = (charger.country ?? "").toLowerCase().trim();
   if (/norway|norge|sweden|sverige|finland|suomi|iceland|island/.test(country) && zone === "ski") adjustment += 8;
@@ -407,7 +418,15 @@ function siteDemandAdjustment(charger: Supercharger, zone: ReturnType<typeof zon
   }
   if (/ferry|fähre|port|harbour|haven|terminal/.test(identity)) adjustment += category === "weekday" ? 5 : 9;
 
-  return Math.max(-22, Math.min(35, adjustment));
+  // Een snellere locatie trekt aantoonbaar meer doorgaande Tesla-rijders aan.
+  const speeds = (charger.chargerConfigs ?? []).filter(config => config.count > 0).map(config => Number(config.speedKw)).filter(speed => Number.isFinite(speed) && speed > 0);
+  const maxSpeed = Math.max(Number(charger.maxSpeedKw) || 0, ...speeds);
+  if (maxSpeed >= 300) adjustment += 3;
+  else if (maxSpeed >= 250) adjustment += 9;
+  else if (maxSpeed >= 200) adjustment += 6;
+  else if (maxSpeed >= 150) adjustment += 2;
+
+  return Math.max(-22, Math.min(45, adjustment));
 }
 
 function makeProfile(charger: Supercharger, zone: ReturnType<typeof zoneFor>, category: TrafficCategory): TrafficForecastPeriodSlot[] {
@@ -466,7 +485,7 @@ function makeProfile(charger: Supercharger, zone: ReturnType<typeof zoneFor>, ca
   });
 }
 
-type NetworkLocation = Pick<Supercharger, "id" | "lat" | "lng" | "totalStalls" | "chargerConfigs">;
+type NetworkLocation = Pick<Supercharger, "id" | "lat" | "lng" | "totalStalls" | "chargerConfigs" | "maxSpeedKw" | "name" | "city" | "province">;
 
 function distanceKm(a: { lat: number; lng: number }, b: { lat: number; lng: number }): number {
   const rad = (value: number) => value * Math.PI / 180;
@@ -513,7 +532,11 @@ function regionalNetworkFactor(charger: Supercharger, network: NetworkLocation[]
   let nearby10 = 0;
   let nearby25 = 0;
   let nearby60 = 0;
+  let nearbyHighPower = 0;
+  let nearbyLowPower = 0;
   let nearest = 60;
+  const ownSpeeds = (charger.chargerConfigs ?? []).filter(config => config.count > 0).map(config => Number(config.speedKw)).filter(speed => Number.isFinite(speed) && speed > 0);
+  const ownMaxSpeed = Math.max(Number(charger.maxSpeedKw) || 0, ...ownSpeeds, 150);
   for (let latCell = minLat; latCell <= maxLat; latCell++) {
     for (let lngCell = minLng; lngCell <= maxLng; lngCell++) {
       const bucket = index.get(`${latCell}:${lngCell}`);
@@ -529,10 +552,18 @@ function regionalNetworkFactor(charger: Supercharger, network: NetworkLocation[]
         // Nabije Tesla-alternatieven tellen zwaarder dan stations aan de rand
         // van de regio. Dit maakt de schatting lokaal in plaats van per provincie.
         // Nabije alternatieven tellen mee naar afstand én laadcapaciteit.
-        const configuredCapacity = site.chargerConfigs?.reduce((sum, config) => sum + Math.max(0, Number(config.count) || 0), 0) || 0;
-        const neighborCapacity = Math.max(1, configuredCapacity || Number(site.totalStalls) || 8);
-        const capacityWeight = Math.max(0.55, Math.min(1.8, neighborCapacity / 12));
-        weightedCompetition += Math.pow(1 - distance / 65, 2) * capacityWeight;
+        const configs = (site.chargerConfigs ?? []).filter(config => config.count > 0);
+        const neighborCapacity = Math.max(1, configs.reduce((sum, config) => sum + Math.max(0, Number(config.count) || 0), 0) || Number(site.totalStalls) || 8);
+        const neighborSpeeds = configs.map(config => Number(config.speedKw)).filter(speed => Number.isFinite(speed) && speed > 0);
+        const neighborMaxSpeed = Math.max(Number(site.maxSpeedKw) || 0, ...neighborSpeeds, 150);
+        if (distance <= 25 && neighborMaxSpeed >= 200) nearbyHighPower++;
+        if (distance <= 25 && neighborMaxSpeed <= 180) nearbyLowPower++;
+        // Nabije 250 kW-locaties trekken relatief meer verkeer dan 150 kW-locaties.
+        // Als alternatief ontlast een sneller station de tragere locatie sterker;
+        // een trager station ontlast een 250 kW-hub maar beperkt.
+        const speedAttraction = Math.pow(neighborMaxSpeed / ownMaxSpeed, 0.65);
+        const capacityWeight = Math.sqrt(neighborCapacity / 12);
+        weightedCompetition += Math.pow(1 - distance / 65, 2) * Math.min(2.2, Math.max(0.35, capacityWeight)) * Math.min(1.8, Math.max(0.45, speedAttraction));
       }
     }
   }
@@ -552,7 +583,20 @@ function regionalNetworkFactor(charger: Supercharger, network: NetworkLocation[]
 
   // Extra drukte op een druk netwerkgebied; niet op alle stations hetzelfde.
   if (nearby60 >= 18) factor -= 0.025;
-  return Math.max(-0.22, Math.min(0.22, factor));
+
+  // Meer Supercharger-alternatieven binnen 25 km verdelen de vraag.
+  // Een cluster van 250 kW-hubs trekt echter zelf relatief meer verkeer aan.
+  if (nearbyHighPower >= 3) factor -= 0.035;
+  if (nearbyLowPower >= 3 && ownMaxSpeed >= 200) factor += 0.025;
+
+  // 250 kW-locaties krijgen bij vergelijkbare ligging een hogere vraagverwachting
+  // dan een nabijgelegen 150 kW-locatie; 300+ kW krijgt een kleinere extra bonus.
+  if (ownMaxSpeed >= 300) factor += 0.045;
+  else if (ownMaxSpeed >= 250) factor += 0.10;
+  else if (ownMaxSpeed >= 200) factor += 0.055;
+  else if (ownMaxSpeed >= 150) factor += 0.015;
+
+  return Math.max(-0.24, Math.min(0.32, factor));
 }
 
 export function createRegionalTrafficForecast(charger: Supercharger, network: NetworkLocation[] = []): TrafficForecast {
@@ -698,13 +742,3 @@ export function estimateQueueCars(total: number | undefined, level: number): num
 
   // Alleen bij volledige bezetting wordt een kleine, indicatieve wachtrij getoond.
   return Math.min(4, Math.max(1, Math.ceil((normalizedLevel - 90) / 5)));
-}
-
-/** Herkent Alpen-, wintersport- en noordelijke sneeuwgebieden voor de admin-waarschuwing. */
-export function isSnowRegion(charger: Pick<Supercharger, "name" | "city" | "province" | "country" | "lat" | "lng">): boolean {
-  const text = [charger.name, charger.city, charger.province].filter(Boolean).join(" ").toLowerCase();
-  const country = (charger.country ?? "").toLowerCase();
-  if (/switzerland|schweiz|suisse|norway|norge|sweden|sverige|finland|suomi/.test(country)) return true;
-  if (/alps|alpen|dolomit|ski|berg|brenner|tauern|arlberg|tirol|tyrol|salzburg|kitzb[uü]hel|zell am see|sölden|soelden|ischgl|st anton|lermoos|innsbruck|chamonix|val thorens|courchevel|les arcs|tignes|verbier|davos|zermatt|laax|st moritz|livigno|cortina|bormio|geilo|try sil|trysil|are|åre|kiruna|rovaniemi/.test(text)) return true;
-  return charger.lat >= 46.0 && charger.lat <= 47.8 && charger.lng >= 9.5 && charger.lng <= 14.8;
-}
