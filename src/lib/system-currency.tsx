@@ -93,4 +93,4 @@ export function SystemCurrencyProvider({ children }: { children: ReactNode }) {
   const value = useMemo(() => ({ currency, rates, convert, format }), [currency, rates, convert, format]);
   return <CurrencyContext.Provider value={value}>{children}</CurrencyContext.Provider>;
 }
-export function useSystemCurrency() { return useContext(CurrencyContext); }
+export function useCurrencyContext() { return useContext(CurrencyContext); }
