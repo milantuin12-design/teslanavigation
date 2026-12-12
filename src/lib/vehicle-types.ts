@@ -44,6 +44,16 @@ export function vehicleLabel(v: VehicleModel): string {
  * produced in the requested model year. Older catalog rows can contain
  * backfilled year specs, so filtering on the spec year alone is not enough.
  */
+export function hasSeasonalRangeProfile(vehicle: Pick<VehicleModel, "summerRangeKm" | "winterRangeKm">): boolean {
+  return [vehicle.summerRangeKm, vehicle.winterRangeKm]
+    .some((value) => typeof value === "number" && Number.isFinite(value) && value > 0);
+}
+
+/**
+ * Select the closest year row with a real seasonal practice-range profile.
+ * Rows containing only battery/consumption/WLTP values must never override
+ * the nearest year that has an administrator-entered summer or winter range.
+ */
 export function selectVehicleYearSpec(models: VehicleModel[], modelYear: number): VehicleModel | null {
   const matchesProductionGeneration = (vehicle: VehicleModel) =>
     (vehicle.productionYearFrom == null || modelYear >= vehicle.productionYearFrom)
@@ -69,20 +79,21 @@ export function selectVehicleYearSpec(models: VehicleModel[], modelYear: number)
     const bYear = b.yearFrom ?? b.yearTo ?? modelYear;
     const distance = Math.abs(aYear - modelYear) - Math.abs(bYear - modelYear);
     if (distance !== 0) return distance;
-    return (b.productionYearFrom ?? -1) - (a.productionYearFrom ?? -1);
+    // On an equal-distance tie, prefer the earlier populated model year.
+    return aYear - bYear;
   });
 
-  // Keep the exact year row when ANY data was entered for that year. The old
-  // range-only check skipped valid rows containing consumption/battery values.
-  const exactRows = models.filter((vehicle) =>
-    matchesSpecYear(vehicle) && matchesProductionGeneration(vehicle) && hasAnySavedSpec(vehicle),
-  );
-  if (exactRows.length) return sortByGeneration(exactRows)[0];
-
-  const populatedRows = models.filter(hasAnySavedSpec);
+  // Seasonal practice-range rows take priority over all other data rows.
+  // This prevents a consumption-only row for (say) 2020 from hiding the
+  // actual 2019/2021 range profile and producing an incorrect calculated range.
+  const seasonalRows = models.filter(hasSeasonalRangeProfile);
+  const populatedRows = seasonalRows.length ? seasonalRows : models.filter(hasAnySavedSpec);
   if (!populatedRows.length) return models.length ? sortByGeneration(models)[0] : null;
+
   const generationRows = populatedRows.filter(matchesProductionGeneration);
   const pool = generationRows.length ? generationRows : populatedRows;
+  const exactRows = pool.filter(matchesSpecYear);
+  if (exactRows.length) return sortByGeneration(exactRows)[0];
   return distanceSort(pool)[0] ?? null;
 }
 
