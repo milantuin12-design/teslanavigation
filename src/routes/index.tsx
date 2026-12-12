@@ -106,6 +106,42 @@ interface RouteStep {
   };
 }
 
+/** Normalize untrusted routing-provider instructions before they enter React state.
+ * Public OSRM/Valhalla endpoints can return incomplete maneuver objects; every
+ * downstream navigation component expects a complete, finite location.
+ */
+function normalizeRouteSteps(rawSteps: unknown, coordinates: [number, number][]): RouteStep[] {
+  if (!Array.isArray(rawSteps) || coordinates.length === 0) return [];
+  return rawSteps.flatMap((raw): RouteStep[] => {
+    if (!raw || typeof raw !== "object") return [];
+    const step = raw as Record<string, any>;
+    const rawLocation = step.maneuver?.location;
+    const location: [number, number] =
+      Array.isArray(rawLocation) &&
+      rawLocation.length >= 2 &&
+      Number.isFinite(rawLocation[0]) &&
+      Number.isFinite(rawLocation[1]) &&
+      Math.abs(rawLocation[0]) <= 180 &&
+      Math.abs(rawLocation[1]) <= 90
+        ? [rawLocation[0], rawLocation[1]]
+        : coordinates[0];
+    const distance = Number(step.distance);
+    const duration = Number(step.duration);
+    return [{
+      distance: Number.isFinite(distance) && distance >= 0 ? distance : 0,
+      duration: Number.isFinite(duration) && duration >= 0 ? duration : 0,
+      instruction: typeof step.instruction === "string" ? step.instruction : "",
+      name: typeof step.name === "string" ? step.name : "",
+      ...(typeof step.mode === "string" ? { mode: step.mode } : {}),
+      maneuver: {
+        type: typeof step.maneuver?.type === "string" ? step.maneuver.type : "continue",
+        ...(typeof step.maneuver?.modifier === "string" ? { modifier: step.maneuver.modifier } : {}),
+        location,
+      },
+    }];
+  });
+}
+
 function polylineRoadDistanceKm(
   coordinates: [number, number][],
   ferrySegments: { startIndex: number; endIndex: number }[] = [],
@@ -143,11 +179,19 @@ function detectFerrySegments(route: RouteResult, steps: RouteStep[]): RouteResul
     }
     return total;
   };
-  const ferrySteps = steps.map((step, index) => ({ step, index })).filter(({ step }) => isFerryStep(step));
+  const ferrySteps = steps.map((step, index) => ({ step, index })).filter(({ step }) =>
+    isFerryStep(step) &&
+    Array.isArray(step?.maneuver?.location) &&
+    step.maneuver.location.length >= 2 &&
+    Number.isFinite(step.maneuver.location[0]) &&
+    Number.isFinite(step.maneuver.location[1])
+  );
   if (ferrySteps.length === 0) return route;
   const ferrySegments = ferrySteps.map(({ step, index }) => {
     const startIndex = nearestIndex(step.maneuver.location);
-    const nextRoadStep = steps.slice(index + 1).find((candidate) => !isFerryStep(candidate));
+    const nextRoadStep = steps.slice(index + 1).find((candidate) =>
+      !isFerryStep(candidate) && Array.isArray(candidate?.maneuver?.location)
+    );
     const endIndex = nextRoadStep ? nearestIndex(nextRoadStep.maneuver.location) : route.coordinates.length - 1;
     const duration = Number(step.duration);
     return {
@@ -235,7 +279,8 @@ async function fetchValhallaRoutes(
       .map((route) => {
         // Valhalla wordt met units="km" aangeroepen: de afstand is dus al
         // kilometer. Alleen de OSRM-endpoints hierboven leveren meters.
-        const steps = (route.legs ?? []).flatMap((leg) => leg.steps ?? []);
+        const rawSteps = (route.legs ?? []).flatMap((leg) => leg.steps ?? []);
+        const steps = normalizeRouteSteps(rawSteps, route.geometry.coordinates);
         return {
           route: detectFerrySegments({
             coordinates: route.geometry.coordinates,
@@ -1519,11 +1564,16 @@ function Index() {
         const data = await response.json();
         if (!Array.isArray(data.routes) || data.routes.length === 0) return null;
         const osrmRoute: OSRMRoute = data.routes[Math.min(alternativeIndex, data.routes.length - 1)];
-        const steps: RouteStep[] = [];
-        for (const leg of osrmRoute.legs ?? []) steps.push(...(leg.steps ?? []));
+        const coordinates = osrmRoute.geometry?.coordinates;
+        if (!Array.isArray(coordinates) || coordinates.length < 2 ||
+            !coordinates.every((point) => Array.isArray(point) && point.length >= 2 &&
+              Number.isFinite(point[0]) && Number.isFinite(point[1]) &&
+              Math.abs(point[0]) <= 180 && Math.abs(point[1]) <= 90)) return null;
+        const rawSteps = (osrmRoute.legs ?? []).flatMap((leg) => leg.steps ?? []);
+        const steps = normalizeRouteSteps(rawSteps, coordinates);
         return {
           route: detectFerrySegments({
-            coordinates: osrmRoute.geometry.coordinates,
+            coordinates,
             totalDistanceKm: Math.round(osrmRoute.distance / 1000),
             totalTimeMin: Math.round(osrmRoute.duration / 60),
           }, steps),
@@ -1605,9 +1655,17 @@ function Index() {
         if (!response.ok) return [];
         const data = await response.json();
         const routes: OSRMRoute[] = Array.isArray(data.routes) ? data.routes : [];
-        return routes.filter((item) => Array.isArray(item.geometry?.coordinates) && item.geometry.coordinates.length > 1).map((osrmRoute) => {
-          const steps: RouteStep[] = [];
-          for (const leg of osrmRoute.legs ?? []) steps.push(...(leg.steps ?? []).filter((step) => step.maneuver?.type !== "depart"));
+        return routes.filter((item) =>
+          Array.isArray(item.geometry?.coordinates) &&
+          item.geometry.coordinates.length > 1 &&
+          item.geometry.coordinates.every((point) => Array.isArray(point) && point.length >= 2 &&
+            Number.isFinite(point[0]) && Number.isFinite(point[1]) &&
+            Math.abs(point[0]) <= 180 && Math.abs(point[1]) <= 90)
+        ).map((osrmRoute) => {
+          const rawSteps = (osrmRoute.legs ?? []).flatMap((leg) =>
+            (leg.steps ?? []).filter((step) => step.maneuver?.type !== "depart")
+          );
+          const steps = normalizeRouteSteps(rawSteps, osrmRoute.geometry.coordinates);
           return {
             route: detectFerrySegments({
               coordinates: osrmRoute.geometry.coordinates,
