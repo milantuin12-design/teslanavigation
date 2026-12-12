@@ -228,18 +228,18 @@ function groupChargerConfigs(configs: ChargerConfig[]): string[] {
 }
 
 export default function EvMap({ startCoord, destCoord, superchargers, chargingStops = [], departure, modelName = 'Model 3 Long Range AWD', packKWh, carMaxKwOverride, route, routeVariants, selectedRouteType, currentPosition, isNavigating, heading, headingUp, showDrafts = false, focusCoord, waypoints = [], routeChargersOnly = false, favoriteChargerIds = [], winterSportsMode = false, holidayPeriodMode = false, mapType = "satellite", mapZoom = 7, statusColors = {}, markerSize = 30 }: EvMapProps) {
-  const { currency: displayCurrency, format: formatSystemCurrency } = useSystemCurrency();
+  const { currency: displayCurrency, convert: convertSystemCurrency } = useSystemCurrency();
   // Toon de oorspronkelijke landvaluta en daarna de ingestelde websitevaluta.
   const formatLocalAndDisplayCurrency = (amount: number, sourceCurrency?: string | null, digits = 2) => {
     const source = (sourceCurrency || "EUR").trim().toUpperCase();
     const formatIn = (value: number, code: string) => {
-      try { return new Intl.NumberFormat("nl-NL", { style: "currency", currency: code, minimumFractionDigits: digits, maximumFractionDigits: digits }).format(value); }
+      try { return new Intl.NumberFormat("nl-NL", { style: "currency", currency: code, currencyDisplay: "code", minimumFractionDigits: digits, maximumFractionDigits: digits }).format(value); }
       catch { return value.toFixed(digits) + " " + code; }
     };
     const original = formatIn(amount, source);
     if (source === displayCurrency) return original;
-    const converted = formatSystemCurrency(amount, source, digits);
-    return converted ? original + " → " + converted : original + " → Informatie is niet beschikbaar in " + displayCurrency;
+    const convertedAmount = convertSystemCurrency(amount, source);
+    return convertedAmount === null ? original + " → Informatie is niet beschikbaar in " + displayCurrency : original + " → " + formatIn(convertedAmount, displayCurrency);
   };
   const mapRef = useRef<L.Map | null>(null);
   const mapContainerRef = useRef<HTMLDivElement>(null);
@@ -799,7 +799,7 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
       clusterRef.current?.addLayers(nextChargerMarkers);
     }
     nextStandaloneMarkers.forEach((marker) => markersRef.current.addLayer(marker));
-  }, [startCoord, destCoord, superchargers, chargingStops, departure, modelName, packKWh, carMaxKwOverride, statusTick, showDrafts, waypoints, routeChargersOnly, favoriteChargerIds, winterSportsMode, holidayPeriodMode, statusColors, markerSize, displayCurrency, formatSystemCurrency]);
+  }, [startCoord, destCoord, superchargers, chargingStops, departure, modelName, packKWh, carMaxKwOverride, statusTick, showDrafts, waypoints, routeChargersOnly, favoriteChargerIds, winterSportsMode, holidayPeriodMode, statusColors, markerSize, displayCurrency, convertSystemCurrency]);
 
   // Draai de kaart tijdens navigatie wanneer rijrichting boven is ingeschakeld.
 
