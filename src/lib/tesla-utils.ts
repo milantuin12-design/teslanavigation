@@ -1106,6 +1106,27 @@ export function distanceToRoute(lat: number, lng: number, routeCoords: [number, 
   return best;
 }
 
+/** Berekent de afwijking rond de laatst bekende routepositie; valt terug op de hele route bij een grote afwijking. */
+export function distanceToRouteNear(
+  lat: number,
+  lng: number,
+  routeCoords: [number, number][],
+  nearIndex: number,
+  window = 160,
+): number {
+  if (routeCoords.length < 2) return Infinity;
+  const start = Math.max(0, nearIndex - window - 1);
+  const end = Math.min(routeCoords.length - 2, nearIndex + window);
+  let best = Infinity;
+  for (let i = start; i <= end; i++) {
+    const [aLng, aLat] = routeCoords[i];
+    const [bLng, bLat] = routeCoords[i + 1];
+    const distance = pointToSegmentDistance(lat, lng, aLat, aLng, bLat, bLng);
+    if (distance < best) best = distance;
+  }
+  return best > 0.5 ? distanceToRoute(lat, lng, routeCoords) : best;
+}
+
 export function projectOntoRoute(
   lat: number,
   lng: number,
@@ -1113,20 +1134,33 @@ export function projectOntoRoute(
   ferrySegments: { startIndex: number; endIndex: number }[] = [],
 ): { km: number; index: number } {
   const idx = findNearestCoordIndex(routeCoords, [lng, lat]);
-  // Een overtocht is geen gereden afstand. Gebruik bij ferrygeometrie daarom
-  // een eigen cumulatieve index die de zeelijn volledig overslaat.
-  if (ferrySegments.length > 0) {
-    const dists: number[] = [0];
-    for (let i = 1; i < routeCoords.length; i++) {
-      const [aLng, aLat] = routeCoords[i - 1];
-      const [bLng, bLat] = routeCoords[i];
-      const isFerryGap = ferrySegments.some((segment) => i - 1 >= segment.startIndex && i - 1 < segment.endIndex);
-      dists.push(dists[i - 1] + (isFerryGap ? 0 : haversineDistance(aLat, aLng, bLat, bLng)));
-    }
-    return { km: dists[idx], index: idx };
+  return { km: buildRouteDistanceIndex(routeCoords, ferrySegments)[idx], index: idx };
+}
+
+/** Snelle routeprojectie rond de vorige GPS-fix; bij een grote sprong zoekt hij alsnog de hele route af. */
+export function projectOntoRouteNear(
+  lat: number,
+  lng: number,
+  routeCoords: [number, number][],
+  previousIndex: number | null,
+  ferrySegments: { startIndex: number; endIndex: number }[] = [],
+  window = 160,
+): { km: number; index: number } {
+  if (routeCoords.length === 0) return { km: 0, index: 0 };
+  if (previousIndex === null || routeCoords.length <= window * 2) {
+    return projectOntoRoute(lat, lng, routeCoords, ferrySegments);
   }
-  const dists = buildRouteDistanceIndex(routeCoords);
-  return { km: dists[idx], index: idx };
+  const target: [number, number] = [lng, lat];
+  const start = Math.max(0, previousIndex - window);
+  const end = Math.min(routeCoords.length - 1, previousIndex + window);
+  let bestIndex = start;
+  let bestDistance = Infinity;
+  for (let i = start; i <= end; i++) {
+    const distance = haversineDistance(lat, lng, routeCoords[i][1], routeCoords[i][0]);
+    if (distance < bestDistance) { bestDistance = distance; bestIndex = i; }
+  }
+  if (bestDistance > 0.5) return projectOntoRoute(lat, lng, routeCoords, ferrySegments);
+  return { km: buildRouteDistanceIndex(routeCoords, ferrySegments)[bestIndex], index: bestIndex };
 }
 
 export function getStatusColor(status: ChargerStatus): string {
