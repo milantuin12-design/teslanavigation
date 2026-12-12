@@ -38,19 +38,22 @@ function formatQuietest(charger: Supercharger, departure: Date): string {
   return best.at.toLocaleString("nl-NL", { weekday: "short", hour: "2-digit", minute: "2-digit" }) + " · " + best.level + "% geschatte drukte";
 }
 
-function score(charger: Supercharger, departure: Date): number | null {
+function scoreBreakdown(charger: Supercharger, departure: Date): { label: string; value: number }[] {
   const level = crowd(charger, departure);
   const stalls = getTotalStallsFromConfigs(charger.chargerConfigs) ?? charger.totalStalls ?? 0;
   const speed = parseMaxSpeed(charger.stallTypes, charger.maxSpeedKw, charger.chargerConfigs);
   const price = (charger.priceBlocks ?? []).find((item) => item.type !== "power" && typeof item.pricePerKwh === "number")?.pricePerKwh ?? charger.pricePerKwh;
-  const parts: number[] = [];
-  if (level !== null) parts.push(100 - level);
-  if (stalls > 0) parts.push(Math.min(100, 35 + stalls * 2));
-  if (speed > 0) parts.push(Math.min(100, speed / 2.5));
-  if ((charger.priceCurrency ?? "EUR").toUpperCase() === "EUR" && typeof price === "number" && price > 0) parts.push(Math.max(0, 100 - price * 150));
-  if (getChargerStatus(charger) === "Beschikbaar" || getChargerStatus(charger) === "In bedrijf") parts.push(100);
-  if (parts.length < 2) return null;
-  return Math.round(parts.reduce((sum, value) => sum + value, 0) / parts.length);
+  const parts: { label: string; value: number }[] = [];
+  if (level !== null) parts.push({ label: "Drukte", value: Math.max(0, Math.min(100, 100 - level)) });
+  if (stalls > 0) parts.push({ label: "Aantal laadplekken", value: Math.min(100, 35 + stalls * 2) });
+  if (speed > 0) parts.push({ label: "Laadvermogen", value: Math.min(100, speed / 2.5) });
+  if ((charger.priceCurrency ?? "EUR").toUpperCase() === "EUR" && typeof price === "number" && price > 0) parts.push({ label: "Prijs", value: Math.max(0, Math.min(100, 100 - price * 150)) });
+  if (getChargerStatus(charger) === "Beschikbaar" || getChargerStatus(charger) === "In bedrijf") parts.push({ label: "Status", value: 100 });
+  return parts;
+}
+function score(charger: Supercharger, departure: Date): number | null {
+  const parts = scoreBreakdown(charger, departure);
+  return parts.length < 2 ? null : Math.round(parts.reduce((sum, part) => sum + part.value, 0) / parts.length);
 }
 
 function exportComparisonCsv(chargers: Supercharger[], departure: Date) {
@@ -65,7 +68,6 @@ function exportComparisonCsv(chargers: Supercharger[], departure: Date) {
     ["kWh-tarief (eerste blok)", ...chargers.map(money)],
     ["Parkeerkosten bekend", ...chargers.map((charger) => charger.parkingFee ? "Ja / mogelijk betaald" : "Geen bekende parkeerkosten")],
     ["Aanhanger", ...chargers.map((charger) => charger.trailerFriendly ? "Geschikt volgens gegevens" : "Niet bevestigd")],
-    ["Voorzieningen", ...chargers.map((charger) => charger.siteAmenities?.join(", ") || "Niet geregistreerd")],
     ["Eigenaar", ...chargers.map((charger) => charger.ownerName || "Tesla / niet opgegeven")],
   ];
   const csv = "\uFEFF" + rows.map((row) => row.map((cell) => '"' + String(cell).replace(/"/g, '""') + '"').join(";")).join("\r\n");
@@ -122,6 +124,7 @@ export default function ChargerCompareDialog({ open, onOpenChange, chargers, dep
             <thead><tr><th className="p-2 text-slate-400">Eigenschap</th>{selected.map((charger) => <th key={charger.id ?? charger.name} className="p-2 align-top text-white">{charger.name}<button className="ml-2 text-red-300" onClick={() => toggle(charger.id ?? charger.name)} aria-label={"Verwijder " + charger.name}>×</button></th>)}</tr></thead>
             <tbody className="[&_td]:border-t [&_td]:border-slate-700 [&_td]:p-2">
               <tr><td className="text-slate-400">Indicatieve score</td>{selected.map((c) => <td key={c.id ?? c.name} className="font-semibold">{score(c, departure) === null ? "Onvoldoende gegevens" : score(c, departure) + "/100"}</td>)}</tr>
+              <tr><td className="text-slate-400">Waaruit bestaat de score?</td>{selected.map((c) => { const parts = scoreBreakdown(c, departure); return <td key={c.id ?? c.name}><div className="space-y-1">{parts.length < 2 ? "Onvoldoende gegevens" : <>{parts.map((part) => <div key={part.label} className="flex justify-between gap-3"><span className="text-slate-400">{part.label}</span><span>{Math.round(part.value)}/100</span></div>)}<div className="border-t border-slate-700 pt-1 text-slate-300">Gemiddelde van {parts.length} onderdelen; elk telt even zwaar.</div></>}</div></td>; })}</tr>
               <tr><td className="text-slate-400">Status</td>{selected.map((c) => <td key={c.id ?? c.name}>{getChargerStatus(c)}</td>)}</tr>
               <tr><td className="text-slate-400">Laadplekken</td>{selected.map((c) => <td key={c.id ?? c.name}>{getTotalStallsFromConfigs(c.chargerConfigs) ?? c.totalStalls ?? "Onbekend"}</td>)}</tr>
               <tr><td className="text-slate-400">Max. vermogen</td>{selected.map((c) => <td key={c.id ?? c.name}>{parseMaxSpeed(c.stallTypes, c.maxSpeedKw, c.chargerConfigs) || "Onbekend"} kW</td>)}</tr>
@@ -129,12 +132,11 @@ export default function ChargerCompareDialog({ open, onOpenChange, chargers, dep
               <tr><td className="text-slate-400">Rustigste moment komende 24 uur (apparaat-tijd)</td>{selected.map((c) => <td key={c.id ?? c.name}>{formatQuietest(c, departure)}</td>)}</tr>
               <tr><td className="text-slate-400">kWh-tarief (eerste blok)</td>{selected.map((c) => <td key={c.id ?? c.name}>{money(c)}</td>)}</tr>
               <tr><td className="text-slate-400">Parkeerkosten</td>{selected.map((c) => <td key={c.id ?? c.name}>{c.parkingFee ? "Mogelijk betaald" : "Geen bekende parkeerkosten"}</td>)}</tr>
-              <tr><td className="text-slate-400">Aanhanger</td>{selected.map((c) => <td key={c.id ?? c.name}>{c.trailerFriendly ? "Geschikt volgens gegevens" : "Niet bevestigd"}</td>)}</tr>
-              <tr><td className="text-slate-400">Voorzieningen</td>{selected.map((c) => <td key={c.id ?? c.name}>{c.siteAmenities?.length ? c.siteAmenities.join(", ") : "Niet geregistreerd"}</td>)}</tr>
+              <tr><td className="text-slate-400">Aanhanger</td>{selected.map((c) => <td key={c.id ?? c.name}>{c.trailerFriendly ? "Ja" : "Nee"}</td>)}</tr>
               <tr><td className="text-slate-400">Eigenaar</td>{selected.map((c) => <td key={c.id ?? c.name}>{c.ownerName || "Tesla / niet opgegeven"}</td>)}</tr>
             </tbody>
           </table>
-          {ranked[0] && score(ranked[0], departure) !== null && <p className="mt-3 rounded-lg bg-emerald-500/10 p-3 text-xs text-emerald-200">Beste indicatieve balans: <strong>{ranked[0].name}</strong>. De score combineert alleen beschikbare gegevens over drukte, prijs, capaciteit, vermogen en status; hij is geen historische betrouwbaarheidsscore.</p>}
+          {ranked[0] && score(ranked[0], departure) !== null && <p className="mt-3 rounded-lg bg-emerald-500/10 p-3 text-xs text-emerald-200">Beste indicatieve balans: <strong>{ranked[0].name}</strong>. De score is het gemiddelde van de getoonde onderdelen (elk even zwaar). Ontbrekende gegevens tellen niet mee. Het is een indicatieve vergelijkingsscore, geen betrouwbaarheidsgarantie.</p>}
         </div>}
         <DialogFooter>{selected.length >= 2 && <Button variant="outline" onClick={() => exportComparisonCsv(selected, departure)}>Exporteer vergelijking (CSV)</Button>}<Button variant="outline" onClick={() => onOpenChange(false)}>Sluiten</Button></DialogFooter>
       </DialogContent>
