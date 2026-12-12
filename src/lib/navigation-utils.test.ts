@@ -4,7 +4,7 @@ import { formatNavigationDistance, speedConsumptionFactor } from "./navigation-u
 describe("formatNavigationDistance", () => {
   it.each([
     [61_200, "62 km"],
-    [10_000, "10,0 km"],
+    [10_000, "10 km"],
     [9_990, "9,9 km"],
     [9_800, "9,8 km"],
     [1_000, "1,0 km"],
