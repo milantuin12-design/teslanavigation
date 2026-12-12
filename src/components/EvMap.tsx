@@ -530,11 +530,8 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
           ? null
           : estimateFreeStalls(charger, forecastAt, superchargers, holidayPeriodMode, winterSportsMode);
         if (currentAvailability) {
-          const availabilityLabel = routeStop ? "Verwacht vrij bij aankomst" : "Verwacht nu vrij";
-          const holidayLabel = currentAvailability.holiday ? " · vakantieprofiel" : "";
           popup += `<div style="margin-top:7px;padding:7px 8px;border-radius:7px;background:#eff6ff;color:#1e3a8a;">
-            <div style="font-weight:800;">${availabilityLabel}: ongeveer ${currentAvailability.count} van de ${currentAvailability.total} laadplekken</div>
-            <div style="margin-top:2px;font-size:10px;color:#475569;">Locatie- en tijdspecifieke drukteprognose${holidayLabel} · ${currentAvailability.confidence === "medium" ? "betere meetbasis" : "indicatieve schatting"}</div>
+            <div style="font-weight:800;">Waarschijnlijk ${currentAvailability.count} van de ${currentAvailability.total} plekken vrij</div>
           </div>`;
         }
         const routeCost = routeStop ? estimateChargingCost(routeStop, forecastAt, modelName, packKWh, carMaxKwOverride) : null;
