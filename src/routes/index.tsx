@@ -221,15 +221,30 @@ async function fetchValhallaRoutes(
     if (!response.ok) return [];
     const data = await response.json() as { routes?: OSRMRoute[] };
     return (data.routes ?? [])
-      .filter((route) => Array.isArray(route.geometry?.coordinates) && route.geometry.coordinates.length > 1)
-      .map((route) => ({
-        route: detectFerrySegments({
-          coordinates: route.geometry.coordinates,
-          totalDistanceKm: route.distance / 1000,
-          totalTimeMin: route.duration / 60,
-        }, (route.legs ?? []).flatMap((leg) => leg.steps ?? [])),
-        steps: (route.legs ?? []).flatMap((leg) => leg.steps ?? []),
-      }));
+      .filter((route) =>
+        Array.isArray(route.geometry?.coordinates) &&
+        route.geometry.coordinates.length > 1 &&
+        route.geometry.coordinates.every((point) =>
+          Array.isArray(point) && point.length >= 2 &&
+          Number.isFinite(point[0]) && Number.isFinite(point[1]) &&
+          Math.abs(point[0]) <= 180 && Math.abs(point[1]) <= 90
+        ) &&
+        Number.isFinite(route.distance) && route.distance > 0 &&
+        Number.isFinite(route.duration) && route.duration >= 0
+      )
+      .map((route) => {
+        // Valhalla wordt met units="km" aangeroepen: de afstand is dus al
+        // kilometer. Alleen de OSRM-endpoints hierboven leveren meters.
+        const steps = (route.legs ?? []).flatMap((leg) => leg.steps ?? []);
+        return {
+          route: detectFerrySegments({
+            coordinates: route.geometry.coordinates,
+            totalDistanceKm: route.distance,
+            totalTimeMin: route.duration / 60,
+          }, steps),
+          steps,
+        };
+      });
   } catch {
     return [];
   } finally {
