@@ -119,7 +119,7 @@ export default function ChargingScreen({
             {remainingMin}
             <span className="text-2xl font-medium text-slate-400 ml-2">min</span>
           </div>
-          <div className="text-xs text-slate-500 mt-1">geschatte laadtijd (totaal {totalMin} min)</div>
+          <div className="text-xs text-slate-500 mt-1">{chargingStartedAt === null ? "geschatte laadtijd" : "resterend"} (totaal {totalMin} min)</div>
         </div>
 
         <div className="mb-5">
