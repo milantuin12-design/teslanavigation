@@ -79,8 +79,8 @@ export function selectVehicleYearSpec(models: VehicleModel[], modelYear: number)
     const bYear = b.yearFrom ?? b.yearTo ?? modelYear;
     const distance = Math.abs(aYear - modelYear) - Math.abs(bYear - modelYear);
     if (distance !== 0) return distance;
-    // On an equal-distance tie, prefer the earlier populated model year.
-    return aYear - bYear;
+    // On an equal-distance tie, prefer the later populated model year.
+    return bYear - aYear;
   });
 
   // Seasonal practice-range rows take priority over all other data rows.
