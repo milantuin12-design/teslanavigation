@@ -1496,7 +1496,8 @@ function Index() {
 
     const parseResponse = async (osrmUrl: string): Promise<{ route: RouteResult; steps: RouteStep[] } | null> => {
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 15000);
+      // Keep route calculation responsive when a public OSRM endpoint stalls.
+      const timeoutId = setTimeout(() => controller.abort(), 8000);
       try {
         const response = await fetch(osrmUrl, { signal: controller.signal });
         if (!response.ok) return null;
@@ -1526,9 +1527,14 @@ function Index() {
     if (direct) return direct;
 
     // Reserve: probeer dezelfde punten via de wereldwijde Valhalla-router.
-    const valhallaDirect = await fetchValhallaRoutes(allPoints, 0, avoidMotorway);
+    const valhallaDirect = await fetchValhallaRoutes(allPoints, 0, avoidMotorway, 7000);
     const valhallaRoute = valhallaDirect[Math.min(alternativeIndex, Math.max(0, valhallaDirect.length - 1))];
     if (valhallaRoute) return valhallaRoute;
+
+    // Bij precies twee punten zijn de OSRM- en Valhalla-aanvragen hierboven
+    // al de volledige routepoging. De segmentfallback zou exact dezelfde
+    // aanvraag opnieuw doen en de gebruiker onnodig laten wachten.
+    if (allPoints.length === 2) return null;
 
     // Sommige publieke routers weigeren lange aanvragen met veel via-punten.
     // Routeer dan ieder deeltraject afzonderlijk, zodat geen laadstop wordt overgeslagen.
