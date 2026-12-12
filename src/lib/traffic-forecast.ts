@@ -38,7 +38,7 @@ function basePeriodIndex(hour: number): number {
 function zoneFor(charger: Pick<Supercharger, "name" | "city" | "province" | "lat" | "lng" | "country">): "transit" | "ski" | "urban" | "retail" | "other" {
   const text = [charger.name, charger.city, charger.province].filter(Boolean).join(" ").toLowerCase();
   if (/(?:^|[^a-z0-9])(?:autohof|rastst[aä]tte|rastplatz|rasthof|aire d[u’']|aire de|area di servizio|service area|motorway services|service station|autobahn|motorway|autoroute|autostrada|highway|tankstelle|tankstation|autogrill|service plaza)(?:$|[^a-z0-9])/.test(text)) return "transit";
-  if (/(?:^|[^a-z0-9])(?:ski|alpen|alps|dolomit|brenner|tauern|arlberg|tirol|tyrol|salzburg|kitzb[uü]hel|zell am see|s[oö]lden|ischgl|st anton|lermoos|innsbruck|chamonix|val thorens|courchevel|les arcs|tignes|verbier|davos|zermatt|laax|st moritz|livigno|cortina|bormio|geilo|trysil|are|åre|kiruna|rovaniemi)(?:$|[^a-z0-9])/.test(text)) return "ski";
+  if (/(?:^|[^a-z0-9])(?:ski resort|skigebiet|wintersport|kitzb[uü]hel|zell am see|s[oö]lden|soelden|ischgl|st anton|lermoos|chamonix|val thorens|courchevel|les arcs|tignes|verbier|davos|zermatt|laax|st moritz|livigno|cortina|bormio|geilo|trysil|are|åre|kiruna|rovaniemi)(?:$|[^a-z0-9])/.test(text)) return "ski";
   if (/(?:^|[^a-z0-9])(?:ikea|lidl|aldi|carrefour|auchan|leclerc|e[.]?leclerc|kaufland|globus|intermarch[eé]|grand frais|decathlon|shopping|mall|centre commercial|einkaufszentrum|outlet|retail park|retail centre|shopping centre|shopping center|supermarket)(?:$|[^a-z0-9])/.test(text)) return "retail";
   if (/(?:^|[^a-z0-9])(?:wien|vienna|graz|linz|salzburg|m[uü]nchen|munich|berlin|hamburg|frankfurt|d[uü]sseldorf|duesseldorf|k[oö]ln|cologne|dortmund|essen|leipzig|dresden|stuttgart|hannover|bremen|bonn|m[uü]nster|aachen|paris|lyon|marseille|lille|bordeaux|toulouse|nice|brussels|bruxelles|amsterdam|almere|rotterdam|utrecht|eindhoven|groningen|zwolle|arnhem|nijmegen|breda|tilburg|s.?hertogenbosch|den.?bosch|apeldoorn|enschede|maastricht|leeuwarden|dordrecht|amersfoort|haarlem|leiden|delft|venlo|roermond|antwerp|antwerpen|gent|ghent|brugge|bruge|liege|luik|charleroi|namur|mechelen|hasselt|zurich|z[uü]rich|geneva|gen[eè]ve|basel|bern|lausanne|lucerne|luzern|milan|milano|rome|roma|barcelona|madrid|valencia|seville|malaga|zaragoza|bilbao|alicante|murcia|palma|lisbon|lisboa|porto|braga|coimbra|prague|praha|brno|ostrava|warsaw|warschau|krakow|krak[oó]w|wroclaw|gdansk|poznan|lodz|istanbul|ankara|izmir|bursa|antalya|athens|thessaloniki|budapest|bucharest|sofia|belgrade|zagreb|ljubljana|bratislava|copenhagen|k[oø]benhavn|aarhus|odense|aalborg|esbjerg|kolding|vejle|randers|horsens|roskilde|helsing[oø]r|stockholm|g[oö]teborg|gothenburg|malm[oö]|uppsala|oslo|bergen|trondheim|stavanger|helsinki|tampere|turku|oulu|tallinn|riga|vilnius|reykjavik|dublin|cork|galway|london|birmingham|manchester|liverpool|leeds|bristol|glasgow|edinburgh|cardiff|newcastle|rome|roma)(?:$|[^a-z0-9])/.test(text)) return "urban";
   return "other";
@@ -408,10 +408,8 @@ function siteDemandAdjustment(charger: Supercharger, zone: ReturnType<typeof zon
     adjustment += category === "weekday" ? 8 : category === "weekend" ? 13 : 18;
   }
 
-  const country = (charger.country ?? "").toLowerCase().trim();
-  if (/norway|norge|sweden|sverige|finland|suomi|iceland|island/.test(country) && zone === "ski") adjustment += 8;
-  if (/austria|österreich|switzerland|schweiz|suisse|italy|italia|france|españa|spain/.test(country) && zone === "ski") adjustment += 6;
-  if (/netherlands|nederland|belgium|belgië|belgique|germany|deutschland/.test(country) && zone === "urban" && category === "weekday") adjustment += 4;
+  // Land/regio op zichzelf verhoogt de vraag niet: een rustige Oostenrijkse locatie
+  // blijft rustig buiten een echte vakantie- of verkeerspiek.
 
   if (/beach|strand|plage|playa|costa|marina|camping|resort|seaside|feri(en)?|holiday park/.test(identity)) {
     adjustment += category === "weekday" ? 4 : category === "weekend" ? 14 : 20;
@@ -470,8 +468,10 @@ function makeProfile(charger: Supercharger, zone: ReturnType<typeof zoneFor>, ca
     ? Math.min(total || worksOpen, worksOpen)
     : Math.max(0, total - worksClosed);
   const usableCapacity = Math.max(0, capacityBeforeIssues - unavailableStalls);
+  // Capaciteit telt mee, maar een kleine locatie mag niet automatisch als vol worden
+  // voorspeld. Een lineaire 16/stalls-factor maakte 4-stall locaties vaak 3-4x te druk.
   const capacityMultiplier = total > 0 && usableCapacity > 0
-    ? 16 / usableCapacity
+    ? Math.min(1.4, Math.sqrt(16 / usableCapacity))
     : 1;
   const applyCapacity = override?.confidence !== "medium" && override?.confidence !== "high";
   return TRAFFIC_PERIODS.map((period, hour) => {
@@ -723,7 +723,7 @@ export function estimateFreeStalls(total: number | undefined, level: number): nu
   if (!total || total <= 0) return null;
   // Conservatief afronden: 0 vrije plekken is mogelijk, ook als de berekende
   // restcapaciteit kleiner is dan één laadplek.
-  return Math.max(0, Math.min(total, Math.floor(total * (1 - Math.max(0, Math.min(100, level)) / 100))));
+  return Math.max(0, Math.min(total, Math.round(total * (1 - Math.max(0, Math.min(100, level)) / 100))));
 }
 
 /**
