@@ -1,4 +1,4 @@
-import { ArrowUp, ArrowLeft, ArrowRight, RotateCcw, Merge, Flag, Zap, MapPin, Battery, X, Compass, Navigation as NavIcon, Clock, Gauge, ChevronRight, LocateFixed, BatteryCharging } from 'lucide-react';
+import { ArrowUp, ArrowLeft, ArrowRight, RotateCcw, Merge, Flag, Zap, MapPin, Battery, X, Compass, Navigation as NavIcon, Clock, Gauge, ChevronRight, LocateFixed, BatteryCharging, AlertTriangle } from 'lucide-react';
 import { useState } from 'react';
 import { ChargingStop } from '@/lib/tesla-types';
 import { formatNavigationDistance } from '@/lib/navigation-utils';
@@ -16,6 +16,7 @@ interface NavigationPanelProps {
   distanceToNextManeuver: number | null;
   nextChargingStop: { stop: ChargingStop; kmFromHere: number; etaMin: number; arrivalPercent: number } | null;
   destination: { kmFromHere: number; etaMin: number; arrivalPercent: number } | null;
+  rangeWarning: string | null;
   currentBattery: number;
   estimatedBattery: number | null;
   onBatteryChange: (pct: number) => void;
@@ -75,7 +76,7 @@ function getManeuverText(type: string, modifier?: string, name?: string): string
 
 export default function NavigationPanel({
   steps, currentStepIndex, distanceToNextManeuver, nextChargingStop, destination,
-  currentBattery, estimatedBattery, onBatteryChange, onStop, headingUp,
+  currentBattery, estimatedBattery, onBatteryChange, onStop, headingUp, rangeWarning,
   onToggleHeadingUp, routeChangedStops, currentSpeedKmh, totalDistanceKm, hasGps, gpsError,
 }: NavigationPanelProps) {
   const [editingBattery, setEditingBattery] = useState(false);
@@ -120,6 +121,7 @@ export default function NavigationPanel({
 
       <div className="pointer-events-auto mx-auto w-full max-w-[560px] space-y-1.5">
         {nextChargingStop && <div className="flex items-center gap-3 rounded-xl border border-amber-300/20 bg-[#07111f]/80 px-3 py-2 text-white shadow-[0_12px_35px_rgba(0,0,0,.38)] backdrop-blur-2xl"><div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-amber-400/15 text-amber-300"><Zap size={19} /></div><div className="min-w-0 flex-1"><div className="text-[9px] font-extrabold uppercase tracking-[.18em] text-amber-300">Volgende Supercharger</div><div className="truncate text-sm font-bold">{nextChargingStop.stop.charger.name}</div><div className="text-[10px] text-slate-300">{formatKm(nextChargingStop.kmFromHere)} · {formatMin(nextChargingStop.etaMin)} · aankomst ~{Math.round(nextChargingStop.arrivalPercent)}%</div></div><ChevronRight size={18} className="text-slate-400" /></div>}
+        {rangeWarning && <div role="alert" className="flex items-start gap-2 rounded-xl border border-amber-300/40 bg-amber-500/95 px-3 py-2 text-slate-950 shadow-xl"><AlertTriangle size={18} className="mt-0.5 shrink-0"/><div className="text-xs font-semibold leading-snug">{rangeWarning}</div></div>}
         <div className="rounded-xl border border-white/10 bg-[#07111f]/80 p-2 text-white shadow-[0_18px_55px_rgba(0,0,0,.38)] backdrop-blur-xl sm:p-4">
           <div className="mb-1.5 flex items-center justify-between gap-3"><div className="text-[10px] font-extrabold uppercase tracking-[.2em] text-slate-400">Ritoverzicht</div><div className="text-xs font-bold text-cyan-300">{Math.round(progress)}% afgelegd</div></div>
           <div className="h-1.5 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-gradient-to-r from-cyan-400 via-blue-400 to-emerald-300 transition-[width] duration-500" style={{ width: `${progress}%` }} /></div>
