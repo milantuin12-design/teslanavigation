@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { selectVehicleYearSpec, type VehicleModel } from './vehicle-types';
+import { hasSeasonalRangeProfile, selectVehicleYearSpec, type VehicleModel } from './vehicle-types';
 
 function spec(overrides: Partial<VehicleModel>): VehicleModel {
   return {
@@ -42,10 +42,23 @@ describe('selectVehicleYearSpec', () => {
     expect(selectVehicleYearSpec([emptyExact, profile2019, profile2022], 2020)?.id).toBe('profile-2019');
   });
 
-  it('keeps the exact year row when consumption is filled but seasonal range is empty', () => {
-    const exact = spec({ id: 'model-3-rwd-2020', yearFrom: 2020, yearTo: 2020, productionYearFrom: 2019, productionYearTo: 2022, summerRangeKm: null, winterRangeKm: null, summerConsumptionKWh100: 14.8, winterConsumptionKWh100: 19.2 });
-    const nearby = spec({ id: 'model-3-rwd-2019', yearFrom: 2019, yearTo: 2019, productionYearFrom: 2019, productionYearTo: 2022, summerRangeKm: 360, winterRangeKm: 280 });
-    expect(selectVehicleYearSpec([nearby, exact], 2020)?.id).toBe('model-3-rwd-2020');
+  it('prefers the nearest seasonal range profile over an exact-year consumption-only row', () => {
+    const exactConsumptionOnly = spec({ id: 'model-3-rwd-2020', yearFrom: 2020, yearTo: 2020, productionYearFrom: 2019, productionYearTo: 2022, summerRangeKm: null, winterRangeKm: null, summerConsumptionKWh100: 14.8, winterConsumptionKWh100: 19.2 });
+    const range2019 = spec({ id: 'model-3-rwd-2019', yearFrom: 2019, yearTo: 2019, productionYearFrom: 2019, productionYearTo: 2022, summerRangeKm: 360, winterRangeKm: 280 });
+    const range2022 = spec({ id: 'model-3-rwd-2022', yearFrom: 2022, yearTo: 2022, productionYearFrom: 2019, productionYearTo: 2022, summerRangeKm: 410, winterRangeKm: 330 });
+    expect(selectVehicleYearSpec([exactConsumptionOnly, range2019, range2022], 2020)?.id).toBe('model-3-rwd-2019');
+  });
+
+  it('uses the nearest earlier or later seasonal profile when a requested year is skipped', () => {
+    const range2019 = spec({ id: 'range-2019', yearFrom: 2019, yearTo: 2019, productionYearFrom: 2019, productionYearTo: 2022, summerRangeKm: 360 });
+    const range2022 = spec({ id: 'range-2022', yearFrom: 2022, yearTo: 2022, productionYearFrom: 2019, productionYearTo: 2022, summerRangeKm: 410 });
+    expect(selectVehicleYearSpec([range2019, range2022], 2021)?.id).toBe('range-2022');
+  });
+
+  it('defines a profile year only when summer or winter practice range is entered', () => {
+    expect(hasSeasonalRangeProfile(spec({ summerRangeKm: 360, winterRangeKm: null }))).toBe(true);
+    expect(hasSeasonalRangeProfile(spec({ summerRangeKm: null, winterRangeKm: 280 }))).toBe(true);
+    expect(hasSeasonalRangeProfile(spec({ summerRangeKm: null, winterRangeKm: null, summerConsumptionKWh100: 14.8, batteryKWh: 55 }))).toBe(false);
   });
 
   it('does not fall back to a generic row when no year profiles exist', () => {
