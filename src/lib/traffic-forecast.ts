@@ -743,3 +743,11 @@ export function estimateQueueCars(total: number | undefined, level: number): num
   // Alleen bij volledige bezetting wordt een kleine, indicatieve wachtrij getoond.
   return Math.min(4, Math.max(1, Math.ceil((normalizedLevel - 90) / 5)));
 }
+
+export function isSnowRegion(charger: Pick<Supercharger, "name" | "city" | "province" | "country" | "lat" | "lng">): boolean {
+  const text = [charger.name, charger.city, charger.province].filter(Boolean).join(" ").toLowerCase();
+  const country = (charger.country ?? "").toLowerCase();
+  if (/switzerland|schweiz|suisse|norway|norge|sweden|sverige|finland|suomi/.test(country)) return true;
+  if (/alps|alpen|dolomit|ski|berg|brenner|tauern|arlberg|tirol|tyrol|salzburg|kitzb[uü]hel|zell am see|sölden|soelden|ischgl|st anton|lermoos|innsbruck|chamonix|val thorens|courchevel|les arcs|tignes|verbier|davos|zermatt|laax|st moritz|livigno|cortina|bormio|geilo|trysil|are|åre|kiruna|rovaniemi/.test(text)) return true;
+  return charger.lat >= 46.0 && charger.lat <= 47.8 && charger.lng >= 9.5 && charger.lng <= 14.8;
+}
