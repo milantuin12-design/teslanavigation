@@ -1171,8 +1171,20 @@ export default function InputPanel({
             </div>}
             {selectedVariant && selectedModel !== "Handmatig" && (() => {
               const battery = selectedVariant.usableKWh ?? selectedVariant.batteryKWh ?? null;
-              const summerUse = selectedVariant.summerConsumptionKWh100 ?? selectedVariant.consumptionKWh100 ?? null;
-              const winterUse = selectedVariant.winterConsumptionKWh100 ?? null;
+              // If the admin entered a seasonal practice range but did not
+              // separately store consumption, derive the matching consumption
+              // with the exact same +10% range convention used by the planner.
+              // This prevents a populated 2021 profile from showing
+              // "Nog niet ingesteld" while the planner already uses that value.
+              const derivedUseFromRange = (rangeKm: number | null | undefined) =>
+                battery && battery > 0 && rangeKm && rangeKm > 0
+                  ? Math.round((battery / (rangeKm * 1.1)) * 100 * 10) / 10
+                  : null;
+              const summerUse = selectedVariant.summerConsumptionKWh100
+                ?? selectedVariant.consumptionKWh100
+                ?? derivedUseFromRange(selectedVariant.summerRangeKm);
+              const winterUse = selectedVariant.winterConsumptionKWh100
+                ?? derivedUseFromRange(selectedVariant.winterRangeKm);
               const seasonalUse = weatherMode === "winter" ? winterUse : summerUse;
               const maxKw = selectedVariant.maxChargeKw ?? teslaMaxChargeKw[selectedModel] ?? null;
               const practicalRange = practicalRangeKm > 0 ? Math.round(practicalRangeKm) : (battery && seasonalUse && seasonalUse > 0 ? Math.round(battery / seasonalUse * 100) : null);
