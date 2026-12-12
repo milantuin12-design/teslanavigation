@@ -1150,7 +1150,6 @@ export function projectOntoRouteNear(
   if (previousIndex === null || routeCoords.length <= window * 2) {
     return projectOntoRoute(lat, lng, routeCoords, ferrySegments);
   }
-  const target: [number, number] = [lng, lat];
   const start = Math.max(0, previousIndex - window);
   const end = Math.min(routeCoords.length - 1, previousIndex + window);
   let bestIndex = start;
