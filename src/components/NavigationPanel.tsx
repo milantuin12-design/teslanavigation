@@ -1,6 +1,7 @@
 import { ArrowUp, ArrowLeft, ArrowRight, RotateCcw, Merge, Flag, Zap, MapPin, Battery, X, Compass, Navigation as NavIcon, Clock, Gauge, ChevronRight, LocateFixed, BatteryCharging } from 'lucide-react';
 import { useState } from 'react';
 import { ChargingStop } from '@/lib/tesla-types';
+import { formatNavigationDistance } from '@/lib/navigation-utils';
 
 interface RouteStep {
   distance: number;
@@ -28,18 +29,8 @@ interface NavigationPanelProps {
   gpsError: boolean;
 }
 
-function formatDistance(meters: number): string {
-  if (meters < 15) return 'NU';
-  if (meters <= 1000) {
-    const snaps = [25, 100, 250, 500, 800, 1000];
-    let snap = 25;
-    for (const value of snaps) if (meters >= value) snap = value;
-    return snap >= 1000 ? '1 km' : `${snap} m`;
-  }
-  return `${(meters / 1000).toFixed(meters >= 10000 ? 0 : 1)} km`;
-}
 function formatKm(km: number): string {
-  return km < 1 ? `${Math.round(km * 1000)} m` : `${Math.round(km)} km`;
+  return formatNavigationDistance(km * 1000);
 }
 function formatMin(min: number): string {
   const hours = Math.floor(min / 60);
@@ -118,7 +109,7 @@ export default function NavigationPanel({
           <div className="flex items-center gap-3 px-3 pb-2.5 pt-1.5 sm:gap-4 sm:px-4 sm:pb-3">
             <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-cyan-200/20 bg-cyan-300/10 shadow-inner sm:h-14 sm:w-14">{currentStep ? getManeuverIcon(currentStep.maneuver.type, currentStep.maneuver.modifier, 34) : <LocateFixed size={34} />}</div>
             <div className="min-w-0 flex-1">
-              <div className="text-[26px] font-black leading-none tracking-[-.04em] sm:text-[30px]">{formatDistance(liveDistance)}</div>
+              <div className="text-[26px] font-black leading-none tracking-[-.04em] sm:text-[30px]">{formatNavigationDistance(liveDistance)}</div>
               <div className="mt-1 text-sm font-bold leading-tight sm:text-base">{currentStep ? getManeuverText(currentStep.maneuver.type, currentStep.maneuver.modifier, currentStep.name) : 'Volg de route'}</div>
               {nextStep && <div className="mt-1 flex items-center gap-1 text-[10px] text-slate-300"><ChevronRight size={13} className="text-cyan-300" /> Daarna: {getManeuverText(nextStep.maneuver.type, nextStep.maneuver.modifier, nextStep.name)}</div>}
             </div>
