@@ -53,7 +53,9 @@ import {
   parseMaxSpeed,
   effectiveChargeSpeedKw,
   distanceToRoute,
+  distanceToRouteNear,
   projectOntoRoute,
+  projectOntoRouteNear,
   haversineDistance,
   isChargerOperationalAt,
   matchesChargerFilters,
@@ -1032,6 +1034,7 @@ function Index() {
   const [navStartBattery, setNavStartBattery] = useState<number>(80);
   const [navConsumedPercent, setNavConsumedPercent] = useState(0);
   const navLastProjectedKmRef = useRef<number | null>(null);
+  const navLastRouteIndexRef = useRef<number | null>(null);
   const batteryRerouteCooldownRef = useRef(0);
   const [routeChangedAt, setRouteChangedAt] = useState<number | null>(null);
   const [routeChangedStops, setRouteChangedStops] = useState<ChargingStop[] | null>(null);
@@ -2541,6 +2544,7 @@ function Index() {
     setNavStartBattery(batteryPercent);
     setNavConsumedPercent(0);
     navLastProjectedKmRef.current = null;
+    navLastRouteIndexRef.current = null;
     setHeadingUp(true);
     setIsNavigating(true);
     setRouteChangedStops(null);
@@ -2557,8 +2561,19 @@ function Index() {
 
   // Position projected onto route
   const positionProj = useMemo(() => {
-    if (!isNavigating || !currentPosition || !route) return null;
-    return projectOntoRoute(currentPosition.lat, currentPosition.lng, route.coordinates);
+    if (!isNavigating || !currentPosition || !route) {
+      navLastRouteIndexRef.current = null;
+      return null;
+    }
+    const projected = projectOntoRouteNear(
+      currentPosition.lat,
+      currentPosition.lng,
+      route.coordinates,
+      navLastRouteIndexRef.current,
+      route.ferrySegments ?? [],
+    );
+    navLastRouteIndexRef.current = projected.index;
+    return projected;
   }, [isNavigating, currentPosition, route]);
 
   // Houd de verbruikte energie tijdens het rijden bij. Elke nieuwe routepositie
@@ -2592,7 +2607,7 @@ function Index() {
   // Bereken de routekilometers van manoeuvres één keer per route, niet bij elke GPS-update.
   const routeStepDistances = useMemo(() => {
     if (!route || routeSteps.length === 0) return [];
-    return routeSteps.map((step) => projectOntoRoute(step.maneuver.location[1], step.maneuver.location[0], route.coordinates).km);
+    return routeSteps.map((step) => projectOntoRoute(step.maneuver.location[1], step.maneuver.location[0], route.coordinates, route.ferrySegments ?? []).km);
   }, [route, routeSteps]);
 
   // Derived values for navigation HUD
@@ -2682,7 +2697,7 @@ function Index() {
       rangeWarning: nextCharging && nextCharging.arrivalPercent < 5
         ? `Je verwachte aankomst bij ${nextCharging.stop.charger.name} is ${Math.round(nextCharging.arrivalPercent)}%. De routebewaking zoekt zo nodig een eerdere laadstop.`
         : null,
-      offRouteKm: distanceToRoute(currentPosition.lat, currentPosition.lng, route.coordinates),
+      offRouteKm: distanceToRouteNear(currentPosition.lat, currentPosition.lng, route.coordinates, proj.index),
     };
   }, [isNavigating, currentPosition, route, destCoord, chargingStops, routeSteps, routeStepDistances, positionProj, liveBattery, estimatedBattery, fullRangeKmActive]);
 
