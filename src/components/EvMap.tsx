@@ -6,7 +6,7 @@ import 'leaflet.markercluster/dist/MarkerCluster.css';
 import 'leaflet.markercluster/dist/MarkerCluster.Default.css';
 import { Supercharger, ChargingStop, RouteResult, ChargerStatus, constructionStepLabels, ConstructionStep, ChargerConfig, ParkingFeeBlock } from '@/lib/tesla-types';
 import { describeChargerStatus, formatChargerConfig, formatOpeningHoursSummary, getChargerConfigs, getChargerStatus, isVisibleOnMap, getTotalStallsFromConfigs, getOpenStalls, formatStallAvailability, isChargerUsable, normalizeChargerConfigs, normalizeOpeningHours, openingDayKeys, openingDayLabels, parseMaxSpeed, shouldHideSpeed, distanceToRoute } from '@/lib/tesla-utils';
-import { getTrafficForecastAt, isSnowRegion } from '@/lib/traffic-forecast';
+import { createRegionalTrafficForecast, getTrafficForecastAt, isSnowRegion } from '@/lib/traffic-forecast';
 import { estimateChargingCost, getCurrentKwhPrice } from '@/lib/charging-cost';
 import { useSystemCurrency } from '@/lib/system-currency';
 
@@ -82,22 +82,50 @@ const waypointIcon = L.divIcon({
   iconAnchor: [14, 14],
 });
 
-function estimateFreeStalls(charger: Supercharger, at: Date = new Date()) {
+function estimateFreeStalls(
+  charger: Supercharger,
+  at: Date,
+  network: Supercharger[],
+  holidayMode: boolean,
+  winterMode: boolean,
+) {
   const status = charger.status ?? "operational";
   if (!["operational", "expanding", "works"].includes(status)) return null;
   const total = getTotalStallsFromConfigs(charger.chargerConfigs) ?? charger.totalStalls ?? 0;
   if (!Number.isFinite(total) || total <= 0) return null;
+
+  // De capaciteit op het verwachte aankomstmoment sluit uit:
+  // laadgroepen die dicht zijn, actieve storingen en laadplekken die door
+  // werkzaamheden buiten gebruik zijn.
   const capacity = getOpenStalls(charger, at);
+  if (capacity <= 0) return null;
+
+  // Handmatig door de beheerder ingestelde profielen zijn leidend.
+  // Automatische profielen worden per locatie opnieuw opgebouwd op basis van
+  // type locatie, capaciteit, nabije Superchargers en lokale netwerkdrukte.
+  const forecastProfile = charger.trafficForecast?.source === "admin"
+    ? charger.trafficForecast
+    : createRegionalTrafficForecast(charger, network);
   const forecast = getTrafficForecastAt(
-    charger.trafficForecast,
+    forecastProfile,
     at,
     charger.province ?? undefined,
-    !!charger.holidayPeriodMode,
-    !!charger.winterSportsMode,
+    holidayMode || !!charger.holidayPeriodMode,
+    (winterMode || !!charger.winterSportsMode) && isSnowRegion(charger),
   );
   if (!forecast) return null;
-  const count = Math.max(0, Math.min(capacity, Math.round(capacity * (1 - forecast.level / 100))));
-  return { count, total: capacity, occupancy: forecast.level, confidence: forecast.confidence, source: forecast.source };
+
+  // Naar beneden afronden voorkomt dat een gedeeltelijke laadplek als vrij
+  // wordt getoond. De uitkomst blijft altijd binnen de werkelijk bruikbare capaciteit.
+  const count = Math.max(0, Math.min(capacity, Math.floor(capacity * (1 - forecast.level / 100))));
+  return {
+    count,
+    total: capacity,
+    occupancy: forecast.level,
+    confidence: forecast.confidence,
+    source: forecast.source,
+    holiday: forecast.holiday,
+  };
 }
 
 function chargerIcon(charger: Supercharger, status: ChargerStatus, isFavorite = false, routeUsed = false, statusColorOverride?: string, markerSize = 30) {
@@ -492,16 +520,23 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
         }
 
 
-        // Geen beschikbaarheidsprognose tonen wanneer de locatie volgens openingstijden gesloten is.
+        const routeStop = chargingStops.find((stop) => (stop.charger.id && charger.id ? stop.charger.id === charger.id : stop.charger.name === charger.name));
+        const forecastAt = routeStop?.etaMinFromStart != null
+          ? new Date((departure ?? new Date()).getTime() + routeStop.etaMinFromStart * 60000)
+          : new Date();
+        // Toon de prognose op de werkelijke aankomsttijd wanneer dit een laadstop op de route is.
         const closedByOpeningHours = getChargerStatus(charger) === 'Gesloten';
-        const currentAvailability = closedByOpeningHours ? null : estimateFreeStalls(charger);
+        const currentAvailability = closedByOpeningHours
+          ? null
+          : estimateFreeStalls(charger, forecastAt, superchargers, holidayPeriodMode, winterSportsMode);
         if (currentAvailability) {
+          const availabilityLabel = routeStop ? "Verwacht vrij bij aankomst" : "Verwacht nu vrij";
+          const holidayLabel = currentAvailability.holiday ? " · vakantieprofiel" : "";
           popup += `<div style="margin-top:7px;padding:7px 8px;border-radius:7px;background:#eff6ff;color:#1e3a8a;">
-            <div style="font-weight:800;">Waarschijnlijk ${currentAvailability.count} van de ${currentAvailability.total} laadplekken vrij</div>
+            <div style="font-weight:800;">${availabilityLabel}: ongeveer ${currentAvailability.count} van de ${currentAvailability.total} laadplekken</div>
+            <div style="margin-top:2px;font-size:10px;color:#475569;">Locatie- en tijdspecifieke drukteprognose${holidayLabel} · ${currentAvailability.confidence === "medium" ? "betere meetbasis" : "indicatieve schatting"}</div>
           </div>`;
         }
-        const routeStop = chargingStops.find((stop) => (stop.charger.id && charger.id ? stop.charger.id === charger.id : stop.charger.name === charger.name));
-        const forecastAt = routeStop?.etaMinFromStart != null ? new Date((departure ?? new Date()).getTime() + routeStop.etaMinFromStart * 60000) : new Date();
         const routeCost = routeStop ? estimateChargingCost(routeStop, forecastAt, modelName, packKWh, carMaxKwOverride) : null;
         if (routeCost) {
           const formattedCost = formatSystemCurrency(routeCost.amount, routeCost.currency) ?? 'Informatie is niet beschikbaar';
@@ -556,12 +591,15 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
         }
 
         const permanentlyClosed = charger.status === 'long_closed' || status === 'Permanent gesloten';
-        const hideOpeningHours = permanentlyClosed || status === 'In aanbouw' || status === 'Vergunning aangevraagd';
+        const underConstruction = charger.status === 'construction' || status === 'In aanbouw';
+        const hideOpeningHours = permanentlyClosed || underConstruction || status === 'Vergunning aangevraagd';
         if (!hideOpeningHours) {
           popup += `<div style="margin-top:3px;color:#475569;">${escapeHtml(formatOpeningHoursSummary(charger))}</div>`;
         }
 
-        const currentKwhPrice = permanentlyClosed ? null : getCurrentKwhPrice(charger.priceBlocks, charger.pricePerKwh, new Date());
+        // Een locatie in aanbouw heeft nog geen actueel laadtarief, ook niet als
+        // er alvast toekomstige tariefdata aan het record is gekoppeld.
+        const currentKwhPrice = permanentlyClosed || underConstruction ? null : getCurrentKwhPrice(charger.priceBlocks, charger.pricePerKwh, new Date());
         const normalizeCountry = (value?: string | null) => (value ?? "").trim().normalize("NFKC").replace(/\\s+/g, " ").toLocaleLowerCase("nl-NL");
         const countryHasAnyKwhPrice = countriesWithKwhPrice.has(normalizeCountry(charger.country));
         const minuteRates = (charger.priceBlocks ?? []).filter((block) => block?.type === "power" && typeof block.pricePerMinute === "number" && Number.isFinite(block.pricePerMinute) && block.pricePerMinute >= 0).map((block) => block.pricePerMinute as number);
@@ -570,11 +608,11 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
           const priceCurrency = /^[A-Z]{3}$/.test(rawPriceCurrency) ? rawPriceCurrency : "EUR";
           const currentPriceText = currentKwhPrice === 0 ? "GRATIS" : formatSystemCurrency(currentKwhPrice, priceCurrency) ?? 'Informatie is niet beschikbaar';
           popup += `<div style="margin-top:6px;padding:6px 8px;border-radius:7px;background:#eff6ff;color:#1e40af;font-weight:700;">⚡ Actueel tarief per kWh: <span data-current-kwh-price>${escapeHtml(currentPriceText)}</span></div>`;
-        } else if (!permanentlyClosed && minuteRates.length === 0) {
+        } else if (!permanentlyClosed && !underConstruction && minuteRates.length === 0) {
           const missingPriceLabel = countryHasAnyKwhPrice ? "Onbekend" : "Niet Beschikbaar Voor Dit Land";
           popup += `<div style="margin-top:6px;padding:6px 8px;border-radius:7px;background:#eff6ff;color:#1e40af;font-weight:700;">⚡ Actueel tarief per kWh: ${missingPriceLabel}</div>`;
         }
-        if (!permanentlyClosed && minuteRates.length > 0) {
+        if (!permanentlyClosed && !underConstruction && minuteRates.length > 0) {
           const minMinuteRate = Math.min(...minuteRates);
           const maxMinuteRate = Math.max(...minuteRates);
           const minuteRangeText = minMinuteRate === 0 && maxMinuteRate === 0 ? "GRATIS" : minMinuteRate === maxMinuteRate ? (formatSystemCurrency(minMinuteRate, charger.priceCurrency || "EUR") ?? "Informatie is niet beschikbaar") : `${formatSystemCurrency(minMinuteRate, charger.priceCurrency || "EUR") ?? "Informatie is niet beschikbaar"}–${formatSystemCurrency(maxMinuteRate, charger.priceCurrency || "EUR") ?? "Informatie is niet beschikbaar"}`;
