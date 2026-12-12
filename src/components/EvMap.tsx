@@ -103,8 +103,25 @@ function estimateFreeStalls(
   // Handmatig door de beheerder ingestelde profielen zijn leidend.
   // Automatische profielen worden per locatie opnieuw opgebouwd op basis van
   // type locatie, capaciteit, nabije Superchargers en lokale netwerkdrukte.
-  const forecastProfile = charger.trafficForecast?.source === "admin"
+  const adminForecast = charger.trafficForecast?.source === "admin"
     ? charger.trafficForecast
+    : null;
+  // createEmptyTrafficForecast() is only a neutral 25% placeholder. It is not
+  // an intentionally configured per-location profile and must never suppress
+  // the regional estimate (otherwise many stations inherit the same occupancy).
+  const adminLevels = [
+    ...(adminForecast?.weekdaySlots ?? []),
+    ...(adminForecast?.weekendSlots ?? []),
+    ...(adminForecast?.holidaySlots ?? []),
+    ...(adminForecast?.slots ?? []),
+  ].map((slot) => Number(slot.level));
+  const hasCustomAdminForecast = !!adminForecast && (
+    adminLevels.some((level) => Number.isFinite(level) && level !== 25)
+    || !!adminForecast.note?.trim()
+    || (adminForecast.holidayPeriods?.length ?? 0) > 0
+  );
+  const forecastProfile = hasCustomAdminForecast
+    ? adminForecast!
     : createRegionalTrafficForecast(charger, network);
   const forecast = getTrafficForecastAt(
     forecastProfile,
