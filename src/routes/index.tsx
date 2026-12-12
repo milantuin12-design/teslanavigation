@@ -2621,8 +2621,21 @@ function Index() {
 
   // Bereken de routekilometers van manoeuvres één keer per route, niet bij elke GPS-update.
   const routeStepDistances = useMemo(() => {
-    if (!route || routeSteps.length === 0) return [];
-    return routeSteps.map((step) => projectOntoRoute(step.maneuver.location[1], step.maneuver.location[0], route.coordinates, route.ferrySegments ?? []).km);
+    if (!route || routeSteps.length === 0 || !Array.isArray(route.coordinates) || route.coordinates.length === 0) return [];
+    // Externe routeproviders leveren soms een onvolledige manoeuvre terug.
+    // Een ontbrekende locatie mag de volledige routeplanner niet laten crashen.
+    return routeSteps.map((step) => {
+      const location = step?.maneuver?.location;
+      if (!Array.isArray(location) || !Number.isFinite(location[0]) || !Number.isFinite(location[1])) {
+        return Infinity;
+      }
+      try {
+        return projectOntoRoute(location[1], location[0], route.coordinates, route.ferrySegments ?? []).km;
+      } catch (error) {
+        console.warn("[TeslaNavigation] Ongeldige route-instructie overgeslagen:", error);
+        return Infinity;
+      }
+    });
   }, [route, routeSteps]);
 
   // Derived values for navigation HUD
@@ -2694,12 +2707,14 @@ function Index() {
         }
       }
       currentStepIdx = foundIdx >= 0 ? foundIdx : routeSteps.length - 1;
-      if (distanceToNextManeuver === null && routeSteps[currentStepIdx]) {
+      const fallbackLocation = routeSteps[currentStepIdx]?.maneuver?.location;
+      if (distanceToNextManeuver === null && Array.isArray(fallbackLocation) &&
+          Number.isFinite(fallbackLocation[0]) && Number.isFinite(fallbackLocation[1])) {
         distanceToNextManeuver = haversineDistance(
           currentPosition.lat,
           currentPosition.lng,
-          routeSteps[currentStepIdx].maneuver.location[1],
-          routeSteps[currentStepIdx].maneuver.location[0],
+          fallbackLocation[1],
+          fallbackLocation[0],
         ) * 1000;
       }
     }
