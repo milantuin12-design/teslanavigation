@@ -94,3 +94,6 @@ export function SystemCurrencyProvider({ children }: { children: ReactNode }) {
   return <CurrencyContext.Provider value={value}>{children}</CurrencyContext.Provider>;
 }
 export function useCurrencyContext() { return useContext(CurrencyContext); }
+
+// Backwards-compatible export for existing components that still use the original hook name.
+export function useSystemCurrency() { return useCurrencyContext(); }
