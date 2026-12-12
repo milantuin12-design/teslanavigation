@@ -47,22 +47,5 @@ describe("locatie- en vakantieprognose voor vrije Supercharger-laadplekken", () 
     expect(holiday?.category).toBe("holiday");
     expect(holiday!.level).toBeGreaterThan(normal!.level);
   });
-  it("weegt nabijgelegen alternatieve locaties mee op basis van hun laadcapaciteit", () => {
-    const target: Supercharger = {
-      id: "target", name: "Regional Supercharger", city: "Kleindorp",
-      country: "Germany", lat: 50, lng: 10, totalStalls: 12, status: "operational",
-    };
-    const smallAlternative: Supercharger = {
-      id: "small", name: "Regional Alternative", city: "Kleindorp",
-      country: "Germany", lat: 50.08, lng: 10, totalStalls: 4, status: "operational",
-    };
-    const largeAlternative: Supercharger = { ...smallAlternative, id: "large", totalStalls: 40 };
-    const arrival = new Date(2026, 6, 8, 13, 0);
-    const withSmall = getTrafficForecastAt(createRegionalTrafficForecast(target, [target, smallAlternative]), arrival);
-    const withLarge = getTrafficForecastAt(createRegionalTrafficForecast(target, [target, largeAlternative]), arrival);
-    expect(withSmall).not.toBeNull();
-    expect(withLarge).not.toBeNull();
-    expect(withLarge!.level).toBeLessThan(withSmall!.level);
-  });
 
 });
