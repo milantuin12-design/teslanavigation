@@ -96,6 +96,10 @@ export const fetchTrafficRoutes = createServerFn({ method: "POST" })
           const encoded = r.polyline?.encodedPolyline;
           if (!encoded) return null;
           const coordinates = decodeTrafficPolyline(encoded);
+          const distanceKm = Math.round(((r.distanceMeters ?? 0) / 1000) * 10) / 10;
+          if (!Number.isFinite(distanceKm) || distanceKm <= 0 || distanceKm > 50000 ||
+              !Number.isFinite(secs) || secs <= 0 || secs > 30 * 24 * 60 * 60 ||
+              coordinates.length < 2) return null;
           const slowSegments: TrafficSegment[] = (r.travelAdvisory?.speedReadingIntervals ?? [])
             .filter((i) => i.speed === "TRAFFIC_JAM")
             .map((i) => ({
@@ -106,7 +110,7 @@ export const fetchTrafficRoutes = createServerFn({ method: "POST" })
             .filter((s) => s.endIndex > s.startIndex);
           return {
             coordinates,
-            totalDistanceKm: Math.round(((r.distanceMeters ?? 0) / 1000) * 10) / 10,
+            totalDistanceKm: distanceKm,
             totalTimeMin: Math.round(secs / 60),
             delayMin: Math.max(0, Math.round((secs - staticSecs) / 60)),
             slowSegments,
