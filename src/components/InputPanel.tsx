@@ -486,7 +486,7 @@ function SelfRouteBuilder({
           {vehicleBaseSelection && <div className="space-y-1.5">
             <label className="block text-[10px] font-semibold uppercase tracking-wide text-slate-400">Kies de uitvoering</label>
             {variantsForBase(vehicleBaseSelection).map((variant) => {
-              const item = vehicleModels.filter((vehicle) => vehicleKey(vehicle) === variant && (hasSeasonalRangeProfile(vehicle))).sort((a,b)=>(a.yearFrom ?? 2100)-(b.yearFrom ?? 2100))[0];
+              const item = vehicleModels.filter((vehicle) => vehicle.brand.toLowerCase() === "tesla" && baseModelForSelfRoute(vehicleKey(vehicle)) === vehicleBaseSelection && canonicalSelfRouteTrim(vehicleKey(vehicle), vehicleBaseSelection) === canonicalSelfRouteTrim(variant, vehicleBaseSelection) && hasSeasonalRangeProfile(vehicle)).sort((a,b)=>(a.yearFrom ?? 2100)-(b.yearFrom ?? 2100))[0];
               return <button type="button" key={variant} onClick={() => onModelChange(variant)} className={`w-full rounded-lg border px-3 py-2 text-left text-xs ${selectedModel === variant ? "border-cyan-400 bg-cyan-500/10 text-white" : "border-slate-700 bg-slate-800 text-slate-300"}`}>
                 <span className="font-semibold">{variant.replace(vehicleBaseSelection, "").trim() || vehicleBaseSelection}</span>
                 {item?.yearFrom != null && <span className="mt-0.5 block text-[10px] text-slate-500">Profiel vanaf {item.yearFrom}</span>}
@@ -1633,7 +1633,7 @@ export default function InputPanel({
             </button>
           )}
 
-          {totalDistanceKm !== null && (
+          {totalDistanceKm !== null && Number.isFinite(totalDistanceKm) && totalDistanceKm > 0 && totalDistanceKm <= 50000 && (
             <div className="space-y-2 pt-1">
               <div className="grid grid-cols-2 gap-2">
                 <div className="bg-slate-800/50 rounded-lg px-3 py-2 border border-slate-700/50">
