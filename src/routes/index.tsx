@@ -2265,9 +2265,11 @@ function Index() {
         finalResult = directions;
       }
     }
-    if (!finalResult) {
-      // Toon nooit stilzwijgend de basisroute als die niet langs de verplichte laadstops loopt.
-      routePlanFailureReasonsRef.current.push("De routeprovider kon de route via de berekende laadstops niet opnieuw opbouwen.");
+    if (!finalResult || !Number.isFinite(finalResult.route.totalDistanceKm) ||
+        finalResult.route.totalDistanceKm <= 0 || finalResult.route.totalDistanceKm > 50000 ||
+        !Number.isFinite(finalResult.route.totalTimeMin) || finalResult.route.totalTimeMin <= 0) {
+      // Een ontbrekende of onmogelijke providerafstand mag nooit als route worden getoond.
+      routePlanFailureReasonsRef.current.push("De routeprovider gaf geen geldige, realistische routeafstand terug.");
       return null;
     }
 
@@ -2558,7 +2560,7 @@ function Index() {
       if (calculationId === calculationIdRef.current) setCalculationProgress(48 + Math.round((completed / candidates.length) * 47));
       return plan;
     })))
-      .filter((plan): plan is RoutePlan => plan !== null);
+      .filter((plan): plan is RoutePlan => plan !== null && Number.isFinite(plan.route.totalDistanceKm) && plan.route.totalDistanceKm > 0 && plan.route.totalDistanceKm <= 50000);
     if (calculationId !== calculationIdRef.current) return { ok: false, error: "Berekening vervangen." };
 
     if (plans.length === 0) {
