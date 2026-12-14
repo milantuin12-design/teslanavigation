@@ -508,7 +508,30 @@ export const listPublishedVehicleModels = createServerFn({method:"GET"}).handler
   for(const spec of specs.results??[]){const key=String(spec.vehicle_model_id);byParent.set(key,[...(byParent.get(key)??[]),spec]);}
   return (parents.results??[]).flatMap((parent)=>{
     const parentId=String(parent.id), saved=byParent.get(parentId)??[];
-    const years=saved.length?saved:(parent.year_from!=null?[{year:parent.year_from,battery_kwh:parent.battery_kwh,usable_kwh:parent.usable_kwh,range_km:parent.range_km,summer_range_km:parent.summer_range_km,winter_range_km:parent.winter_range_km,max_charge_kw:parent.max_charge_kw,connectors:parent.connectors}]:[]);
+    // Bewaar ook een oud profiel dat nog op de hoofdregel staat wanneer er
+    // inmiddels aparte jaarspecificaties bestaan. Anders verdwijnt het
+    // oorspronkelijke profiel zodra de eerste child-year row wordt toegevoegd.
+    const legacyParentSpec = parent.year_from != null ? {
+      year: parent.year_from,
+      battery_kwh: parent.battery_kwh,
+      usable_kwh: parent.usable_kwh,
+      range_km: parent.range_km,
+      summer_range_km: parent.summer_range_km,
+      winter_range_km: parent.winter_range_km,
+      summer_consumption_kwh100: parent.consumption_kwh100,
+      winter_consumption_kwh100: parent.winter_consumption_kwh100,
+      max_charge_kw: parent.max_charge_kw,
+      connectors: parent.connectors,
+    } : null;
+    const hasLegacyParentSpec = !!legacyParentSpec && [
+      legacyParentSpec.battery_kwh, legacyParentSpec.usable_kwh, legacyParentSpec.range_km,
+      legacyParentSpec.summer_range_km, legacyParentSpec.winter_range_km,
+      legacyParentSpec.summer_consumption_kwh100, legacyParentSpec.winter_consumption_kwh100,
+      legacyParentSpec.max_charge_kw,
+    ].some((value) => value != null && Number(value) > 0);
+    const years = saved.length
+      ? [...saved, ...(hasLegacyParentSpec && !saved.some((spec) => Number(spec.year) === Number(parent.year_from)) ? [legacyParentSpec] : [])]
+      : legacyParentSpec ? [legacyParentSpec] : [];
     return years.map((spec)=>{
       // Older catalogue entries stored the first-year seasonal range on the
       // parent row. If a year-spec row already existed with empty range fields,
