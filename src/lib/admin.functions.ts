@@ -530,7 +530,7 @@ export const listPublishedVehicleModels = createServerFn({method:"GET"}).handler
       legacyParentSpec.max_charge_kw,
     ].some((value) => value != null && Number(value) > 0);
     const years = saved.length
-      ? [...saved, ...(hasLegacyParentSpec && !saved.some((spec) => Number(spec.year) === Number(parent.year_from)) ? [legacyParentSpec] : [])]
+      ? [...saved, ...(hasLegacyParentSpec && !saved.some((spec) => Number(spec.year) === Number(parent.year_from)) ? [legacyParentSpec!] : [])]
       : legacyParentSpec ? [legacyParentSpec] : [];
     return years.map((spec)=>{
       // Older catalogue entries stored the first-year seasonal range on the
