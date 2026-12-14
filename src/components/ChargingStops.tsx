@@ -6,6 +6,7 @@ import { getChargeCurvePoints, parseMaxSpeed, v2SpeedKw } from '@/lib/tesla-util
 import { getTrafficForecastAt, isSnowRegion } from '@/lib/traffic-forecast';
 import { getOpenStalls } from '@/lib/tesla-utils';
 import { estimateChargingCost } from '@/lib/charging-cost';
+import { useCurrencyContext } from '@/lib/system-currency';
 
 interface ChargingStopsProps {
   stops: ChargingStop[];
@@ -172,7 +173,7 @@ function LegRow({ fromLabel, toLabel, km, kWh, rangeKm, from, to, climbInfo, tem
 }
 
 export default function ChargingStops({ stops, allChargers = [], holidayMode = false, winterSportsMode = false, totalDistanceKm, onBatteryChange, onRemoveCharger, onArrivalChange, departure, route, packKWh, consumptionKWh100, arrivalPercent, weather, elevation, liveTraffic, ccsBlocked, showTrailer, restMin = 0, modelName = 'Model 3 Long Range AWD', carMaxKwOverride, requireAccessibleStalls = false, whatIf }: ChargingStopsProps) {
-  const { format: formatSystemCurrency } = useSystemCurrency();
+  const { format: formatSystemCurrency } = useCurrencyContext();
   const money = (amount: number, sourceCurrency = "EUR") => formatSystemCurrency(amount, sourceCurrency) ?? "Informatie is niet beschikbaar";
   const [eurRates, setEurRates] = useState<EuroRates>({});
   useEffect(() => {
