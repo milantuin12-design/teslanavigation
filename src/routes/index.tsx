@@ -273,8 +273,8 @@ async function fetchValhallaRoutes(
           Number.isFinite(point[0]) && Number.isFinite(point[1]) &&
           Math.abs(point[0]) <= 180 && Math.abs(point[1]) <= 90
         ) &&
-        Number.isFinite(route.distance) && route.distance > 0 &&
-        Number.isFinite(route.duration) && route.duration >= 0
+        Number.isFinite(route.distance) && route.distance > 0 && route.distance <= 50000 &&
+        Number.isFinite(route.duration) && route.duration >= 0 && route.duration <= 30 * 24 * 60 * 60
       )
       .map((route) => {
         // Valhalla wordt met units="km" aangeroepen: de afstand is dus al
@@ -1565,7 +1565,9 @@ function Index() {
         if (!Array.isArray(data.routes) || data.routes.length === 0) return null;
         const osrmRoute: OSRMRoute = data.routes[Math.min(alternativeIndex, data.routes.length - 1)];
         const coordinates = osrmRoute.geometry?.coordinates;
-        if (!Array.isArray(coordinates) || coordinates.length < 2 ||
+        if (!Number.isFinite(osrmRoute.distance) || osrmRoute.distance <= 0 || osrmRoute.distance > 50_000_000 ||
+            !Number.isFinite(osrmRoute.duration) || osrmRoute.duration <= 0 || osrmRoute.duration > 30 * 24 * 60 * 60 ||
+            !Array.isArray(coordinates) || coordinates.length < 2 ||
             !coordinates.every((point) => Array.isArray(point) && point.length >= 2 &&
               Number.isFinite(point[0]) && Number.isFinite(point[1]) &&
               Math.abs(point[0]) <= 180 && Math.abs(point[1]) <= 90)) return null;
@@ -1656,6 +1658,8 @@ function Index() {
         const data = await response.json();
         const routes: OSRMRoute[] = Array.isArray(data.routes) ? data.routes : [];
         return routes.filter((item) =>
+          Number.isFinite(item.distance) && item.distance > 0 && item.distance <= 50_000_000 &&
+          Number.isFinite(item.duration) && item.duration > 0 && item.duration <= 30 * 24 * 60 * 60 &&
           Array.isArray(item.geometry?.coordinates) &&
           item.geometry.coordinates.length > 1 &&
           item.geometry.coordinates.every((point) => Array.isArray(point) && point.length >= 2 &&
@@ -2494,29 +2498,24 @@ function Index() {
       // is van de route; die segmenten worden later als aparte zeelijn behandeld.
       bases = await fetchRouteAlternatives(startPoint, endPoint, normalVia);
     }
-    if (!isMainlandGreeceTrip && corridors.length > 0) {
-      const normalRoutesFarEnough = bases.filter((base) =>
-        corridors.every((c) => distanceToRoute(c.lat, c.lng, base.route.coordinates) >= c.radiusKm),
+    if (corridors.length > 0) {
+      // "Langs punt" betekent: de wegroute moet binnen de ingestelde
+      // maximale afstand van ieder punt blijven. Vraag zo nodig één route
+      // via de punten zelf aan; maak geen kunstmatige routes die er juist
+      // bewust ver vandaan lopen.
+      const normalRoutesWithinDistance = bases.filter((base) =>
+        corridors.every((c) => distanceToRoute(c.lat, c.lng, base.route.coordinates) <= c.radiusKm),
       );
-      if (normalRoutesFarEnough.length > 0) {
-        bases = normalRoutesFarEnough;
+      if (normalRoutesWithinDistance.length > 0) {
+        bases = normalRoutesWithinDistance;
       } else {
-        // Geen normale route houdt voldoende afstand: vraag alternatieven aan
-        // via punten buiten de minimale afstand en controleer daarna de echte route.
-        const bearings = [0, 45, 90, 135, 180, 225, 270, 315];
-        const corridorGroups = await Promise.all(bearings.map((bearing) => {
-          const shapedVia: [number, number][] = corridors.map((point, pointIndex) => {
-            const angle = ((bearing + pointIndex * 137.5) * Math.PI) / 180;
-            const distanceKm = Math.max(0.1, point.radiusKm * 1.2);
-            const latOffset = (distanceKm * Math.cos(angle)) / 111.32;
-            const lngScale = Math.max(0.2, Math.cos((point.lat * Math.PI) / 180));
-            const lngOffset = (distanceKm * Math.sin(angle)) / (111.32 * lngScale);
-            return [point.lng + lngOffset, point.lat + latOffset];
-          });
-          return fetchRouteAlternatives(startPoint, endPoint, [...normalVia, ...shapedVia]);
-        }));
-        bases = [...bases, ...corridorGroups.flat()];
+        const corridorVia = corridors.map((point) => [point.lng, point.lat] as [number, number]);
+        const viaRoutes = await fetchRouteAlternatives(startPoint, endPoint, [...normalVia, ...corridorVia]);
+        bases = [...bases, ...viaRoutes];
       }
+      // Een corridorroute is een eigen samengestelde route en mag niet
+      // worden overschreven door een vooraf samengestelde speciale kandidaat.
+      specialCandidates = null;
     }
     // De routeproviders leveren eerst normale wegroute-alternatieven; extra
     // corridor-aanvragen gebeuren alleen wanneer dat echt nodig is.
@@ -2527,19 +2526,19 @@ function Index() {
     // Valideer de werkelijke afstand tot ieder "Langs punt"-punt.
     // Routes die ook maar één ingestelde minimale afstand onderschrijden vallen af.
     if (corridors.length > 0) {
-      const farEnough = bases.filter((base) =>
-        corridors.every((c) => distanceToRoute(c.lat, c.lng, base.route.coordinates) >= c.radiusKm),
+      const withinDistance = bases.filter((base) =>
+        corridors.every((c) => distanceToRoute(c.lat, c.lng, base.route.coordinates) <= c.radiusKm),
       );
-      if (farEnough.length > 0) {
-        bases = farEnough;
+      if (withinDistance.length > 0) {
+        bases = withinDistance;
       } else {
-        const farthestDistance = Math.max(...bases.map((base) =>
-          Math.min(...corridors.map((c) => distanceToRoute(c.lat, c.lng, base.route.coordinates))),
+        const bestDistance = Math.min(...bases.map((base) =>
+          Math.max(...corridors.map((c) => distanceToRoute(c.lat, c.lng, base.route.coordinates))),
         ));
-        const limit = Math.max(...corridors.map((c) => c.radiusKm));
+        const limit = Math.min(...corridors.map((c) => c.radiusKm));
         return {
           ok: false,
-          error: `Geen route houdt minimaal ${limit} km afstand van het punt. De beste gevonden route blijft ${farthestDistance.toFixed(1)} km weg. Kies een andere route of een grotere afstand.`,
+          error: `Geen route komt binnen ${limit} km van alle ingestelde punten. De dichtstbijzijnde route kwam tot ${Number.isFinite(bestDistance) ? bestDistance.toFixed(1) : "onbekend"} km. Kies een andere route of vergroot de afstand.`,
         };
       }
     }
