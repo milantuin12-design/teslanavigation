@@ -8,7 +8,7 @@ import { Supercharger, ChargingStop, RouteResult, ChargerStatus, constructionSte
 import { describeChargerStatus, formatChargerConfig, formatOpeningHoursSummary, getChargerConfigs, getChargerStatus, isVisibleOnMap, getTotalStallsFromConfigs, getOpenStalls, formatStallAvailability, isChargerUsable, normalizeChargerConfigs, normalizeOpeningHours, openingDayKeys, openingDayLabels, parseMaxSpeed, shouldHideSpeed, distanceToRoute } from '@/lib/tesla-utils';
 import { createRegionalTrafficForecast, getTrafficForecastAt, isSnowRegion } from '@/lib/traffic-forecast';
 import { estimateChargingCost, getCurrentKwhPrice } from '@/lib/charging-cost';
-import { useSystemCurrency } from '@/lib/system-currency';
+import { useCurrencyContext } from '@/lib/system-currency';
 
 
 // Exchange rates are reference rates, cached in memory for 24 hours.
@@ -245,7 +245,7 @@ function groupChargerConfigs(configs: ChargerConfig[]): string[] {
 }
 
 export default function EvMap({ startCoord, destCoord, superchargers, chargingStops = [], departure, modelName = 'Model 3 Long Range AWD', packKWh, carMaxKwOverride, route, routeVariants, selectedRouteType, currentPosition, isNavigating, heading, headingUp, showDrafts = false, focusCoord, waypoints = [], routeChargersOnly = false, favoriteChargerIds = [], winterSportsMode = false, holidayPeriodMode = false, mapType = "satellite", mapZoom = 7, statusColors = {}, markerSize = 30 }: EvMapProps) {
-  const { currency: displayCurrency, convert: convertSystemCurrency } = useSystemCurrency();
+  const { currency: displayCurrency, convert: convertSystemCurrency } = useCurrencyContext();
   // Toon de oorspronkelijke landvaluta en daarna de ingestelde websitevaluta.
   const formatLocalAndDisplayCurrency = (amount: number, sourceCurrency?: string | null, digits = 2) => {
     const source = (sourceCurrency || "EUR").trim().toUpperCase();
