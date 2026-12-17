@@ -478,7 +478,7 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
         const ownerDisplayName = charger.ownerName?.trim() || "";
         const ownerPanelKey = charger.ownerId?.trim()
           || (ownerDisplayName
-            ? `name:${ownerDisplayName.normalize("NFKC").replace(/\\s+/g, " ").toLocaleLowerCase("nl-NL")}`
+            ? `name:${ownerDisplayName.normalize("NFKC").replace(/\s+/g, " ").toLocaleLowerCase("nl-NL")}`
             : "");
         let popup = `<style>
 .leaflet-popup-content-wrapper:has(.tn-sc-popup){background:#fff!important;border:1px solid #e5e7eb!important;border-radius:18px!important;padding:0!important;overflow:hidden;box-shadow:0 16px 48px rgba(15,23,42,.22)!important}
