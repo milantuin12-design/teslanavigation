@@ -1,7 +1,7 @@
 import { useState, useCallback, useEffect, useMemo } from 'react';
 import { useServerFn } from '@tanstack/react-start';
 import { hasAnyVehicleProfile, selectVehicleYearSpec, vehicleKey, type VehicleModel } from '@/lib/vehicle-types';
-import { MapPin, Battery, Zap, Car, Truck, Navigation, ChevronDown, ChevronUp, Plus, X, Locate, Compass, CloudSnow, Sun, Moon, Gauge, LoaderCircle } from 'lucide-react';
+import { MapPin, Battery, Zap, Car, Truck, Navigation, ChevronDown, ChevronUp, Plus, X, Locate, Compass, CloudSnow, Sun, Moon, Gauge, LoaderCircle, Lock } from 'lucide-react';
 import { teslaModels, WeatherMode, TimeMode, teslaMaxChargeKw } from '@/lib/tesla-types';
 import type { Supercharger } from '@/lib/tesla-types';
 import type { RouteWeather } from '@/lib/energy';
@@ -70,6 +70,9 @@ interface InputPanelProps {
   onAvoidParkingFeeChange: (value: boolean) => void;
   onRequireAccessibleStallsChange: (value: boolean) => void;
   onOnlineTrafficChange: (value: boolean) => void;
+  trafficFilesEnabled: boolean;
+  calculateTolls: boolean;
+  onCalculateTollsChange: (value: boolean) => void;
   onManualRangeChange?: (km: number) => void;
   onManualSpeedChange?: (kw: number) => void;
   onCalculate: () => void;
@@ -583,6 +586,9 @@ export default function InputPanel({
   avoidParkingFee,
   requireAccessibleStalls,
   onlineTraffic,
+  trafficFilesEnabled,
+  calculateTolls,
+  onCalculateTollsChange,
   manualRangeKm = 400,
   manualSpeedKw = 250,
 
@@ -1533,10 +1539,31 @@ export default function InputPanel({
             {requireAccessibleStalls && <p className="ml-6 mt-1 text-[10px] text-sky-300/80">De routeplanner probeert eerst Superchargers met een bevestigde invalidenplek. Lukt de route daarmee niet, dan kiest hij automatisch een geschikte Supercharger zonder invalidenplek.</p>}
           </div>
 
-          {!tripDate && !departTime && <label className="flex items-center gap-2 rounded-lg border border-slate-700/60 bg-slate-800/40 p-3 text-xs text-slate-300">
-            <input type="checkbox" checked={onlineTraffic} onChange={(e) => onOnlineTrafficChange(e.target.checked)} className="accent-green-500" />
-            Files meenemen in routeberekening
-          </label>}
+          {!tripDate && !departTime && (trafficFilesEnabled ? (
+            <label className="flex items-center gap-2 rounded-lg border border-slate-700/60 bg-slate-800/40 p-3 text-xs text-slate-300">
+              <input type="checkbox" checked={onlineTraffic} onChange={(e) => onOnlineTrafficChange(e.target.checked)} className="accent-green-500" />
+              Files meenemen in routeberekening
+            </label>
+          ) : (
+            <div className="relative overflow-hidden rounded-lg border border-slate-700/70 bg-slate-900/70" aria-disabled="true">
+              <div className="pointer-events-none select-none p-3 text-xs text-slate-400 blur-[2px] opacity-60">
+                <label className="flex items-center gap-2">
+                  <input type="checkbox" checked={false} readOnly />
+                  Files meenemen in routeberekening
+                </label>
+              </div>
+              <div className="absolute inset-0 flex items-center justify-center gap-2 bg-slate-950/55 text-xs font-semibold text-slate-200">
+                <Lock size={14} /> Staat op slot
+              </div>
+            </div>
+          ))}
+          <div className="rounded-lg border border-slate-700/60 bg-slate-800/40 p-3 space-y-1.5">
+            <label className="flex items-center gap-2 text-xs text-slate-300">
+              <input type="checkbox" checked={calculateTolls} onChange={(e) => onCalculateTollsChange(e.target.checked)} className="accent-amber-500" />
+              Tolgeld berekenen
+            </label>
+            <p className="ml-6 text-[10px] leading-relaxed text-slate-500">Neemt beschikbare tolramingen mee in de totale routekosten. Niet iedere tolweg levert een prijs op; onbekende bedragen worden als onbekend weergegeven.</p>
+          </div>
 
           {/* Aanhanger / caravan */}
           <div>
