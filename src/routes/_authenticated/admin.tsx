@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { importSuperchargers, getWinterSportsMode, setWinterSportsMode, getHolidayPeriodMode, setHolidayPeriodMode } from "@/lib/tesla.functions";
+import { importSuperchargers, getWinterSportsMode, setWinterSportsMode, getHolidayPeriodMode, setHolidayPeriodMode, getRouteFeatureSettings, setRouteFeatureSetting, type RouteFeatureSettings } from "@/lib/tesla.functions";
 import { adminListOwners, adminCreateOwner, reverseGeocodeCharger } from "@/lib/admin.functions";
 import localDataset from "@/data/superchargers.json";
 import tariffDataset from "@/data/supercharger-tariffs.json";
@@ -338,6 +338,7 @@ function AdminPage() {
   const [chargers, setChargers] = useState<Charger[]>([]);
   const [search, setSearch] = useState("");
   const [countryFilter, setCountryFilter] = useState("all");
+  const [currencyFilter, setCurrencyFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
   const [priceFilter, setPriceFilter] = useState("all");
   const [versionFilter, setVersionFilter] = useState("all");
@@ -390,6 +391,12 @@ function AdminPage() {
   const [holidayPeriodSaving, setHolidayPeriodSaving] = useState(false);
   const [winterSportsEnabled, setWinterSportsEnabled] = useState(false);
   const [winterSportsSaving, setWinterSportsSaving] = useState(false);
+  const [routeFeatures, setRouteFeatures] = useState<RouteFeatureSettings>({
+    selfRouteEnabled: true, trafficFilesEnabled: true, cheapestRouteEnabled: false,
+  });
+  const [routeFeatureSaving, setRouteFeatureSaving] = useState<Partial<Record<keyof RouteFeatureSettings, boolean>>>({});
+  const readRouteFeatures = useServerFn(getRouteFeatureSettings);
+  const saveRouteFeature = useServerFn(setRouteFeatureSetting);
 
   useEffect(() => {
     let active = true;
@@ -409,16 +416,26 @@ function AdminPage() {
       setIsAdmin(admin);
       if (admin) {
         try {
-          const [winter, holiday] = await Promise.all([readWinterSportsMode(), readHolidayPeriodMode()]);
-          if (active) { setWinterSportsEnabled(winter); setHolidayPeriodEnabled(holiday); }
-        } catch { if (active) { setWinterSportsEnabled(false); setHolidayPeriodEnabled(false); } }
+          const [winter, holiday, features] = await Promise.all([readWinterSportsMode(), readHolidayPeriodMode(), readRouteFeatures()]);
+          if (active) {
+            setWinterSportsEnabled(winter);
+            setHolidayPeriodEnabled(holiday);
+            setRouteFeatures(features);
+          }
+        } catch {
+          if (active) {
+            setWinterSportsEnabled(false);
+            setHolidayPeriodEnabled(false);
+            setRouteFeatures({ selfRouteEnabled: true, trafficFilesEnabled: true, cheapestRouteEnabled: false });
+          }
+        }
       }
     }).catch((error) => {
       console.error("[TeslaNavigation] Worker admin identity check failed:", error);
       if (active) setIsAdmin(false);
     });
     return () => { active = false; };
-  }, [readWinterSportsMode, readHolidayPeriodMode]);
+  }, [readWinterSportsMode, readHolidayPeriodMode, readRouteFeatures]);
 
   const toggleWinterSports = async (enabled: boolean) => {
     setWinterSportsSaving(true);
@@ -440,6 +457,24 @@ function AdminPage() {
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Vakantieperiode opslaan mislukt");
     } finally { setHolidayPeriodSaving(false); }
+  };
+
+  const toggleRouteFeature = async (feature: keyof RouteFeatureSettings, enabled: boolean) => {
+    setRouteFeatureSaving((current) => ({ ...current, [feature]: true }));
+    try {
+      await saveRouteFeature({ data: { feature, enabled } });
+      setRouteFeatures((current) => ({ ...current, [feature]: enabled }));
+      const labels: Record<keyof RouteFeatureSettings, string> = {
+        selfRouteEnabled: "Zelf route maken",
+        trafficFilesEnabled: "Files meenemen in routeberekening",
+        cheapestRouteEnabled: "Goedkoopst mogelijke route",
+      };
+      toast.success(labels[feature] + (enabled ? " ingeschakeld" : " uitgeschakeld"));
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Routefunctie opslaan mislukt");
+    } finally {
+      setRouteFeatureSaving((current) => ({ ...current, [feature]: false }));
+    }
   };
 
   const load = useCallback(async () => {
@@ -763,9 +798,13 @@ function AdminPage() {
   );
 
   const countries = Array.from(new Set(chargers.map((c) => c.country).filter(Boolean))).sort((a, b) => a.localeCompare(b, "nl"));
+  const currencies = Array.from(new Set(chargers
+    .map((c) => (c.price_currency || "EUR").trim().toUpperCase())
+    .filter((currency) => /^[A-Z]{3}$/.test(currency)))).sort();
   const filtered = chargers.filter((c) => {
     const matchesSearch = c.name.toLowerCase().includes(search.toLowerCase()) || (c.country || "").toLowerCase().includes(search.toLowerCase()) || (c.city || "").toLowerCase().includes(search.toLowerCase()) || (c.province || "").toLowerCase().includes(search.toLowerCase());
     const matchesCountry = countryFilter === "all" || c.country === countryFilter;
+    const matchesCurrency = currencyFilter === "all" || (c.price_currency || "EUR").trim().toUpperCase() === currencyFilter;
     const matchesStatus = statusFilter === "all" || (statusFilter === "operational" ? (!c.status || c.status === "operational") : c.status === statusFilter);
     const hasKwhPrice = (c.price_blocks?.length ?? 0) > 0;
     const matchesPrice = priceFilter === "all" || (priceFilter === "missing" ? !hasKwhPrice : hasKwhPrice);
@@ -775,7 +814,7 @@ function AdminPage() {
     const accessible = c.construction?.wheelchairAccessible === true;
     const matchesAccessibility = accessibilityFilter === "all" || (accessibilityFilter === "yes" ? accessible : !accessible);
     const matchesTrailer = trailerFilter === "all" || (trailerFilter === "yes" ? !!c.trailer_friendly : !c.trailer_friendly);
-    return matchesSearch && matchesCountry && matchesStatus && matchesPrice && matchesVersion && matchesOwner && matchesAccessibility && matchesTrailer;
+    return matchesSearch && matchesCountry && matchesCurrency && matchesStatus && matchesPrice && matchesVersion && matchesOwner && matchesAccessibility && matchesTrailer;
   }).sort((a, b) => {
     if (sortBy === "name-desc") return b.name.localeCompare(a.name, "nl");
     if (sortBy === "country-asc") return (a.country || "").localeCompare(b.country || "", "nl") || a.name.localeCompare(b.name, "nl");
@@ -884,6 +923,30 @@ function AdminPage() {
           <div><div className="text-sm font-semibold text-amber-200">🏖 Vakantieperiode</div><p className="text-xs text-slate-300">Activeert direct het vakantieprofiel voor alle Superchargers. Wintersportmodus activeert dit profiel ook automatisch.</p></div>
           <label className="flex shrink-0 items-center gap-2 text-sm"><Checkbox checked={holidayPeriodEnabled} disabled={holidayPeriodSaving} onCheckedChange={(checked) => void toggleHolidayPeriod(!!checked)} />{holidayPeriodSaving ? "Opslaan…" : holidayPeriodEnabled ? "Actief" : "Uit"}</label>
         </div>
+        <section className="mb-5 rounded-xl border border-violet-500/40 bg-violet-950/20 p-3">
+          <div className="mb-3">
+            <h2 className="text-sm font-semibold text-violet-200">Routefuncties beheren</h2>
+            <p className="mt-1 text-xs text-slate-400">Schakel functies voor alle gebruikers in of uit. Uitgeschakelde functies worden wazig getoond met een slotje en kunnen niet worden gebruikt.</p>
+          </div>
+          <div className="space-y-3">
+            {([
+              ["selfRouteEnabled", "Zelf route maken", "Gebruikers kunnen zelf een route met vaste Supercharger-stops samenstellen."],
+              ["trafficFilesEnabled", "Files meenemen in routeberekening", "Gebruikers kunnen live filevertraging meenemen bij het berekenen van een route."],
+              ["cheapestRouteEnabled", "Goedkoopst mogelijke route", "Vergelijkt laadkosten, parkeerkosten en optioneel tol en toont ook de totale reistijd."],
+            ] as const).map(([key, title, description]) => (
+              <div key={key} className="flex items-center justify-between gap-3 rounded-lg border border-slate-700 bg-slate-900/70 p-3">
+                <div className="min-w-0">
+                  <div className="text-sm font-medium text-white">{title}</div>
+                  <p className="text-xs text-slate-400">{description}</p>
+                </div>
+                <label className="flex shrink-0 items-center gap-2 text-sm">
+                  <Checkbox checked={routeFeatures[key]} disabled={!!routeFeatureSaving[key]} onCheckedChange={(checked) => void toggleRouteFeature(key, !!checked)} />
+                  {routeFeatureSaving[key] ? "Opslaan…" : routeFeatures[key] ? "Aan" : "Uit"}
+                </label>
+              </div>
+            ))}
+          </div>
+        </section>
         {selectedIds.size > 0 && (
           <div className="mb-4 flex flex-wrap items-center gap-2 border border-blue-500/40 bg-blue-500/10 p-3 rounded-lg">
             <span className="text-sm font-semibold mr-2">{selectedIds.size} geselecteerd</span>
@@ -925,17 +988,18 @@ function AdminPage() {
           </div>
         )}
         <Input placeholder="Zoek op naam, land, stad of provincie…" value={search} onChange={(e) => setSearch(e.target.value)} className="bg-slate-800 border-slate-700 mb-2" />
-        <div className="mb-4 grid grid-cols-2 md:grid-cols-4 xl:grid-cols-8 gap-2">
+        <div className="mb-4 grid grid-cols-2 md:grid-cols-4 xl:grid-cols-9 gap-2">
           <select aria-label="Filter land" value={countryFilter} onChange={(e) => setCountryFilter(e.target.value)} className="rounded-md bg-slate-800 border border-slate-700 px-2 py-2 text-xs"><option value="all">Alle landen</option>{countries.map((country) => <option key={country} value={country}>{country}</option>)}</select>
           <select aria-label="Filter status" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="rounded-md bg-slate-800 border border-slate-700 px-2 py-2 text-xs"><option value="all">Alle statussen</option>{STATUS_OPTIONS.map((status) => <option key={status} value={status}>{lifecycleLabels[status] ?? status}</option>)}</select>
           <select aria-label="Filter kWh-prijs" value={priceFilter} onChange={(e) => setPriceFilter(e.target.value)} className="rounded-md bg-slate-800 border border-slate-700 px-2 py-2 text-xs"><option value="all">Alle laadprijzen</option><option value="missing">Geen kWh-prijs</option><option value="has">Wel kWh-prijs</option></select>
+          <select aria-label="Filter betaalvaluta" value={currencyFilter} onChange={(e) => setCurrencyFilter(e.target.value)} className="rounded-md bg-slate-800 border border-slate-700 px-2 py-2 text-xs"><option value="all">Alle valuta</option>{currencies.map((currency) => <option key={currency} value={currency}>{currency}</option>)}</select>
           <select aria-label="Filter laadversie" value={versionFilter} onChange={(e) => setVersionFilter(e.target.value)} className="rounded-md bg-slate-800 border border-slate-700 px-2 py-2 text-xs"><option value="all">Alle versies</option>{versionOpts.map((version) => <option key={version} value={version}>{version}</option>)}</select>
           <select aria-label="Filter eigenaar" value={ownerFilter} onChange={(e) => setOwnerFilter(e.target.value)} className="rounded-md bg-slate-800 border border-slate-700 px-2 py-2 text-xs"><option value="all">Alle eigenaren</option><option value="none">Geen eigenaar</option>{owners.map((owner) => <option key={owner.id} value={owner.id}>{owner.name}</option>)}</select>
           <select aria-label="Filter invalidenplek" value={accessibilityFilter} onChange={(e) => setAccessibilityFilter(e.target.value)} className="rounded-md bg-slate-800 border border-slate-700 px-2 py-2 text-xs"><option value="all">Alle rolstoelplekken</option><option value="yes">Wel invalidenplek</option><option value="no">Geen invalidenplek</option></select>
           <select aria-label="Filter aanhanger" value={trailerFilter} onChange={(e) => setTrailerFilter(e.target.value)} className="rounded-md bg-slate-800 border border-slate-700 px-2 py-2 text-xs"><option value="all">Alle aanhangerstatussen</option><option value="yes">Aanhangervriendelijk</option><option value="no">Niet gemarkeerd</option></select>
           <select aria-label="Sorteren" value={sortBy} onChange={(e) => setSortBy(e.target.value)} className="rounded-md bg-slate-800 border border-slate-700 px-2 py-2 text-xs"><option value="name-asc">Naam A–Z</option><option value="name-desc">Naam Z–A</option><option value="country-asc">Land A–Z</option><option value="country-desc">Land Z–A</option><option value="price-missing">Geen prijs eerst</option><option value="stalls-desc">Meeste laders</option><option value="speed-desc">Hoogste kW</option></select>
         </div>
-        <div className="mb-3 flex items-center justify-between text-xs text-slate-400"><span>{filtered.length} van {chargers.length} locaties</span><button type="button" className="text-cyan-300 hover:text-white" onClick={() => { setSearch(""); setCountryFilter("all"); setStatusFilter("all"); setPriceFilter("all"); setVersionFilter("all"); setOwnerFilter("all"); setAccessibilityFilter("all"); setTrailerFilter("all"); setSortBy("name-asc"); }}>Filters wissen</button></div>
+        <div className="mb-3 flex items-center justify-between text-xs text-slate-400"><span>{filtered.length} van {chargers.length} locaties</span><button type="button" className="text-cyan-300 hover:text-white" onClick={() => { setSearch(""); setCountryFilter("all"); setStatusFilter("all"); setPriceFilter("all"); setCurrencyFilter("all"); setVersionFilter("all"); setOwnerFilter("all"); setAccessibilityFilter("all"); setTrailerFilter("all"); setSortBy("name-asc"); }}>Filters wissen</button></div>
         <section className="mb-4 rounded-xl border border-cyan-700/50 bg-slate-800/60 p-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
