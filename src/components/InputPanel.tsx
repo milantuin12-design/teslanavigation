@@ -661,7 +661,7 @@ export default function InputPanel({
   const teslaBaseModels = ["Model Y", "Model 3", "Model S", "Model X"];
   const baseModelForKey = (key: string) => { const normalized = normalizeTeslaModelName(key); return teslaBaseModels.find((base) => normalized === base || normalized.startsWith(base + " ")) ?? ""; };
   const canonicalTrimForBase = (key: string, base: string) => {
-    const raw = key.slice(base.length).trim().toLowerCase().replace(/[^a-z0-9]+/g, " ");
+    const raw = normalizeTeslaModelName(key).slice(base.length).trim().toLowerCase().replace(/[^a-z0-9]+/g, " ");
     if (base === "Model S" || base === "Model X") return raw.includes("plaid") ? "Plaid" : "AWD";
     if (raw.includes("4680")) return "AWD 4680";
     if (raw.includes("performance")) return "Performance";
