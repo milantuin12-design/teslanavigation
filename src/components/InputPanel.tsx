@@ -699,10 +699,10 @@ export default function InputPanel({
     const preferred = selectedVariant?.defaultWheelSize;
     onWheelSizeChange(preferred != null && sizes.includes(preferred) ? preferred : sizes[0]);
   }, [selectedModel, modelYear, selectedVariant?.id, selectedVariant?.defaultWheelSize, selectedWheelSizesKey, onWheelSizeChange]);
+  // De keuzelijst gebruikt vaste uitvoeringsnamen; database-aliases en
+  // jaartal-suffixen mogen niet bepalen welke uitvoering de gebruiker kiest.
   const variantsForBase = vehicleBaseSelection
-    ? fixedTrimsForBase(vehicleBaseSelection).map((trim) =>
-        availableVehicleKeys.find((key) => baseModelForKey(key) === vehicleBaseSelection && canonicalTrimForBase(key, vehicleBaseSelection) === trim)
-          ?? `${vehicleBaseSelection} ${trim}`)
+    ? fixedTrimsForBase(vehicleBaseSelection).map((trim) => `${vehicleBaseSelection} ${trim}`)
     : [];
   const maxYear = currentYear;
   const parseOrGeocode = useCallback(async (
