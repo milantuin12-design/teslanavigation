@@ -404,12 +404,22 @@ function Index() {
   const [calculateTolls, setCalculateTolls] = useState(false);
   useEffect(() => {
     let active = true;
-    void routeFeatureSettingsFn()
-      .then((settings) => { if (active) setRouteFeatures(settings); })
-      .catch(() => {
-        if (active) setRouteFeatures({ selfRouteEnabled: true, trafficFilesEnabled: true, cheapestRouteEnabled: false });
-      });
-    return () => { active = false; };
+    const refreshRouteFeatures = () => {
+      void routeFeatureSettingsFn()
+        .then((settings) => { if (active) setRouteFeatures(settings); })
+        .catch(() => {
+          if (active) setRouteFeatures({ selfRouteEnabled: true, trafficFilesEnabled: true, cheapestRouteEnabled: false });
+        });
+    };
+    refreshRouteFeatures();
+    const handleVisibility = () => { if (!document.hidden) refreshRouteFeatures(); };
+    window.addEventListener("focus", refreshRouteFeatures);
+    document.addEventListener("visibilitychange", handleVisibility);
+    return () => {
+      active = false;
+      window.removeEventListener("focus", refreshRouteFeatures);
+      document.removeEventListener("visibilitychange", handleVisibility);
+    };
   }, [routeFeatureSettingsFn]);
   const searchFerrySailingsFn = useServerFn(searchFerrySailings);
   useEffect(() => {
