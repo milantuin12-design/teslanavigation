@@ -1097,6 +1097,17 @@ function Index() {
     if (hasFerry && base === null && plan.stops.length === 0) return (ferryStartingPrice ?? 0) + tollEuro;
     return (base ?? 0) + (ferryStartingPrice ?? 0) + tollEuro;
   });
+  const selectedTollEstimate = routeOptions[selectedRouteIndex]?.tollEstimate;
+  const selectedTollCostEUR = (() => {
+    if (!calculateTolls || !selectedTollEstimate?.known) return null;
+    let total = 0;
+    for (const [currency, amount] of Object.entries(selectedTollEstimate.amounts)) {
+      const converted = convertToEuro(amount, currency, eurRates);
+      if (converted === null) return null;
+      total += converted;
+    }
+    return total;
+  })();
   const pricedRoutes = routeCosts.map((cost, index) => ({ cost, index })).filter((item): item is { cost: number; index: number } => item.cost !== null);
   const cheapestRouteIndex = routeFeatures.cheapestRouteEnabled && pricedRoutes.length
     ? pricedRoutes.reduce((best, item) => item.cost < best.cost ? item : best).index
@@ -3317,12 +3328,30 @@ function Index() {
                 )}
               </div>
             )}
-            {routeCosts[selectedRouteIndex] !== null && routeCosts[selectedRouteIndex] !== undefined && (
+            {calculateTolls && (
+              <div className="mx-3 mb-2 flex items-center justify-between rounded-lg border border-amber-500/25 bg-amber-950/20 px-3 py-2 text-xs">
+                <span className="text-slate-300">Tolgeld (raming)</span>
+                <strong className="text-amber-200">
+                  {!selectedTollEstimate?.known
+                    ? "Informatie is niet beschikbaar"
+                    : !selectedTollEstimate.hasTolls
+                      ? "Geen tol gevonden"
+                      : selectedTollCostEUR === null
+                        ? "Valutakoers niet beschikbaar"
+                        : formatMoney(selectedTollCostEUR)}
+                </strong>
+              </div>
+            )}
+            {routeCosts[selectedRouteIndex] !== null && routeCosts[selectedRouteIndex] !== undefined ? (
               <div className="mx-3 mb-3 flex items-center justify-between rounded-xl border border-slate-600 bg-slate-900/70 px-3 py-2 text-sm">
                 <span className="font-medium text-slate-200">Totale indicatieve routekosten</span>
                 <strong className="text-base text-white">{formatMoney(routeCosts[selectedRouteIndex]!)}</strong>
               </div>
-            )}
+            ) : calculateTolls ? (
+              <div className="mx-3 mb-3 rounded-xl border border-amber-500/25 bg-amber-950/20 px-3 py-2 text-xs text-amber-200">
+                Totale routekosten niet compleet: laad-, parkeer-, veerboot- of tolprijs ontbreekt.
+              </div>
+            ) : null}
           </div>}
         </div>
       )}
