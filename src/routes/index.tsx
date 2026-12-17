@@ -1213,6 +1213,8 @@ function Index() {
   const [calculationProgress, setCalculationProgress] = useState(0);
   const [error, setError] = useState("");
   const [isNavigating, setIsNavigating] = useState(false);
+  const [trafficNotice, setTrafficNotice] = useState<string | null>(null);
+  const lastTrafficSnapshotRef = useRef<string | null>(null);
   const [currentPosition, setCurrentPosition] = useState<{ lat: number; lng: number } | null>(null);
   const [gpsError, setGpsError] = useState(false);
   const [currentSpeedKmh, setCurrentSpeedKmh] = useState<number | null>(null);
@@ -2981,6 +2983,63 @@ function Index() {
   }, [isNavigating, currentPosition, route, destCoord, chargingStops, routeSteps, routeStepDistances, positionProj, liveBattery, estimatedBattery, fullRangeKmActive]);
 
 
+  // Vernieuw live verkeersstroming tijdens navigatie. Een gewijzigde reistijd
+  // wordt direct in route.totalTimeMin gezet; navInfo rekent daardoor ETA opnieuw uit.
+  useEffect(() => {
+    if (!isNavigating || !useLiveTraffic || !route || !startCoord || !destCoord || route.ferrySegments?.length) {
+      lastTrafficSnapshotRef.current = null;
+      setTrafficNotice(null);
+      return;
+    }
+    let active = true;
+    let busy = false;
+    const refreshTraffic = async () => {
+      if (busy || !active) return;
+      busy = true;
+      try {
+        const result = await fetchTrafficRoutesFn({ data: {
+          origin: startCoord,
+          destination: destCoord,
+          waypoints: [],
+          routeCoordinates: route.coordinates,
+          baseDistanceKm: route.totalDistanceKm,
+          baseTimeMin: Math.max(1, route.totalTimeMin),
+          avoidHighways: false,
+          alternatives: false,
+        }});
+        if (!active || !result?.[0]) return;
+        const live = result[0];
+        const segments = live.slowSegments ?? [];
+        const snapshot = segments.map((segment) => `${segment.severity}:${segment.startIndex}-${segment.endIndex}`).join("|");
+        const previous = lastTrafficSnapshotRef.current;
+        const added = previous === null ? 0 : segments.filter((segment) => !previous.split("|").includes(`${segment.severity}:${segment.startIndex}-${segment.endIndex}`)).length;
+        setRoute((current) => current ? {
+          ...current,
+          totalTimeMin: live.totalTimeMin,
+          trafficDelayMin: live.delayMin,
+          trafficSegments: segments,
+        } : current);
+        if (previous !== null && (snapshot !== previous || Math.abs(live.delayMin - (route.trafficDelayMin ?? 0)) >= 2)) {
+          const jamCount = segments.filter((segment) => segment.severity === "jam").length;
+          const slowCount = segments.length - jamCount;
+          const details = [jamCount ? `${jamCount} file${jamCount === 1 ? "" : "s"}` : "", slowCount ? `${slowCount} trage verkeerszone${slowCount === 1 ? "" : "s"}` : ""].filter(Boolean).join(" en ");
+          const delta = live.delayMin - (route.trafficDelayMin ?? 0);
+          setTrafficNotice(added > 0
+            ? `Nieuwe verkeershinder: ${details || "verkeerssituatie gewijzigd"}.`
+            : `Verkeerssituatie gewijzigd: ${details || "minder verkeershinder"}.`);
+        }
+        lastTrafficSnapshotRef.current = snapshot;
+      } catch (error) {
+        console.warn("[TeslaNavigation] Live verkeersupdate mislukt:", error);
+      } finally {
+        busy = false;
+      }
+    };
+    void refreshTraffic();
+    const timer = window.setInterval(() => { void refreshTraffic(); }, 90000);
+    return () => { active = false; window.clearInterval(timer); };
+  }, [isNavigating, useLiveTraffic, route?.coordinates, route?.totalDistanceKm, route?.totalTimeMin, startCoord, destCoord, fetchTrafficRoutesFn]);
+
   // Auto-reroute when off-route
   const offRouteSinceRef = useRef<number | null>(null);
   const isReroutingRef = useRef(false);
@@ -3616,6 +3675,8 @@ function Index() {
             totalDistanceKm={route?.totalDistanceKm ?? 0}
             hasGps={!!currentPosition}
             gpsError={gpsError}
+            trafficNotice={trafficNotice}
+            trafficDelayMin={route?.trafficDelayMin ?? 0}
           />
         )}
         {isNavigating && activeChargingStop && (
