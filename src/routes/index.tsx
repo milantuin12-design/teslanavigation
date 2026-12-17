@@ -2891,9 +2891,6 @@ function Index() {
     const proj = positionProj;
     const batteryNow = estimatedBattery ?? liveBattery;
     const remainingKm = Math.max(0, route.totalDistanceKm - proj.km);
-    const ferryMinutes = (route.ferrySegments ?? []).reduce((sum, segment) => sum + segment.durationMin, 0);
-    const drivingMinutes = Math.max(1, route.totalTimeMin - ferryMinutes);
-    const plannedAverageSpeed = route.totalDistanceKm > 0 ? route.totalDistanceKm / (drivingMinutes / 60) : 90;
     // De vastgezette praktijkrange bevat al de routegemiddelde snelheid,
     // weer, hoogte en aanhanger. Pas de actuele GPS-snelheid niet nogmaals op
     // de volledige resterende rit toe; dat veroorzaakte springende aankomstpercentages.
@@ -3012,10 +3009,7 @@ function Index() {
     const fullRange = fullEnergyRangeKm;
     if (!Number.isFinite(fullRange) || fullRange <= 0) return;
     const batteryNow = estimatedBattery ?? liveBattery;
-    const ferryMinutes = (route.ferrySegments ?? []).reduce((sum, segment) => sum + segment.durationMin, 0);
-    const drivingMinutes = Math.max(1, route.totalTimeMin - ferryMinutes);
-    const plannedAverageSpeed = route.totalDistanceKm > 0 ? route.totalDistanceKm / (drivingMinutes / 60) : 90;
-    const remainingSpeedFactor = speedConsumptionFactor(currentSpeedKmh, plannedAverageSpeed);
+    const remainingSpeedFactor = 1;
 
     // Als er nog geen laadstop in het plan staat, bewaak dan ook of de
     // eindbestemming met de actuele rijsnelheid nog haalbaar is.
