@@ -3342,12 +3342,12 @@ function Index() {
                 </strong>
               </div>
             )}
-            {routeCosts[selectedRouteIndex] !== null && routeCosts[selectedRouteIndex] !== undefined ? (
+            {routeFeatures.cheapestRouteEnabled && routeCosts[selectedRouteIndex] !== null && routeCosts[selectedRouteIndex] !== undefined ? (
               <div className="mx-3 mb-3 flex items-center justify-between rounded-xl border border-slate-600 bg-slate-900/70 px-3 py-2 text-sm">
                 <span className="font-medium text-slate-200">Totale indicatieve routekosten</span>
                 <strong className="text-base text-white">{formatMoney(routeCosts[selectedRouteIndex]!)}</strong>
               </div>
-            ) : calculateTolls ? (
+            ) : calculateTolls && routeFeatures.cheapestRouteEnabled ? (
               <div className="mx-3 mb-3 rounded-xl border border-amber-500/25 bg-amber-950/20 px-3 py-2 text-xs text-amber-200">
                 Totale routekosten niet compleet: laad-, parkeer-, veerboot- of tolprijs ontbreekt.
               </div>
@@ -3447,7 +3447,7 @@ function Index() {
                     {routeFeatures.cheapestRouteEnabled && i === cheapestRouteIndex && <span className="ml-1 rounded bg-amber-500/20 px-1 text-amber-300">Goedkoopst · {routeCosts[i] === 0 ? "GRATIS" : routeCosts[i] == null ? "Kosten onbekend" : formatMoney(routeCosts[i]!)}</span>}
                     {i === quietestRouteIndex && routeCrowdLevels[i] !== null && <span className="ml-1 rounded bg-emerald-500/20 px-1 text-emerald-300">Rustigst · {Math.round(routeCrowdLevels[i]!)}% drukte</span>}
                     {routeCrowdLevels[i] !== null && i !== quietestRouteIndex && <span className="ml-1 text-slate-400">± {Math.round(routeCrowdLevels[i]!)}% drukte</span>}
-                    {routeCosts[i] !== null && (!routeFeatures.cheapestRouteEnabled || i !== cheapestRouteIndex) && <span className="ml-1 text-slate-400">± {routeCosts[i] === 0 ? "GRATIS" : formatMoney(routeCosts[i]!)}</span>}
+                    {routeFeatures.cheapestRouteEnabled && routeCosts[i] !== null && i !== cheapestRouteIndex && <span className="ml-1 text-slate-400">± {routeCosts[i] === 0 ? "GRATIS" : formatMoney(routeCosts[i]!)}</span>}
                     {(plan.route.trafficDelayMin ?? 0) > 0 && (
                       <span className={plan.route.trafficDelayMin! >= 20 ? "text-red-400" : "text-amber-400"}>
                         {" "}· +{plan.route.trafficDelayMin} min file
