@@ -720,7 +720,16 @@ export const setSiteFeatureSetting = createServerFn({ method: "POST" })
     const user = await getCurrentD1User();
     if (!user?.is_admin) throw new Error("Alleen een beheerder kan functies wijzigen.");
     const { getD1 } = await import("./d1.server");
+    const details = JSON.stringify({enabled:data.enabled,reason:data.reason.trim()});
     await getD1().prepare("INSERT INTO admin_audit_log (id,user_id,action,target_count,details) VALUES (?,?,?,?,?)")
-      .bind(crypto.randomUUID(),user.id,siteFeatureAction(data.feature),0,JSON.stringify({enabled:data.enabled,reason:data.reason.trim()})).run();
+      .bind(crypto.randomUUID(),user.id,siteFeatureAction(data.feature),0,details).run();
+    const legacyAction: Partial<Record<SiteFeatureId,string>> = {
+      self_route: "route_feature_self_route",
+      traffic_files: "route_feature_traffic_files",
+      cheapest_route: "route_feature_cheapest_route",
+    };
+    const legacy = legacyAction[data.feature];
+    if (legacy) await getD1().prepare("INSERT INTO admin_audit_log (id,user_id,action,target_count,details) VALUES (?,?,?,?,?)")
+      .bind(crypto.randomUUID(),user.id,legacy,0,details).run();
     return { feature:data.feature, enabled:data.enabled, reason:data.reason.trim() };
   });
