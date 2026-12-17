@@ -323,7 +323,7 @@ function SelfRouteBuilder({
     .map((vehicle) => vehicle.yearFrom)
     .filter((year): year is number => typeof year === "number" && Number.isFinite(year))))
     .sort((a, b) => a - b);
-  // Alleen jaren met een ingevuld zomer- of winterpraktijkbereik tellen als profieljaar.
+  // Alle ingevulde profielwaarden bepalen welke bouwjaren beschikbaar zijn.
   const validProfileYears = profileYears;
   const minVehicleYear = validProfileYears[0] ?? minYearForModel(selectedModel);
   const maxVehicleYear = new Date().getFullYear();
@@ -1151,10 +1151,10 @@ export default function InputPanel({
               <input
                 type="number"
                 min={minYear}
-                max={validProfileYears.length ? validProfileYears[validProfileYears.length - 1] : maxYear}
+                max={maxYear}
                 value={modelYear}
                 onChange={(e) => onModelYearChange(parseInt(e.target.value) || minYear)}
-                onBlur={(e) => { const y = parseInt(e.target.value) || minYear; onModelYearChange(nearestProfileYear(Math.max(minYear, Math.min(validProfileYears.length ? validProfileYears[validProfileYears.length - 1] : maxYear, y)))); }}
+                onBlur={(e) => { const y = parseInt(e.target.value) || minYear; onModelYearChange(nearestProfileYear(Math.max(minYear, Math.min(maxYear, y)))); }}
                 className="w-full bg-slate-800/70 border border-slate-600/50 rounded-lg px-2 py-1.5 text-sm text-white"
               />
             </div>}
