@@ -8,6 +8,8 @@ export type TrafficSegment = {
   /** Index in de polyline waar het trage stuk eindigt. */
   endIndex: number;
   severity: "slow" | "jam";
+  /** Geschatte extra reistijd voor dit afzonderlijke knelpunt. */
+  delayMin: number;
 };
 
 export type TrafficRoute = {
@@ -174,7 +176,11 @@ export const fetchTrafficRoutes = createServerFn({ method: "POST" })
       if (current.ratio >= 1.25) {
         const startIndex = i === 0 ? 0 : Math.floor((valid[i - 1].sample.routeIndex + current.sample.routeIndex) / 2);
         const endIndex = i === valid.length - 1 ? coordinates.length - 1 : Math.max(startIndex + 1, Math.ceil((current.sample.routeIndex + valid[i + 1].sample.routeIndex) / 2));
-        slowSegments.push({ startIndex, endIndex: Math.min(coordinates.length - 1, endIndex), severity: current.ratio >= 1.8 ? "jam" : "slow" });
+        const boundedEnd = Math.min(coordinates.length - 1, endIndex);
+        const segmentDistanceKm = trafficDistanceKm(coordinates[startIndex], coordinates[boundedEnd]);
+        const segmentBaseTimeMin = distanceKm > 0 ? (segmentDistanceKm / distanceKm) * baseTimeMin : 0;
+        const delayMin = Math.max(1, Math.round(segmentBaseTimeMin * (current.ratio - 1)));
+        slowSegments.push({ startIndex, endIndex: boundedEnd, severity: current.ratio >= 1.8 ? "jam" : "slow", delayMin });
       }
     }
     const averageSlowFactor = weightedDistance > 0 ? weightedSlowFactor / weightedDistance : 1;
@@ -183,6 +189,7 @@ export const fetchTrafficRoutes = createServerFn({ method: "POST" })
       const previous = merged[merged.length - 1];
       if (previous && segment.startIndex <= previous.endIndex + 2 && previous.severity === segment.severity) {
         previous.endIndex = Math.max(previous.endIndex, segment.endIndex);
+        previous.delayMin += segment.delayMin;
       } else merged.push({ ...segment });
       return merged;
     }, []);
