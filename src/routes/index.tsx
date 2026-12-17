@@ -1949,7 +1949,7 @@ function Index() {
           waypoints: waypoints.filter((point) => !point.corridor).slice(0, 20).map((point) => ({ lat: point.lat, lng: point.lng })),
           avoidHighways: false,
           alternatives: false,
-        }}).then((routes) => routes?.[0] ?? null).catch((error: unknown) => { setTrafficProviderError(error instanceof Error ? error.message : "Files konden niet worden opgehaald."); return null; });
+        }}).then((routes) => { setTrafficProviderError(null); return routes?.[0] ?? null; }).catch((error: unknown) => { setTrafficProviderError(error instanceof Error ? error.message : "Files konden niet worden opgehaald."); return null; });
         if (traffic && traffic.totalDistanceKm > 0 && traffic.totalTimeMin > 0) {
           avgSpeedKmh = (traffic.totalDistanceKm / traffic.totalTimeMin) * 60;
         }
@@ -2094,7 +2094,7 @@ function Index() {
           waypoints: extraWaypoints.filter((point) => !point.corridor).slice(0, 20).map((point) => ({ lat: point.lat, lng: point.lng })),
           avoidHighways: false,
           alternatives: false,
-        }}).then((routes) => routes?.[0] ?? null).catch((error: unknown) => { setTrafficProviderError(error instanceof Error ? error.message : "Files konden niet worden opgehaald."); return null; })
+        }}).then((routes) => { setTrafficProviderError(null); return routes?.[0] ?? null; }).catch((error: unknown) => { setTrafficProviderError(error instanceof Error ? error.message : "Files konden niet worden opgehaald."); return null; })
       : null;
     const speedDistanceKm = trafficRouteForEnergy?.totalDistanceKm ?? base.route.totalDistanceKm;
     const ferryDurationMin = (base.route.ferrySegments ?? []).reduce((sum, segment) => sum + segment.durationMin, 0);
@@ -2268,7 +2268,7 @@ function Index() {
           waypoints,
           avoidHighways: false,
           alternatives: false,
-        }}).then((routes) => routes?.[0] ?? null).catch((error: unknown) => { setTrafficProviderError(error instanceof Error ? error.message : "Files konden niet worden opgehaald."); return null; });
+        }}).then((routes) => { setTrafficProviderError(null); return routes?.[0] ?? null; }).catch((error: unknown) => { setTrafficProviderError(error instanceof Error ? error.message : "Files konden niet worden opgehaald."); return null; });
         if (trafficRoute) {
           return {
             route: {
