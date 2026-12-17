@@ -661,6 +661,7 @@ export default function InputPanel({
   const canonicalTrimForBase = (key: string, base: string) => {
     const raw = key.slice(base.length).trim().toLowerCase().replace(/[^a-z0-9]+/g, " ");
     if (base === "Model S" || base === "Model X") return raw.includes("plaid") ? "Plaid" : "AWD";
+    if (raw.includes("4680")) return "AWD 4680";
     if (raw.includes("performance")) return "Performance";
     if (raw.includes("long range") && /(rwd|rear wheel)/.test(raw)) return "Long Range RWD";
     if (raw.includes("long range") || raw.includes("premium") && /\bawd\b/.test(raw) || /\bawd\b/.test(raw)) return "Long Range AWD";
