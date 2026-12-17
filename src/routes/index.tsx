@@ -3038,7 +3038,7 @@ function Index() {
     void refreshTraffic();
     const timer = window.setInterval(() => { void refreshTraffic(); }, 90000);
     return () => { active = false; window.clearInterval(timer); };
-  }, [isNavigating, useLiveTraffic, route?.coordinates, route?.totalDistanceKm, route?.totalTimeMin, startCoord, destCoord, fetchTrafficRoutesFn]);
+  }, [isNavigating, useLiveTraffic, route?.coordinates, route?.totalDistanceKm, startCoord, destCoord, fetchTrafficRoutesFn]);
 
   // Auto-reroute when off-route
   const offRouteSinceRef = useRef<number | null>(null);
