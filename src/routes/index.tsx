@@ -70,6 +70,8 @@ import { mapCloudSuperchargers, readCachedPublicSuperchargers, writeCachedPublic
 import { findThirdPartyCcsChargersAlongRoute, lookupThirdPartyCharger } from "@/lib/third-party";
 
 
+const normalizeTeslaModelName = (value: string) => value.replace(/^\\s*Tesla\\s+/i, "").replace(/\\s+/g, " ").trim();
+
 export const Route = createFileRoute("/")({
   ssr: false,
   head: () => ({
@@ -409,9 +411,9 @@ function Index() {
   const [modelYear, setModelYear] = useState<number>(2022);
   const [wheelSize, setWheelSize] = useState<number | null>(null);
   const vehicleBaseModels = ["Model Y", "Model 3", "Model S", "Model X"];
-  const baseModelForVehicleKey = (key: string) => vehicleBaseModels.find((base) => key === base || key.startsWith(base + " ")) ?? "";
+  const baseModelForVehicleKey = (key: string) => { const normalized = normalizeTeslaModelName(key); return vehicleBaseModels.find((base) => normalized === base || normalized.startsWith(base + " ")) ?? ""; };
   const canonicalVehicleTrim = (key: string, base: string) => {
-    const raw = key.slice(base.length).trim().toLowerCase().replace(/[^a-z0-9]+/g, " ");
+    const raw = normalizeTeslaModelName(key).slice(base.length).trim().toLowerCase().replace(/[^a-z0-9]+/g, " ");
     if (base === "Model S" || base === "Model X") return raw.includes("plaid") ? "Plaid" : "AWD";
     if (raw.includes("4680")) return "AWD 4680";
     if (raw.includes("performance")) return "Performance";
@@ -450,7 +452,7 @@ function Index() {
   const [manualConsumptionKWh100, setManualConsumptionKWh100] = useState(0);
   const applySavedVehicle = (vehicle: SavedVehicle) => {
     setSelectedVehicleId(vehicle.id);
-    setSelectedModel(vehicle.model_name);
+    setSelectedModel(normalizeTeslaModelName(vehicle.model_name));
     if (vehicle.model_year) setModelYear(vehicle.model_year);
     // Saved vehicle consumption is a fallback for vehicles without a catalogue
     // profile. Do not silently switch the planner to manual mode: that would
@@ -774,7 +776,7 @@ function Index() {
       if (prefs.display_density) document.documentElement.dataset.displayDensity = prefs.display_density;
       if (prefs.profile_color && /^#[0-9a-fA-F]{6}$/.test(prefs.profile_color)) document.documentElement.style.setProperty("--profile-accent", prefs.profile_color);
       if (prefs.language) changeLanguage(prefs.language);
-      if (prefs.vehicle_model && Object.prototype.hasOwnProperty.call(teslaModels, prefs.vehicle_model)) setSelectedModel(prefs.vehicle_model);
+      if (prefs.vehicle_model && Object.prototype.hasOwnProperty.call(teslaModels, prefs.vehicle_model)) setSelectedModel(normalizeTeslaModelName(prefs.vehicle_model));
       if (typeof prefs.vehicle_year === "number") setModelYear(prefs.vehicle_year);
       if (typeof prefs.consumption_kwh100 === "number") {
         setManualConsumptionKWh100(prefs.consumption_kwh100);
@@ -1357,7 +1359,7 @@ function Index() {
       setShowSelfRouteMenu(false);
       setStartCoord({ lat: data.start_lat, lng: data.start_lng });
       setDestCoord({ lat: data.end_lat, lng: data.end_lng });
-      setSelectedModel(data.model_name);
+      setSelectedModel(normalizeTeslaModelName(data.model_name));
       setBatteryPercent(data.battery_percent);
       setTrailerEnabled(Boolean(data.trailer_mode));
       setTrailerReductionPercent(data.trailer_reduction);
@@ -3067,7 +3069,7 @@ function Index() {
               }}
               superchargers={superchargers}
               vehicleModels={catalogueVehicles}
-              onModelChange={(model) => { setSelectedVehicleId(""); setSelectedModel(model); setAutoConsumption(null); setAutoConsumptionState(null); setAutoRangeKmState(null); }}
+              onModelChange={(model) => { setSelectedVehicleId(""); setSelectedModel(normalizeTeslaModelName(model)); setAutoConsumption(null); setAutoConsumptionState(null); setAutoRangeKmState(null); }}
               onBatteryChange={setBatteryPercent}
               onArrivalTargetChange={setTargetArrivalPercent}
               onChargeTargetChange={setChargeTargetPercent}
