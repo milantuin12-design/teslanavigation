@@ -490,7 +490,8 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
 </style><div class="tn-sc-popup" style="font-family:system-ui;font-size:13px;min-width:240px;color:#0f172a;">
           <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding-right:2px;">
             <div style="min-width:0;flex:1;">
-              <strong data-no-translate="true" style="font-size:15px;display:block;">${escapeHtml(superchargerTitle)}</strong>
+              <div data-no-translate="true" style="font-size:11px;font-weight:700;color:#64748b;display:block;">${escapeHtml(superchargerTitle)}</div>
+              <strong data-no-translate="true" style="font-size:15px;display:block;">${escapeHtml(charger.name)}</strong>
               ${place ? `<div style="color:#64748b;font-size:11px;">${escapeHtml(place)}</div>` : ''}
             </div>
             <button type="button" data-favorite-id="${escapeHtml(charger.id ?? '')}" aria-label="${isFavorite ? "Favoriet verwijderen" : "Favoriet maken"}" title="${isFavorite ? "Favoriet verwijderen" : "Favoriet maken"}" style="all:unset;box-sizing:border-box;flex:none;width:22px;height:22px;margin:-2px -4px 0 0;display:flex;align-items:center;justify-content:center;border:0;background:transparent;color:${isFavorite ? "#f59e0b" : "#94a3b8"};font-size:18px;line-height:1;cursor:pointer;">${isFavorite ? "★" : "☆"}</button>
