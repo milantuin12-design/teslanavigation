@@ -913,12 +913,25 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
           const slice = r.coordinates.slice(seg.startIndex, seg.endIndex + 1);
           if (slice.length < 2) continue;
           const latLngs = slice.map(([lng, lat]) => [lat, lng] as L.LatLngExpression);
-          trafficLayerRef.current.addLayer(L.polyline(latLngs, {
+          const fileLine = L.polyline(latLngs, {
             color: seg.severity === 'jam' ? '#dc2626' : '#f59e0b',
             weight: 7,
-            opacity: 0.75,
+            opacity: 0.85,
             smoothFactor: 1,
-          }));
+          });
+          const fileTitle = seg.severity === 'jam' ? 'File' : 'Langzaam verkeer';
+          const fileDelay = Math.max(1, Math.round(seg.delayMin ?? 1));
+          fileLine.bindPopup(`<div style="font:13px system-ui;min-width:170px"><strong>${fileTitle}</strong><br/>Geschatte extra reistijd: <strong>+${fileDelay} min</strong><br/><span style="color:#64748b">TomTom verkeersmeting op deze route</span></div>`);
+          trafficLayerRef.current.addLayer(fileLine);
+          const mid = slice[Math.floor(slice.length / 2)];
+          trafficLayerRef.current.addLayer(L.marker([mid[1], mid[0]], {
+            icon: L.divIcon({
+              className: '',
+              html: `<div style="background:${seg.severity === 'jam' ? '#dc2626' : '#d97706'};color:#fff;border-radius:9999px;padding:3px 8px;font:700 11px system-ui;box-shadow:0 1px 4px rgba(0,0,0,.4);white-space:nowrap">${seg.severity === 'jam' ? '🚗 File' : '⚠️ Traag'} · +${fileDelay} min</div>`,
+              iconSize: [112, 22],
+              iconAnchor: [56, 26],
+            }),
+          }).bindPopup(fileLine.getPopup()!));
           if (seg.severity === 'jam' && slice.length > worstLen) {
             worstLen = slice.length;
             const mid = slice[Math.floor(slice.length / 2)];
