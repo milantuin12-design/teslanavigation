@@ -6,6 +6,8 @@ import { teslaModels, WeatherMode, TimeMode, teslaMaxChargeKw } from '@/lib/tesl
 import type { Supercharger } from '@/lib/tesla-types';
 import type { RouteWeather } from '@/lib/energy';
 
+const normalizeTeslaModelName = (value: string) => value.replace(/^\\s*Tesla\\s+/i, "").replace(/\\s+/g, " ").trim();
+
 /** Laadwens bij een tussenstop: niet laden, planner beslist, alleen als het nodig is, of altijd laden. */
 export type WaypointChargeMode = 'none' | 'auto' | 'needed' | 'forced';
 
@@ -299,9 +301,9 @@ function SelfRouteBuilder({
   hasCcsAdapter: boolean; onCcsAdapterChange: (value: boolean) => void;
 }) {
   const vehicleBaseModels = ["Model Y", "Model 3", "Model S", "Model X"];
-  const baseModelForSelfRoute = (key: string) => vehicleBaseModels.find((base) => key === base || key.startsWith(base + " ")) ?? "";
+  const baseModelForSelfRoute = (key: string) => { const normalized = normalizeTeslaModelName(key); return vehicleBaseModels.find((base) => normalized === base || normalized.startsWith(base + " ")) ?? ""; };
   const canonicalSelfRouteTrim = (key: string, base: string) => {
-    const raw = key.slice(base.length).trim().toLowerCase().replace(/[^a-z0-9]+/g, " ");
+    const raw = normalizeTeslaModelName(key).slice(base.length).trim().toLowerCase().replace(/[^a-z0-9]+/g, " ");
     if (base === "Model S" || base === "Model X") return raw.includes("plaid") ? "Plaid" : "AWD";
     if (raw.includes("4680")) return "AWD 4680";
     if (raw.includes("performance")) return "Performance";
@@ -345,9 +347,9 @@ function SelfRouteBuilder({
   // Toon altijd de vaste uitvoeringsnamen; database-aliases mogen de
   // gekozen uitvoering niet veranderen of een verkeerde variantnaam tonen.
   const variantsForBase = (base: string) => fixedSelfRouteTrims(base).map((trim) => `${base} ${trim}`);
-  const [vehicleBaseSelection, setVehicleBaseSelection] = useState<string | null>(() => vehicleBaseModels.find((base) => selectedModel === base || selectedModel.startsWith(base + " ")) ?? null);
+  const [vehicleBaseSelection, setVehicleBaseSelection] = useState<string | null>(() => vehicleBaseModels.find((base) => normalizeTeslaModelName(selectedModel) === base || normalizeTeslaModelName(selectedModel).startsWith(base + " ")) ?? null);
   useEffect(() => {
-    setVehicleBaseSelection(vehicleBaseModels.find((base) => selectedModel === base || selectedModel.startsWith(base + " ")) ?? null);
+    setVehicleBaseSelection(vehicleBaseModels.find((base) => normalizeTeslaModelName(selectedModel) === base || normalizeTeslaModelName(selectedModel).startsWith(base + " ")) ?? null);
   }, [selectedModel]);
   const [expanded, setExpanded] = useState(true);
   const [savedDraft] = useState(() => {
@@ -657,7 +659,7 @@ export default function InputPanel({
     ...vehicleModels.filter((vehicle) => vehicle.brand.toLowerCase() === "tesla").map((vehicle) => vehicleKey(vehicle)),
   ]));
   const teslaBaseModels = ["Model Y", "Model 3", "Model S", "Model X"];
-  const baseModelForKey = (key: string) => teslaBaseModels.find((base) => key === base || key.startsWith(base + " ")) ?? "";
+  const baseModelForKey = (key: string) => { const normalized = normalizeTeslaModelName(key); return teslaBaseModels.find((base) => normalized === base || normalized.startsWith(base + " ")) ?? ""; };
   const canonicalTrimForBase = (key: string, base: string) => {
     const raw = key.slice(base.length).trim().toLowerCase().replace(/[^a-z0-9]+/g, " ");
     if (base === "Model S" || base === "Model X") return raw.includes("plaid") ? "Plaid" : "AWD";
