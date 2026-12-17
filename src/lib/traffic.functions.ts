@@ -317,10 +317,23 @@ export const fetchRouteIncidents = createServerFn({ method: "POST" })
     });
   });
 
+export type RouteTollPoint = {
+  name: string;
+  road: string;
+  country: string;
+  lat: number;
+  lng: number;
+  amount: number | null;
+  currency: string;
+  paymentMethod: string;
+  arrivalTime?: string;
+};
+
 export type RouteTollEstimate = {
   known: boolean;
   hasTolls: boolean;
   amounts: Record<string, number>;
+  tolls?: RouteTollPoint[];
   providerMessage?: string;
 };
 
@@ -348,6 +361,86 @@ export const fetchRouteTollEstimate = createServerFn({ method: "POST" })
     if (allCoordinates.length < 2) {
       return { known: false, hasTolls: false, amounts: {}, providerMessage: "Onvoldoende routepunten voor de tolschatting." };
     }
+
+    // TollGuru's complete-polyline endpoint returns individual toll locations,
+    // coordinates, road names, payment methods and prices for the exact route.
+    // Keep ferry legs separate: only road segments are sent to the toll engine.
+    const tollGuruKey = tollGuruApiKey();
+    if (tollGuruKey) {
+      const tollPoints: RouteTollPoint[] = [];
+      let totalEur = 0;
+      let totalKnown = true;
+      let anyTolls = false;
+      for (const segment of data.segments) {
+        if (!Array.isArray(segment) || segment.length < 2) continue;
+        const path = segment.map(([longitude, latitude]) => `${latitude},${longitude}`).join("|");
+        const response = await fetch("https://apis.tollguru.com/toll/v2/complete-polyline-from-mapping-service/", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-api-key": tollGuruKey, Accept: "application/json" },
+          body: JSON.stringify({ mapProvider: "osm", path, vehicle: { type: "2AxlesAuto" }, units: { currency: "EUR" } }),
+          signal: AbortSignal.timeout(25000),
+        });
+        if (!response.ok) {
+          const detail = (await response.text().catch(() => "")).replace(/\\s+/g, " ").slice(0, 180);
+          return { known: false, hasTolls: false, amounts: {}, providerMessage: `TollGuru gaf HTTP ${response.status} terug.${detail ? " " + detail : ""}` };
+        }
+        const payload = await response.json() as {
+          status?: string;
+          summary?: { currency?: string };
+          route?: {
+            hasTolls?: boolean;
+            costs?: { cash?: number | null; tag?: number | null; minimumTollCost?: number | null; maximumTollCost?: number | null };
+            tolls?: Array<{
+              name?: string; road?: string; country?: string; lat?: number; lng?: number;
+              currency?: string; type?: string; cashCost?: number | null; tagCost?: number | null;
+              licensePlateCost?: number | null; prepaidCardCost?: number | null;
+              arrival?: { time?: string };
+              start?: { name?: string; lat?: number; lng?: number; arrival?: { time?: string } };
+              end?: { name?: string; lat?: number; lng?: number; arrival?: { time?: string } };
+            }>;
+          };
+        };
+        if (payload.status && !["OK", "ok"].includes(payload.status)) {
+          return { known: false, hasTolls: false, amounts: {}, providerMessage: "TollGuru kon de tolpunten voor deze route niet berekenen." };
+        }
+        const route = payload.route;
+        const costs = route?.costs;
+        const segmentAmount = [costs?.cash, costs?.minimumTollCost, costs?.tag].find((value) => typeof value === "number" && Number.isFinite(value) && value >= 0);
+        if (route?.hasTolls || (route?.tolls?.length ?? 0) > 0) anyTolls = true;
+        if (typeof segmentAmount === "number") totalEur += segmentAmount;
+        else if (route?.hasTolls || (route?.tolls?.length ?? 0) > 0) totalKnown = false;
+        for (const toll of route?.tolls ?? []) {
+          const isTicket = /^ticketSystem/i.test(toll.type ?? "");
+          const lat = Number(isTicket ? toll.end?.lat ?? toll.start?.lat : toll.lat);
+          const lng = Number(isTicket ? toll.end?.lng ?? toll.start?.lng : toll.lng);
+          if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) continue;
+          const amount = [toll.cashCost, toll.tagCost, toll.licensePlateCost, toll.prepaidCardCost].find((value) => typeof value === "number" && Number.isFinite(value) && value >= 0);
+          const startName = toll.start?.name?.trim();
+          const endName = toll.end?.name?.trim();
+          tollPoints.push({
+            name: toll.name?.trim() || (startName && endName ? `${startName} → ${endName}` : startName || endName || "Tolpunt"),
+            road: toll.road?.trim() || "",
+            country: toll.country?.trim() || "",
+            lat,
+            lng,
+            amount: typeof amount === "number" ? amount : null,
+            currency: toll.currency || payload.summary?.currency || "EUR",
+            paymentMethod: typeof toll.cashCost === "number" ? "Contant / kaart" : typeof toll.tagCost === "number" ? "Tolbadge" : typeof toll.licensePlateCost === "number" ? "Kentekenbetaling" : "Betaalmethode niet vermeld",
+            arrivalTime: toll.arrival?.time || toll.end?.arrival?.time || toll.start?.arrival?.time,
+          });
+        }
+      }
+      if (anyTolls || totalKnown) {
+        return {
+          known: totalKnown,
+          hasTolls: anyTolls,
+          amounts: totalKnown ? { EUR: totalEur } : {},
+          tolls: tollPoints,
+          providerMessage: "Tolpunten en prijzen afkomstig van TollGuru voor de aangeleverde routegeometrie. Bedragen zijn ramingen en kunnen per betaalmethode verschillen.",
+        };
+      }
+    }
+
     const cumulative = [0];
     for (let i = 1; i < allCoordinates.length; i++) {
       cumulative.push(cumulative[i - 1] + trafficDistanceKm(allCoordinates[i - 1], allCoordinates[i]));
