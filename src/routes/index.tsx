@@ -1091,11 +1091,13 @@ function Index() {
         tollEuro += converted;
       }
     }
-    // Tel een gevonden indicatieve veerbootprijs en tol bij laad-/parkeerkosten op.
-    if (base === null && plan.stops.length > 0) return null;
-    if (!hasFerry && base === null && !(calculateTolls && plan.tollEstimate?.known)) return null;
-    if (hasFerry && base === null && plan.stops.length === 0) return (ferryStartingPrice ?? 0) + tollEuro;
-    return (base ?? 0) + (ferryStartingPrice ?? 0) + tollEuro;
+    // Onbekende kosten mogen een route nooit kunstmatig goedkoop maken.
+    // Een route zonder laadstops heeft €0 laad-/parkeerkosten; een veerboot
+    // zonder bekende prijs blijft daarentegen een onvolledige kostenraming.
+    if (hasFerry && ferryStartingPrice == null) return null;
+    const knownChargingAndParkingCost = base ?? (plan.stops.length === 0 ? 0 : null);
+    if (knownChargingAndParkingCost === null) return null;
+    return knownChargingAndParkingCost + (ferryStartingPrice ?? 0) + tollEuro;
   });
   const selectedTollEstimate = routeOptions[selectedRouteIndex]?.tollEstimate;
   const selectedTollCostEUR = (() => {
