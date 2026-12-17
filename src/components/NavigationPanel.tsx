@@ -119,22 +119,39 @@ export default function NavigationPanel({
         {routeChangedStops && <div className="rounded-2xl border border-amber-300/30 bg-amber-400/95 px-4 py-3 text-slate-950 shadow-xl"><div className="text-sm font-black">Route automatisch aangepast</div><div className="mt-1 text-xs">{routeChangedStops.length ? routeChangedStops.map((stop, i) => `${i + 1}. ${stop.charger.name} · laden tot ${stop.batteryAfter}%`).join(' • ') : 'Je hebt geen laadstops meer nodig.'}</div></div>}
       </div>
 
-      <div className="pointer-events-auto mx-auto w-full max-w-[560px] space-y-1.5">
-        {nextChargingStop && <div className="flex items-center gap-3 rounded-xl border border-amber-300/20 bg-[#07111f]/80 px-3 py-2 text-white shadow-[0_12px_35px_rgba(0,0,0,.38)] backdrop-blur-2xl"><div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-amber-400/15 text-amber-300"><Zap size={19} /></div><div className="min-w-0 flex-1"><div className="text-[9px] font-extrabold uppercase tracking-[.18em] text-amber-300">Volgende Supercharger</div><div className="truncate text-sm font-bold">{nextChargingStop.stop.charger.name}</div><div className="text-[10px] text-slate-300">{formatKm(nextChargingStop.kmFromHere)} · {formatMin(nextChargingStop.etaMin)} · aankomst ~{Math.round(nextChargingStop.arrivalPercent)}%</div></div><ChevronRight size={18} className="text-slate-400" /></div>}
+      <div className="pointer-events-auto mx-auto w-full max-w-[560px] space-y-2">
         {rangeWarning && <div role="alert" className="flex items-start gap-2 rounded-xl border border-amber-300/40 bg-amber-500/95 px-3 py-2 text-slate-950 shadow-xl"><AlertTriangle size={18} className="mt-0.5 shrink-0"/><div className="text-xs font-semibold leading-snug">{rangeWarning}</div></div>}
-        <div className="rounded-xl border border-white/10 bg-[#07111f]/80 p-2 text-white shadow-[0_18px_55px_rgba(0,0,0,.38)] backdrop-blur-xl sm:p-4">
-          <div className="mb-1.5 flex items-center justify-between gap-3"><div className="text-[10px] font-extrabold uppercase tracking-[.2em] text-slate-400">Ritoverzicht</div><div className="text-xs font-bold text-cyan-300">{Math.round(progress)}% afgelegd</div></div>
-          <div className="h-1.5 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-gradient-to-r from-cyan-400 via-blue-400 to-emerald-300 transition-[width] duration-500" style={{ width: `${progress}%` }} /></div>
-          <div className="mt-2 grid grid-cols-3 gap-2">
-            <div><div className="flex items-center gap-1 text-[9px] font-bold uppercase tracking-wider text-slate-400"><Clock size={11} /> Aankomst</div><div className="mt-0.5 text-lg font-black tabular-nums sm:text-xl">{destination ? arrivalClock(destination.etaMin) : '--:--'}</div><div className="text-[10px] text-slate-400">{destination ? formatMin(destination.etaMin) + ' resterend' : 'ETA'}</div></div>
-            <div><div className="flex items-center gap-1 text-[9px] font-bold uppercase tracking-wider text-slate-400"><MapPin size={11} /> Afstand</div><div className="mt-0.5 text-lg font-black tabular-nums sm:text-xl">{destination ? formatKm(destination.kmFromHere) : '--'}</div><div className="text-[10px] text-slate-400">tot bestemming</div></div>
-            <div><div className="flex items-center gap-1 text-[9px] font-bold uppercase tracking-wider text-slate-400"><BatteryCharging size={11} /> Batterij</div><div className={`mt-0.5 text-lg font-black tabular-nums sm:text-xl ${(destination?.arrivalPercent ?? 50) < 5 ? 'text-rose-400' : 'text-emerald-300'}`}>{destination ? `~${Math.round(destination.arrivalPercent)}%` : '--'}</div><div className="text-[10px] text-slate-400">bij aankomst</div></div>
+        {destination && <div className="rounded-xl border border-white/10 bg-[#07111f]/75 px-3 py-2 text-white shadow-[0_12px_35px_rgba(0,0,0,.32)] backdrop-blur-xl">
+          <div className="text-[9px] font-extrabold uppercase tracking-[.18em] text-slate-400">Eindbestemming</div>
+          <div className="mt-0.5 truncate text-sm font-bold">{steps[steps.length - 1]?.name || 'Bestemming'}</div>
+          <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-[10px] text-slate-300">
+            <span><Clock size={11} className="mr-1 inline" />{arrivalClock(destination.etaMin)}</span>
+            <span>{formatMin(destination.etaMin)}</span>
+            <span><MapPin size={11} className="mr-1 inline" />{formatKm(destination.kmFromHere)}</span>
           </div>
-          <div className="mt-2 flex items-center justify-between border-t border-white/10 pt-2">
-            <div className="flex items-center gap-2 text-[10px] text-slate-300"><Battery size={14} className="text-emerald-300" /> Batterij bij vertrek</div>
-            {editingBattery ? <div className="flex items-center gap-1.5"><input type="number" min={1} max={100} value={batteryDraft} onChange={(e) => setBatteryDraft(parseInt(e.target.value) || 0)} className="w-16 rounded-lg border border-white/15 bg-slate-900 px-2 py-1.5 text-sm" autoFocus /><button onClick={() => { onBatteryChange(Math.max(1, Math.min(100, batteryDraft))); setEditingBattery(false); }} className="rounded-lg bg-emerald-400 px-2.5 py-1.5 text-[10px] font-bold text-slate-950">Opslaan</button><button onClick={() => { setBatteryDraft(currentBattery); setEditingBattery(false); }} className="rounded-lg bg-white/10 px-2 py-1.5 text-[10px]">Annuleer</button></div> : <button onClick={() => { setBatteryDraft(currentBattery); setEditingBattery(true); }} className="text-sm font-black text-white">{currentBattery}% <span className="text-[10px] font-medium text-slate-400">aanpassen</span>{estimatedBattery !== null && <span className="ml-2 text-[10px] font-medium text-emerald-300">nu verwacht ~{Math.round(estimatedBattery)}%</span>}</button>}
+        </div>}
+        {nextChargingStop && <div className="rounded-2xl border border-amber-300/25 bg-gradient-to-br from-[#182a3b]/95 via-[#0b1b2b]/95 to-[#07111f]/95 px-4 py-3 text-white shadow-[0_18px_55px_rgba(0,0,0,.48)] backdrop-blur-2xl">
+          <div className="flex items-center gap-3">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-400/15 text-amber-300"><Zap size={25} /></div>
+            <div className="min-w-0 flex-1">
+              <div className="text-[10px] font-extrabold uppercase tracking-[.18em] text-amber-300">Volgende Supercharger</div>
+              <div className="truncate text-lg font-black">{nextChargingStop.stop.charger.name}</div>
+              <div className="mt-0.5 text-xs text-slate-300">{formatKm(nextChargingStop.kmFromHere)} · {formatMin(nextChargingStop.etaMin)}</div>
+            </div>
+            <ChevronRight size={21} className="shrink-0 text-slate-400" />
           </div>
-        </div>
+          <div className="mt-3 flex items-end justify-between border-t border-white/10 pt-2.5">
+            <div>
+              <div className="text-[9px] font-bold uppercase tracking-[.16em] text-slate-400">Batterij bij aankomst</div>
+              <div className={`mt-0.5 text-4xl font-black leading-none tabular-nums ${nextChargingStop.arrivalPercent < 5 ? 'text-rose-400' : 'text-emerald-300'}`}>~{Math.round(nextChargingStop.arrivalPercent)}%</div>
+            </div>
+            <div className="text-right">
+              <div className="text-[9px] text-slate-400">Batterij bij vertrek</div>
+              {editingBattery ? <div className="mt-1 flex items-center gap-1"><input type="number" min={1} max={100} value={batteryDraft} onChange={(e) => setBatteryDraft(parseInt(e.target.value) || 0)} className="w-14 rounded-lg border border-white/15 bg-slate-900 px-2 py-1 text-sm" autoFocus /><button onClick={() => { onBatteryChange(Math.max(1, Math.min(100, batteryDraft))); setEditingBattery(false); }} className="rounded-lg bg-emerald-400 px-2 py-1 text-[10px] font-bold text-slate-950">OK</button></div> : <button onClick={() => { setBatteryDraft(currentBattery); setEditingBattery(true); }} className="mt-0.5 text-sm font-black text-white">{currentBattery}% <span className="text-[10px] font-medium text-slate-400">aanpassen</span></button>}
+              {estimatedBattery !== null && <div className="mt-0.5 text-[10px] text-emerald-300">Nu verwacht ~{Math.round(estimatedBattery)}%</div>}
+            </div>
+          </div>
+        </div>}
       </div>
     </div>
   );
