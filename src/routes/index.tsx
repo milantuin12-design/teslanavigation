@@ -3463,9 +3463,10 @@ function Index() {
                     Kostenvergelijking niet beschikbaar: niet alle routeprijzen zijn bekend.
                   </div>
                 ) : (
-                  <div className="relative overflow-hidden rounded-lg border border-slate-700 bg-slate-900/75 px-2.5 py-1 text-xs text-slate-400">
-                    <span className="blur-[2px] opacity-60">Goedkoopst mogelijke route · totale reistijd · totale kosten</span>
-                    <span className="absolute inset-0 flex items-center justify-center gap-1.5 bg-slate-950/60 font-semibold text-slate-200"><Lock size={13} /> Staat op slot</span>
+                  <div className="rounded-lg border border-amber-500/30 bg-amber-950/20 px-2.5 py-2 text-xs text-slate-200">
+                    <div className="font-semibold">Goedkoopst mogelijke route</div>
+                    <div className="mt-1 font-semibold text-amber-300">Functie Niet Beschikbaar</div>
+                    {siteFeatures?.cheapest_route?.reason?.trim() && <div className="mt-1 text-slate-300">{siteFeatures.cheapest_route.reason}</div>}
                   </div>
                 )}
                 {quietestRouteIndex >= 0 && <button onClick={() => handleSelectRoute(quietestRouteIndex)} className="rounded-lg bg-emerald-500/15 px-2.5 py-1 text-xs font-semibold text-emerald-200 hover:bg-emerald-500/25">Kies rustigste route</button>}
