@@ -203,6 +203,120 @@ export const fetchTrafficRoutes = createServerFn({ method: "POST" })
   });
 
 
+
+export type RouteIncident = {
+  id: string;
+  category: number;
+  description: string;
+  road: string;
+  from: string;
+  to: string;
+  startTime: string | null;
+  endTime: string | null;
+  delayMin: number | null;
+  lengthKm: number;
+  timeValidity: "present" | "future";
+  probability: string;
+};
+
+/** Haalt actuele én geplande TomTom-incidenten op die daadwerkelijk langs de route liggen. */
+export const fetchRouteIncidents = createServerFn({ method: "POST" })
+  .inputValidator((raw: unknown) => trafficInput.parse(raw))
+  .handler(async ({ data }): Promise<RouteIncident[]> => {
+    const key = tomtomApiKey();
+    if (!key) throw new Error("TOMTOM_API_KEY ontbreekt voor verkeersincidenten.");
+    const coordinates = data.routeCoordinates;
+    const cumulative = [0];
+    for (let i = 1; i < coordinates.length; i++) {
+      cumulative.push(cumulative[i - 1] + trafficDistanceKm(coordinates[i - 1], coordinates[i]));
+    }
+    const totalKm = cumulative[cumulative.length - 1];
+    if (!Number.isFinite(totalKm) || totalKm <= 0) return [];
+    const boxCount = Math.max(1, Math.min(24, Math.ceil(totalKm / 140)));
+    const boxes: string[] = [];
+    for (let n = 0; n < boxCount; n++) {
+      const fromKm = totalKm * n / boxCount;
+      const toKm = totalKm * (n + 1) / boxCount;
+      let first = cumulative.findIndex((value) => value >= fromKm);
+      let last = cumulative.findIndex((value) => value >= toKm);
+      if (first < 0) first = coordinates.length - 1;
+      if (last < 0) last = coordinates.length - 1;
+      const slice = coordinates.slice(Math.max(0, first - 1), Math.min(coordinates.length, last + 2));
+      if (!slice.length) continue;
+      const lngs = slice.map((point) => point[0]);
+      const lats = slice.map((point) => point[1]);
+      const midLat = (Math.min(...lats) + Math.max(...lats)) / 2;
+      const padLat = 0.10;
+      const padLng = 0.10;
+      const minLon = Math.min(...lngs) - padLng;
+      const maxLon = Math.max(...lngs) + padLng;
+      const minLat = Math.min(...lats) - padLat;
+      const maxLat = Math.max(...lats) + padLat;
+      const areaKm2 = (maxLon - minLon) * 111.32 * Math.cos(midLat * Math.PI / 180) * (maxLat - minLat) * 111.32;
+      if (areaKm2 <= 10000) boxes.push([minLon, minLat, maxLon, maxLat].join(","));
+    }
+    const uniqueBoxes = [...new Set(boxes)];
+    const routeSamples = coordinates.filter((_, index) => index % Math.max(1, Math.ceil(coordinates.length / 2500)) === 0);
+    const distanceToRoute = (point: [number, number]) => routeSamples.reduce((best, sample) => Math.min(best, trafficDistanceKm(point, sample)), Infinity);
+    type IncidentResponse = {
+      incidents?: {
+        geometry?: { type?: string; coordinates?: [number, number] | [number, number][] };
+        properties?: {
+          id?: string; iconCategory?: number; events?: { description?: string }[];
+          startTime?: string | null; endTime?: string | null; from?: string; to?: string;
+          length?: number; delay?: number | null; roadNumbers?: string[];
+          timeValidity?: "present" | "future"; probabilityOfOccurrence?: string;
+        };
+      }[];
+    };
+    const fields = "{incidents{type,geometry{type,coordinates},properties{id,iconCategory,events{description},startTime,endTime,from,to,length,delay,roadNumbers,timeValidity,probabilityOfOccurrence}}}";
+    const found = new Map<string, RouteIncident>();
+    for (let offset = 0; offset < uniqueBoxes.length; offset += 4) {
+      const batch = uniqueBoxes.slice(offset, offset + 4);
+      const responses = await Promise.all(batch.map(async (bbox) => {
+        const url = new URL("https://api.tomtom.com/traffic/services/5/incidentDetails");
+        url.searchParams.set("key", key);
+        url.searchParams.set("bbox", bbox);
+        url.searchParams.set("fields", fields);
+        url.searchParams.set("language", "nl-NL");
+        url.searchParams.set("categoryFilter", "Jam,RoadWorks,LaneClosed,RoadClosed,Accident");
+        url.searchParams.set("timeValidityFilter", "present,future");
+        const response = await fetch(url.toString(), { signal: AbortSignal.timeout(10000) });
+        if (!response.ok) throw new Error(`TomTom Incident API gaf HTTP ${response.status}.`);
+        return await response.json() as IncidentResponse;
+      }));
+      for (const response of responses) {
+        for (const incident of response.incidents ?? []) {
+          const p = incident.properties;
+          const raw = incident.geometry?.coordinates;
+          if (!p?.id || !raw) continue;
+          const points: [number, number][] = Array.isArray(raw[0]) ? raw as [number, number][] : [raw as [number, number]];
+          if (!points.some((point) => distanceToRoute(point) <= 3.5)) continue;
+          const category = Number(p.iconCategory ?? 0);
+          if (![1, 6, 7, 8, 9].includes(category)) continue;
+          found.set(p.id, {
+            id: p.id,
+            category,
+            description: p.events?.map((event) => event.description).filter(Boolean).join(" · ") || (category === 9 ? "Wegwerkzaamheden" : category === 6 ? "File" : "Verkeersincident"),
+            road: (p.roadNumbers ?? []).join(", "),
+            from: p.from ?? "",
+            to: p.to ?? "",
+            startTime: p.startTime ?? null,
+            endTime: p.endTime ?? null,
+            delayMin: typeof p.delay === "number" ? Math.max(0, Math.round(p.delay / 60)) : null,
+            lengthKm: Number.isFinite(p.length) ? Math.max(0, p.length! / 1000) : 0,
+            timeValidity: p.timeValidity === "future" ? "future" : "present",
+            probability: p.probabilityOfOccurrence ?? "unknown",
+          });
+        }
+      }
+    }
+    return [...found.values()].sort((a, b) => {
+      if (a.timeValidity !== b.timeValidity) return a.timeValidity === "future" ? -1 : 1;
+      return (a.startTime ?? "").localeCompare(b.startTime ?? "");
+    });
+  });
+
 export type RouteTollEstimate = {
   known: boolean;
   hasTolls: boolean;
