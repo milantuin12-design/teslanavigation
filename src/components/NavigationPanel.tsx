@@ -87,7 +87,7 @@ export default function NavigationPanel({
 
   return (
     <div className="pointer-events-none fixed inset-0 z-[6000] flex flex-col justify-between p-2 pt-[max(6px,env(safe-area-inset-top))] pb-[max(6px,env(safe-area-inset-bottom))] sm:p-3">
-      <div className="pointer-events-auto mx-auto w-full max-w-[560px] space-y-1.5">
+      <div className="pointer-events-auto mx-auto w-full max-w-[390px] space-y-1">
         <div className="flex items-center justify-between rounded-xl border border-white/10 bg-[#07111f]/75 px-3 py-1.5 text-white shadow-[0_12px_40px_rgba(0,0,0,.38)] backdrop-blur-2xl">
           <div className="flex min-w-0 items-center gap-2.5">
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-cyan-400/15 text-cyan-300"><NavIcon size={19} /></div>
@@ -100,15 +100,15 @@ export default function NavigationPanel({
           </div>
         </div>
 
-        <div className="overflow-hidden rounded-2xl border border-white/15 bg-gradient-to-br from-[#102b50]/85 via-[#0a1c35]/85 to-[#07111f]/85 text-white shadow-[0_18px_55px_rgba(0,0,0,.48)] backdrop-blur-2xl">
-          <div className="flex items-center justify-between gap-3 px-3 pt-2 sm:px-4">
+        <div className="overflow-hidden rounded-xl border border-white/15 bg-gradient-to-br from-[#102b50]/85 via-[#0a1c35]/85 to-[#07111f]/85 text-white shadow-[0_10px_30px_rgba(0,0,0,.38)] backdrop-blur-2xl">
+          <div className="flex items-center justify-between gap-3 px-2.5 pt-1.5 sm:px-3">
             <div className="text-[9px] font-extrabold uppercase tracking-[.18em] text-cyan-200/80">Volgende manoeuvre</div>
             <div className="max-w-[55%] truncate rounded-full border border-white/10 bg-white/[.07] px-2 py-0.5 text-[9px] font-semibold text-slate-200">{currentStep?.name || 'Route volgen'}</div>
           </div>
-          <div className="flex items-center gap-3 px-3 pb-2.5 pt-1.5 sm:gap-4 sm:px-4 sm:pb-3">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-cyan-200/20 bg-cyan-300/10 shadow-inner sm:h-14 sm:w-14">{currentStep ? getManeuverIcon(currentStep.maneuver.type, currentStep.maneuver.modifier, 34) : <LocateFixed size={34} />}</div>
+          <div className="flex items-center gap-3 px-2.5 pb-2 pt-1 sm:gap-3 sm:px-3 sm:pb-2">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-cyan-200/20 bg-cyan-300/10 shadow-inner sm:h-10 sm:w-10">{currentStep ? getManeuverIcon(currentStep.maneuver.type, currentStep.maneuver.modifier, 25) : <LocateFixed size={25} />}</div>
             <div className="min-w-0 flex-1">
-              <div className="text-[26px] font-black leading-none tracking-[-.04em] sm:text-[30px]">{formatNavigationDistance(liveDistance)}</div>
+              <div className="text-[22px] font-black leading-none tracking-[-.04em] sm:text-[24px]">{formatNavigationDistance(liveDistance)}</div>
               <div className="mt-1 text-sm font-bold leading-tight sm:text-base">{currentStep ? getManeuverText(currentStep.maneuver.type, currentStep.maneuver.modifier, currentStep.name) : 'Volg de route'}</div>
               {nextStep && <div className="mt-1 flex items-center gap-1 text-[10px] text-slate-300"><ChevronRight size={13} className="text-cyan-300" /> Daarna: {getManeuverText(nextStep.maneuver.type, nextStep.maneuver.modifier, nextStep.name)}</div>}
             </div>
@@ -117,7 +117,7 @@ export default function NavigationPanel({
         {routeChangedStops && <div className="rounded-2xl border border-amber-300/30 bg-amber-400/95 px-4 py-3 text-slate-950 shadow-xl"><div className="text-sm font-black">Route automatisch aangepast</div><div className="mt-1 text-xs">{routeChangedStops.length ? routeChangedStops.map((stop, i) => `${i + 1}. ${stop.charger.name} · laden tot ${stop.batteryAfter}%`).join(' • ') : 'Je hebt geen laadstops meer nodig.'}</div></div>}
       </div>
 
-      <div className="pointer-events-auto mx-auto w-full max-w-[560px] space-y-2">
+      <div className="pointer-events-auto mx-auto w-full max-w-[390px] space-y-1.5">
         {rangeWarning && <div role="alert" className="flex items-start gap-2 rounded-xl border border-amber-300/40 bg-amber-500/95 px-3 py-2 text-slate-950 shadow-xl"><AlertTriangle size={18} className="mt-0.5 shrink-0"/><div className="text-xs font-semibold leading-snug">{rangeWarning}</div></div>}
         {destination && <div className="rounded-xl border border-white/10 bg-[#07111f]/75 px-3 py-2 text-white shadow-[0_12px_35px_rgba(0,0,0,.32)] backdrop-blur-xl">
           <div className="text-[9px] font-extrabold uppercase tracking-[.18em] text-slate-400">Eindbestemming</div>
@@ -128,20 +128,20 @@ export default function NavigationPanel({
             <span><MapPin size={11} className="mr-1 inline" />{formatKm(destination.kmFromHere)}</span>
           </div>
         </div>}
-        {nextChargingStop && <div className="rounded-2xl border border-amber-300/25 bg-gradient-to-br from-[#182a3b]/95 via-[#0b1b2b]/95 to-[#07111f]/95 px-4 py-3 text-white shadow-[0_18px_55px_rgba(0,0,0,.48)] backdrop-blur-2xl">
+        {nextChargingStop && <div className="rounded-xl border border-amber-300/25 bg-gradient-to-br from-[#182a3b]/95 via-[#0b1b2b]/95 to-[#07111f]/95 px-2.5 py-2 text-white shadow-[0_10px_30px_rgba(0,0,0,.38)] backdrop-blur-2xl">
           <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-400/15 text-amber-300"><Zap size={25} /></div>
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-amber-400/15 text-amber-300"><Zap size={19} /></div>
             <div className="min-w-0 flex-1">
               <div className="text-[10px] font-extrabold uppercase tracking-[.18em] text-amber-300">Volgende Supercharger</div>
-              <div className="truncate text-lg font-black">{nextChargingStop.stop.charger.name}</div>
-              <div className="mt-0.5 text-xs text-slate-300">{formatKm(nextChargingStop.kmFromHere)} · {formatMin(nextChargingStop.etaMin)}</div>
+              <div className="truncate text-sm font-black">{nextChargingStop.stop.charger.name}</div>
+              <div className="mt-0.5 text-[11px] font-semibold text-slate-200"><MapPin size={11} className="mr-1 inline" />{formatKm(nextChargingStop.kmFromHere)} <Clock size={11} className="mx-1 inline" />{formatMin(nextChargingStop.etaMin)}</div>
             </div>
             <ChevronRight size={21} className="shrink-0 text-slate-400" />
           </div>
-          <div className="mt-3 flex items-end justify-between border-t border-white/10 pt-2.5">
+          <div className="mt-2 flex items-center justify-between border-t border-white/10 pt-2">
             <div>
               <div className="text-[9px] font-bold uppercase tracking-[.16em] text-slate-400">Batterij bij aankomst</div>
-              <div className={`mt-0.5 text-4xl font-black leading-none tabular-nums ${nextChargingStop.arrivalPercent < 5 ? 'text-rose-400' : 'text-emerald-300'}`}>~{Math.round(nextChargingStop.arrivalPercent)}%</div>
+              <div className={`mt-0.5 text-2xl font-black leading-none tabular-nums ${nextChargingStop.arrivalPercent < 5 ? 'text-rose-400' : 'text-emerald-300'}`}>~{Math.round(nextChargingStop.arrivalPercent)}%</div>
             </div>
             <div className="text-right">
               <div className="text-[9px] text-slate-400">Batterij bij vertrek</div>
