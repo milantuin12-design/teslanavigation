@@ -461,6 +461,7 @@ function Index() {
   const [avoidParkingFee, setAvoidParkingFee] = useState(false);
   const [requireAccessibleStalls, setRequireAccessibleStalls] = useState(false);
   const [onlineTraffic, setOnlineTraffic] = useState(false);
+  const [trafficProviderError, setTrafficProviderError] = useState<string | null>(null);
   // Live files are only meaningful for an immediate departure. A selected date OR time disables them.
   const [consumptionMode, setConsumptionMode] = useState<'auto' | 'manual'>('auto');
   const [manualConsumptionKWh100, setManualConsumptionKWh100] = useState(0);
@@ -2379,6 +2380,11 @@ function Index() {
         0,
       );
       const [trafficRoute, directions] = await Promise.all([trafficRequest, directionsRequest]);
+      if (useLiveTraffic) {
+        setTrafficProviderError(trafficRoute
+          ? null
+          : "Google Routes API gaf geen verkeersroute terug. Controleer of GOOGLE_MAPS_API_KEY als Worker-secret is ingesteld en of Routes API en facturering zijn ingeschakeld.");
+      }
       if (trafficRoute) {
         finalResult = {
           route: {
