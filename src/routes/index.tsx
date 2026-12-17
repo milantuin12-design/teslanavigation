@@ -1086,7 +1086,7 @@ function Index() {
   const fastestRouteIndex = routeOptions.length ? routeOptions.reduce((best, plan, i) =>
     routeTotalMinutes(plan, i) < routeTotalMinutes(routeOptions[best], best) ? i : best, 0) : -1;
   const fewestStopsIndex = routeOptions.length ? routeOptions.reduce((best, plan, i) => plan.stops.length < routeOptions[best].stops.length ? i : best, 0) : -1;
-  const routeCosts = routeOptions.map((plan, index) => {
+  const routeCosts = routeOptions.map((plan) => {
     const base = estimateRouteCost(plan, departureDate, selectedModel, packKWh, carMaxKwOverride, eurRates);
     const hasFerry = Boolean(plan.route.ferrySegments?.length);
     // Ferryhopper geeft alleen indicatieve accommodatie-/vanafprijzen en
