@@ -225,151 +225,91 @@ type TollSegmentEstimate = {
 export const fetchRouteTollEstimate = createServerFn({ method: "POST" })
   .inputValidator((raw: unknown) => tollInput.parse(raw))
   .handler(async ({ data }): Promise<RouteTollEstimate> => {
-    const tollGuruKey = tollGuruApiKey();
-    const key = trafficApiKey();
-    if (!tollGuruKey && !key) return { known: false, hasTolls: false, amounts: {}, providerMessage: "GOOGLE_MAPS_API_KEY en TOLLGURU_API_KEY ontbreken als Worker-secrets." };
-
-    const totals: Record<string, number> = {};
-    let known = true;
-    let hasTolls = false;
-
-    const estimateSegment = async (coordinates: [number, number][]): Promise<TollSegmentEstimate> => {
-      // Google Routes levert tolprijzen maar in geselecteerde regio's. Voor
-      // Europese routes gebruiken we TollGuru TollTally wanneer de beheerder
-      // een TOLLGURU_API_KEY heeft ingesteld.
-      if (tollGuruKey) {
-        try {
-          const response = await fetch("https://apis.tollguru.com/toll/v2/complete-polyline-from-mapping-service", {
-            method: "POST",
-            headers: { "Content-Type": "application/json", "x-api-key": tollGuruKey },
-            body: JSON.stringify({ mapProvider: "osm", polyline: encodeTollPolyline(coordinates), vehicle: { type: "2AxlesEV" } }),
-            signal: AbortSignal.timeout(15000),
-          });
-          if (!response.ok) {
-            const details = await response.text().catch(() => "");
-            console.error("[TeslaNavigation] TollGuru-aanvraag mislukt:", response.status, details);
-            return { known: false, hasTolls: false, amounts: {} as Record<string, number>, providerMessage: `TollGuru gaf HTTP ${response.status} terug. Controleer TOLLGURU_API_KEY.` };
-          }
-          const json = await response.json() as {
-            status?: string;
-            summary?: { currency?: string };
-            route?: {
-              hasTolls?: boolean;
-              costs?: { cash?: number | false; minimumTollCost?: number | false };
-            };
-          };
-          if (String(json.status ?? "").toUpperCase() !== "OK" || !json.route || typeof json.route.hasTolls !== "boolean") {
-            return { known: false, hasTolls: false, amounts: {} as Record<string, number>, providerMessage: "TollGuru stuurde geen geldige tolrespons terug. Controleer de API-sleutel en het account." };
-          }
-          if (!json.route.hasTolls) {
-            return { known: true, hasTolls: false, amounts: {} as Record<string, number> };
-          }
-          const currency = String(json.summary?.currency ?? "").toUpperCase();
-          const amount = typeof json.route.costs?.cash === "number"
-            ? json.route.costs.cash
-            : typeof json.route.costs?.minimumTollCost === "number"
-              ? json.route.costs.minimumTollCost
-              : null;
-          if (!/^[A-Z]{3}$/.test(currency) || amount === null || !Number.isFinite(amount) || amount < 0) {
-            return { known: false, hasTolls: true, amounts: {} as Record<string, number> };
-          }
-          return { known: true, hasTolls: true, amounts: { [currency]: amount } };
-        } catch (error) {
-          console.error("[TeslaNavigation] TollGuru niet bereikbaar:", error);
-          return { known: false, hasTolls: false, amounts: {} as Record<string, number> };
-        }
-      }
-
-      const maxIntermediates = 8;
-      const via = Array.from({ length: Math.min(maxIntermediates, Math.max(0, coordinates.length - 2)) }, (_, index) => {
-        const fraction = (index + 1) / (Math.min(maxIntermediates, coordinates.length - 2) + 1);
-        return coordinates[Math.round(fraction * (coordinates.length - 1))];
-      });
-      const waypoint = (point: [number, number], viaPoint = false) => ({
-        location: { latLng: { latitude: point[1], longitude: point[0] } },
-        ...(viaPoint ? { via: true } : {}),
-      });
-      const body = {
-        origin: waypoint(coordinates[0]),
-        destination: waypoint(coordinates[coordinates.length - 1]),
-        intermediates: via.map((point) => waypoint(point, true)),
-        travelMode: "DRIVE",
-        extraComputations: ["TOLLS"],
-        routeModifiers: {
-          vehicleInfo: { emissionType: "ELECTRIC" },
-          avoidFerries: true,
-          avoidTolls: false,
-        },
-        languageCode: "nl-NL",
-        units: "METRIC",
-      };
-      try {
-        const response = await fetch("https://routes.googleapis.com/directions/v2:computeRoutes", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "X-Goog-Api-Key": key,
-            "X-Goog-FieldMask": "routes.travelAdvisory.tollInfo,routes.distanceMeters",
-          },
-          body: JSON.stringify(body),
-          signal: AbortSignal.timeout(9000),
-        });
-        if (!response.ok) {
-          const rawDetails = await response.text().catch(() => "");
-          console.error("[TeslaNavigation] Google toll request failed:", response.status, rawDetails);
-          let googleReason = "";
-          try {
-            const parsed = JSON.parse(rawDetails) as { error?: { message?: string; status?: string; details?: { reason?: string; metadata?: { service?: string } }[] } };
-            const message = parsed.error?.message?.trim();
-            const status = parsed.error?.status?.trim();
-            const reason = parsed.error?.details?.map((item) => item.reason).filter(Boolean).join(", ");
-            googleReason = [status, reason, message].filter(Boolean).join(" — ");
-          } catch {
-            googleReason = rawDetails.replace(/\s+/g, " ").slice(0, 280);
-          }
-          const accessHint = response.status === 403
-            ? "Controleer of de Google Routes API voor deze sleutel is ingeschakeld, facturering actief is en de API-sleutel server-side gebruik toestaat (geen HTTP-referrerbeperking)."
-            : "Controleer de Google Routes API-instellingen en API-sleutel.";
-          return {
-            known: false,
-            hasTolls: false,
-            amounts: {} as Record<string, number>,
-            providerMessage: `Google Routes gaf HTTP ${response.status} terug bij de tolberekening.${googleReason ? ` Google-melding: ${googleReason}` : ""} ${accessHint}`,
-          };
-        }
-        const json = await response.json() as {
-          routes?: { travelAdvisory?: { tollInfo?: { estimatedPrice?: {currencyCode?:string;units?:string;nanos?:number}[] } } }[];
-        };
-        const route = json.routes?.[0];
-        if (!route) return { known: false, hasTolls: false, amounts: {} as Record<string,number> };
-        const toll = route.travelAdvisory?.tollInfo;
-        // De Routes API levert tolgegevens slechts in geselecteerde gebieden.
-        // Geen tollInfo is daarom geen bewijs dat een traject tolvrij is.
-        if (!toll) return { known: false, hasTolls: false, amounts: {} as Record<string,number>, providerMessage: "Google heeft voor deze route geen tolgegevens geleverd. Voor Europese dekking is TOLLGURU_API_KEY nodig." };
-        const estimated = toll.estimatedPrice ?? [];
-        if (!estimated.length) return { known: false, hasTolls: true, amounts: {} as Record<string,number> };
-        const amounts: Record<string,number> = {};
-        for (const item of estimated) {
-          const currency = String(item.currencyCode ?? "").toUpperCase();
-          const amount = Number(item.units ?? 0) + Number(item.nanos ?? 0) / 1e9;
-          if (!/^[A-Z]{3}$/.test(currency) || !Number.isFinite(amount) || amount < 0) {
-            return { known: false, hasTolls: true, amounts: {} as Record<string,number> };
-          }
-          amounts[currency] = (amounts[currency] ?? 0) + amount;
-        }
-        return { known: true, hasTolls: true, amounts };
-      } catch {
-        return { known: false, hasTolls: false, amounts: {} as Record<string,number> };
-      }
-    };
-
-    const results = await Promise.all(data.segments.map(estimateSegment));
-    for (const result of results) {
-      if (!result.known) known = false;
-      if (result.hasTolls) hasTolls = true;
-      for (const [currency, amount] of Object.entries(result.amounts)) {
-        totals[currency] = (totals[currency] ?? 0) + amount;
-      }
+    // OpenVan.camp is a no-key public source. Its route endpoint accepts named
+    // places, not raw polylines, so reverse-geocode a small set of points along
+    // the supplied route and request the passenger-car estimate for those places.
+    // The returned route is therefore an indicative corridor estimate, not a
+    // toll-gate-exact price for the selected polyline.
+    const allCoordinates = data.segments.flat();
+    if (allCoordinates.length < 2) {
+      return { known: false, hasTolls: false, amounts: {}, providerMessage: "Onvoldoende routepunten voor de tolschatting." };
     }
-    return { known, hasTolls, amounts: totals, providerMessage: results.find((result) => result.providerMessage)?.providerMessage };
+    const cumulative = [0];
+    for (let i = 1; i < allCoordinates.length; i++) {
+      cumulative.push(cumulative[i - 1] + trafficDistanceKm(allCoordinates[i - 1], allCoordinates[i]));
+    }
+    const totalKm = cumulative[cumulative.length - 1];
+    const sampleCount = Math.max(2, Math.min(10, Math.ceil(totalKm / 180) + 1));
+    const selected: [number, number][] = [];
+    for (let n = 0; n < sampleCount; n++) {
+      const target = totalKm * n / (sampleCount - 1);
+      let index = cumulative.findIndex((value) => value >= target);
+      if (index < 1) index = 1;
+      const before = cumulative[index - 1];
+      const span = cumulative[index] - before;
+      const fraction = span > 0 ? (target - before) / span : 0;
+      const a = allCoordinates[index - 1];
+      const b = allCoordinates[index];
+      const point: [number, number] = [a[0] + (b[0] - a[0]) * fraction, a[1] + (b[1] - a[1]) * fraction];
+      if (!selected.length || trafficDistanceKm(selected[selected.length - 1], point) > 25) selected.push(point);
+    }
+    const geocode = async (point: [number, number]): Promise<string | null> => {
+      const url = new URL("https://api.bigdatacloud.net/data/reverse-geocode-client");
+      url.searchParams.set("latitude", String(point[1]));
+      url.searchParams.set("longitude", String(point[0]));
+      url.searchParams.set("localityLanguage", "en");
+      try {
+        const response = await fetch(url.toString(), { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(7000) });
+        if (!response.ok) return null;
+        const place = await response.json() as { city?: string; locality?: string; principalSubdivision?: string; countryName?: string };
+        const town = place.city || place.locality || place.principalSubdivision;
+        return town && place.countryName ? `${town}, ${place.countryName}` : null;
+      } catch { return null; }
+    };
+    const places = (await Promise.all(selected.map(geocode))).filter((place): place is string => !!place);
+    const waypoints = places.filter((place, index) => places.indexOf(place) === index).slice(0, 10);
+    if (waypoints.length < 2) {
+      return { known: false, hasTolls: false, amounts: {}, providerMessage: "OpenVan kon onvoldoende routeplaatsen herkennen om de tolprijs betrouwbaar te ramen." };
+    }
+    const url = new URL("https://openvan.camp/api/tolls/route");
+    url.searchParams.set("waypoints", waypoints.join("|"));
+    url.searchParams.set("vehicle_class", "car");
+    url.searchParams.set("locale", "en");
+    url.searchParams.set("source", "teslanavigation.milantuin12.workers.dev");
+    try {
+      const response = await fetch(url.toString(), { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(18000) });
+      if (!response.ok) {
+        const detail = await response.text().catch(() => "");
+        return { known: false, hasTolls: false, amounts: {}, providerMessage: `OpenVan.camp gaf HTTP ${response.status} terug.${detail ? " " + detail.slice(0, 180) : ""}` };
+      }
+      const result = await response.json() as {
+        total_eur?: number | null;
+        range_eur?: { min?: number; max?: number } | null;
+        partial?: boolean;
+        unknown_countries?: string[];
+        unchecked_countries?: string[];
+        items?: { amount_eur?: number | null; type?: string }[];
+      };
+      const min = Number(result.range_eur?.min);
+      const max = Number(result.range_eur?.max);
+      const total = Number(result.total_eur);
+      const hasRange = Number.isFinite(min) && Number.isFinite(max) && min >= 0 && max >= min;
+      const amount = Number.isFinite(total) && total >= 0 ? total : hasRange ? (min + max) / 2 : null;
+      if (amount === null) {
+        return { known: false, hasTolls: false, amounts: {}, providerMessage: "OpenVan.camp heeft voor deze route geen bruikbare tolraming teruggegeven." };
+      }
+      const partial = result.partial === true || (result.unknown_countries?.length ?? 0) > 0 || (result.unchecked_countries?.length ?? 0) > 0;
+      const rangeText = hasRange ? `OpenVan-raming: €${min.toFixed(2)}–€${max.toFixed(2)}.` : "OpenVan-raming.";
+      const coverageText = partial
+        ? ` Niet alle landen/trajecten zijn gedekt: ${[...(result.unknown_countries ?? []), ...(result.unchecked_countries ?? [])].join(", ") || "gedeeltelijke dekking"}.`
+        : "";
+      return {
+        known: !partial,
+        hasTolls: amount > 0 || (result.items?.length ?? 0) > 0,
+        amounts: { EUR: amount },
+        providerMessage: `${rangeText} Dit is een routecorridor-schatting op basis van herkende plaatsen, geen exacte tolpoortberekening.${coverageText} Data: OpenVan.camp (CC BY 4.0).`,
+      };
+    } catch (error) {
+      return { known: false, hasTolls: false, amounts: {}, providerMessage: error instanceof Error ? error.message : "OpenVan.camp is tijdelijk niet bereikbaar." };
+    }
   });
