@@ -1,4 +1,4 @@
-import { ArrowUp, ArrowLeft, ArrowRight, RotateCcw, Merge, Flag, Zap, MapPin, Battery, X, Compass, Navigation as NavIcon, Clock, Gauge, ChevronRight, LocateFixed, BatteryCharging, AlertTriangle } from 'lucide-react';
+import { ArrowUp, ArrowLeft, ArrowRight, RotateCcw, Merge, Flag, Zap, MapPin, X, Compass, Navigation as NavIcon, Clock, ChevronRight, LocateFixed, AlertTriangle } from 'lucide-react';
 import { useState } from 'react';
 import { ChargingStop } from '@/lib/tesla-types';
 import { formatNavigationDistance } from '@/lib/navigation-utils';
@@ -77,15 +77,13 @@ function getManeuverText(type: string, modifier?: string, name?: string): string
 export default function NavigationPanel({
   steps, currentStepIndex, distanceToNextManeuver, nextChargingStop, destination,
   currentBattery, estimatedBattery, onBatteryChange, onStop, headingUp, rangeWarning,
-  onToggleHeadingUp, routeChangedStops, currentSpeedKmh, totalDistanceKm, hasGps, gpsError,
+  onToggleHeadingUp, routeChangedStops, currentSpeedKmh, hasGps, gpsError,
 }: NavigationPanelProps) {
   const [editingBattery, setEditingBattery] = useState(false);
   const [batteryDraft, setBatteryDraft] = useState(currentBattery);
   const currentStep = steps[currentStepIndex];
   const nextStep = steps[currentStepIndex + 1];
   const liveDistance = distanceToNextManeuver ?? currentStep?.distance ?? 0;
-  const remainingKm = destination?.kmFromHere ?? totalDistanceKm;
-  const progress = totalDistanceKm > 0 ? Math.max(0, Math.min(100, ((totalDistanceKm - remainingKm) / totalDistanceKm) * 100)) : 0;
 
   return (
     <div className="pointer-events-none fixed inset-0 z-[6000] flex flex-col justify-between p-2 pt-[max(6px,env(safe-area-inset-top))] pb-[max(6px,env(safe-area-inset-bottom))] sm:p-3">
