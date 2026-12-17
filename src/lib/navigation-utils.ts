@@ -15,10 +15,13 @@ export function formatNavigationDistance(meters: number): string {
 /** Schat het extra energieverbruik per kilometer door sneller/langzamer rijden. */
 export function speedConsumptionFactor(currentSpeedKmh: number | null, referenceSpeedKmh: number): number {
   if (currentSpeedKmh === null || !Number.isFinite(currentSpeedKmh) || currentSpeedKmh < 0) return 1;
+  // GPS-ruis en stilstand (bijvoorbeeld wachten voor een verkeerslicht) mogen
+  // de resterende actieradius niet kunstmatig veranderen.
+  if (currentSpeedKmh <= 3.5) return 1;
   const reference = Number.isFinite(referenceSpeedKmh) && referenceSpeedKmh > 0
     ? Math.max(35, Math.min(120, referenceSpeedKmh))
     : 90;
   const ratio = currentSpeedKmh / reference;
-  // Rolweerstand blijft bestaan bij lage snelheid; luchtweerstand groeit kwadratisch.
+  // Rolweerstand blijft bestaan bij lage rijsnelheid; luchtweerstand groeit kwadratisch.
   return Math.max(0.72, Math.min(1.8, 0.55 + 0.45 * ratio * ratio));
 }
