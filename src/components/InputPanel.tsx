@@ -342,9 +342,9 @@ function SelfRouteBuilder({
   const fixedSelfRouteTrims = (base: string) => base === "Model S" || base === "Model X"
     ? ["AWD", "Plaid"]
     : ["RWD", "Long Range RWD", "Long Range AWD", "Performance"];
-  const variantsForBase = (base: string) => fixedSelfRouteTrims(base).map((trim) =>
-    vehicleKeys.find((key) => baseModelForSelfRoute(key) === base && canonicalSelfRouteTrim(key, base) === trim)
-      ?? `${base} ${trim}`);
+  // Toon altijd de vaste uitvoeringsnamen; database-aliases mogen de
+  // gekozen uitvoering niet veranderen of een verkeerde variantnaam tonen.
+  const variantsForBase = (base: string) => fixedSelfRouteTrims(base).map((trim) => `${base} ${trim}`);
   const [vehicleBaseSelection, setVehicleBaseSelection] = useState<string | null>(() => vehicleBaseModels.find((base) => selectedModel === base || selectedModel.startsWith(base + " ")) ?? null);
   useEffect(() => {
     setVehicleBaseSelection(vehicleBaseModels.find((base) => selectedModel === base || selectedModel.startsWith(base + " ")) ?? null);
