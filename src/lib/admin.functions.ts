@@ -406,6 +406,23 @@ export const adminListSuperchargers = createServerFn({ method: "POST" })
     return { chargers: rows.map(d1DecodeCharger) };
   });
 
+const chargerHistoryTrackedFields = ["name", "status", "total_stalls", "max_speed_kw", "charger_configs", "versions"] as const;
+function historyComparable(value: unknown): string {
+  if (typeof value === "string") { try { return JSON.stringify(JSON.parse(value)); } catch { return value; } }
+  try { return JSON.stringify(value ?? null); } catch { return String(value); }
+}
+async function recordChargerHistory(db: ReturnType<typeof getD1>, input: { id: string; name: string; action: "create" | "update" | "delete"; before?: Record<string, unknown> | null; after?: Record<string, unknown> | null }) {
+  const changed: Record<string, { from: unknown; to: unknown }> = {};
+  for (const field of chargerHistoryTrackedFields) {
+    const beforeValue = input.before?.[field] ?? null;
+    const afterValue = input.after?.[field] ?? null;
+    const differs = input.action === "create" ? afterValue !== null : input.action === "delete" ? beforeValue !== null : historyComparable(beforeValue) !== historyComparable(afterValue);
+    if (differs) changed[field] = { from: beforeValue, to: afterValue };
+  }
+  if (input.action === "update" && Object.keys(changed).length === 0) return;
+  await db.prepare("INSERT INTO charger_changes (id,charger_id,charger_name,action,changed_fields,created_at) VALUES (?,?,?,?,?,CURRENT_TIMESTAMP)")
+    .bind(crypto.randomUUID(), input.id, input.name, input.action, JSON.stringify(changed)).run();
+}
 export const adminRawUpsertCharger = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => z.record(z.unknown()).parse(input))
   .handler(async ({ data }) => {
@@ -419,8 +436,12 @@ export const adminRawUpsertCharger = createServerFn({ method: "POST" })
     const values = entries.map(([key, value]) => d1Value(key, value));
     const updates = columns.filter(key => key !== "id" && key !== "data_source" && key !== "updated_at").map(key => `${key}=excluded.${key}`).concat(["data_source='manual'","updated_at=CURRENT_TIMESTAMP"]).join(",");
     const db = getD1();
+    const before = await db.prepare("SELECT id,name,status,total_stalls,max_speed_kw,charger_configs,versions FROM superchargers WHERE id=?")
+      .bind(String(row.id)).first<Record<string, unknown>>();
     await db.prepare(`INSERT INTO superchargers (${columns.join(",")}) VALUES (${columns.map(() => "?").join(",")}) ON CONFLICT(id) DO UPDATE SET ${updates || "id=excluded.id"}`)
       .bind(...values).run();
+    const after = { ...before, ...row } as Record<string, unknown>;
+    await recordChargerHistory(db, { id: String(row.id), name: String(row.name), action: before ? "update" : "create", before: before ?? null, after });
     await d1Audit(user.id, "supercharger_upsert", 1, { id: row.id, name: row.name });
     return { id: row.id };
   });
@@ -430,8 +451,11 @@ export const adminDeleteCharger = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const user = await requireD1Admin();
     const db = getD1();
+    const before = await db.prepare("SELECT id,name,status,total_stalls,max_speed_kw,charger_configs,versions FROM superchargers WHERE id=?")
+      .bind(data.id).first<Record<string, unknown>>();
     const result = await db.prepare("DELETE FROM superchargers WHERE id = ?").bind(data.id).run();
     if (!result.meta?.changes) throw new Error("Supercharger niet gevonden.");
+    if (before) await recordChargerHistory(db, { id: data.id, name: String(before.name ?? "Onbekende locatie"), action: "delete", before, after: null });
     await d1Audit(user.id, "supercharger_delete", 1, { id: data.id });
     return { ok: true };
   });
@@ -444,6 +468,12 @@ export const adminBulkRawUpdate = createServerFn({ method: "POST" })
     const keys = Object.keys(changes);
     if (!keys.length) return { updated: 0 };
     const db = getD1();
+    const beforeRows: Record<string, unknown>[] = [];
+    for (let i=0;i<data.ids.length;i+=300) {
+      const ids=data.ids.slice(i,i+300);
+      const rows=await db.prepare("SELECT id,name,status,total_stalls,max_speed_kw,charger_configs,versions FROM superchargers WHERE id IN ("+ids.map(()=>"?").join(",")+")").bind(...ids).all<Record<string,unknown>>();
+      beforeRows.push(...(rows.results ?? []));
+    }
     const statements = [];
     for (let i=0;i<data.ids.length;i+=100) {
       const ids=data.ids.slice(i,i+100);
@@ -452,6 +482,13 @@ export const adminBulkRawUpdate = createServerFn({ method: "POST" })
       statements.push(db.prepare(`UPDATE superchargers SET ${set}, data_source='manual', updated_at=CURRENT_TIMESTAMP WHERE id IN (${ids.map(()=>"?").join(",")})`).bind(...binds));
     }
     await db.batch(statements);
+    const trackedKeys = keys.filter((key) => (chargerHistoryTrackedFields as readonly string[]).includes(key));
+    if (trackedKeys.length) {
+      for (const before of beforeRows) {
+        const after = { ...before, ...Object.fromEntries(trackedKeys.map((key) => [key, changes[key]])) };
+        await recordChargerHistory(db, { id: String(before.id), name: String(after.name ?? before.name ?? "Onbekende locatie"), action: "update", before, after });
+      }
+    }
     await d1Audit(user.id,"supercharger_bulk_update",data.ids.length,{fields:keys});
     return {updated:data.ids.length};
   });
