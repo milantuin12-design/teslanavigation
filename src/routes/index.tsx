@@ -397,7 +397,7 @@ function Index() {
   const listCatalogueFn = useServerFn(listPublishedVehicleModels);
   const fetchTrafficRoutesFn = useServerFn(fetchTrafficRoutes);
   const fetchRouteTollsFn = useServerFn(fetchRouteTollEstimate);
-  const [calculateTolls, setCalculateTolls] = useState(false);
+  const [calculateTolls, setCalculateTolls] = useState(true);
   const [siteFeatures, setSiteFeatures] = useState<SiteFeatureSettings | null>(null);
   const siteFeaturesRef = useRef<SiteFeatureSettings | null>(null);
   siteFeaturesRef.current = siteFeatures;
