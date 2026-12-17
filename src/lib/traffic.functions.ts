@@ -187,7 +187,9 @@ export const fetchRouteTollEstimate = createServerFn({ method: "POST" })
         const route = json.routes?.[0];
         if (!route) return { known: false, hasTolls: false, amounts: {} as Record<string,number> };
         const toll = route.travelAdvisory?.tollInfo;
-        if (!toll) return { known: true, hasTolls: false, amounts: {} as Record<string,number> };
+        // De Routes API levert tolgegevens slechts in geselecteerde gebieden.
+        // Geen tollInfo is daarom geen bewijs dat een traject tolvrij is.
+        if (!toll) return { known: false, hasTolls: false, amounts: {} as Record<string,number> };
         const estimated = toll.estimatedPrice ?? [];
         if (!estimated.length) return { known: false, hasTolls: true, amounts: {} as Record<string,number> };
         const amounts: Record<string,number> = {};
