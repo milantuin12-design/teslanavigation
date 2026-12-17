@@ -408,7 +408,7 @@ function Index() {
   const siteFeatureSettingsFn = useServerFn(getSiteFeatureSettings);
   useEffect(() => {
     let active = true;
-    const refresh = () => { void siteFeatureSettingsFn().then(value => { if (active) setSiteFeatures(value); }).catch(() => {}); };
+    const refresh = () => { void siteFeatureSettingsFn().then(value => { if (active) { setSiteFeatures(value); setRouteFeatures(current => ({ ...current, selfRouteEnabled: current.selfRouteEnabled && value.self_route.enabled, trafficFilesEnabled: current.trafficFilesEnabled && value.traffic_files.enabled, cheapestRouteEnabled: current.cheapestRouteEnabled && value.cheapest_route.enabled })); } }).catch(() => {}); };
     refresh();
     window.addEventListener("focus", refresh);
     return () => { active = false; window.removeEventListener("focus", refresh); };
