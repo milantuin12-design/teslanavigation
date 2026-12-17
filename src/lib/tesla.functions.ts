@@ -524,7 +524,7 @@ const routeFeatureActions = {
 export const getRouteFeatureSettings = createServerFn({ method: "GET" }).handler(async (): Promise<RouteFeatureSettings> => {
   const { getD1 } = await import("./d1.server");
   const rows = await getD1().prepare(
-    "SELECT action,details FROM admin_audit_log WHERE action IN (?,?,?) ORDER BY created_at DESC"
+    "SELECT action,details FROM admin_audit_log WHERE action IN (?,?,?) ORDER BY created_at DESC, rowid DESC"
   ).bind(...Object.values(routeFeatureActions)).all<{action:string;details:string}>();
   const result: RouteFeatureSettings = {
     selfRouteEnabled: true,
