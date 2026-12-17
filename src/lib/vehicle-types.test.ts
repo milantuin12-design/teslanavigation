@@ -61,6 +61,27 @@ describe('selectVehicleYearSpec', () => {
     expect(selectVehicleYearSpec([range2019, range2022], 2021)?.id).toBe('range-2022');
   });
 
+
+  it('prefers the fullest user-entered exact-year profile over a seeded duplicate from matching parent years', () => {
+    const seededRow = spec({ id: 'seed-2021', yearFrom: 2021, yearTo: 2021,
+      productionYearFrom: 2020, productionYearTo: 2026, batteryKWh: 82, usableKWh: 72,
+      rangeKm: 500, summerRangeKm: null, winterRangeKm: null,
+      summerConsumptionKWh100: null, winterConsumptionKWh100: null });
+    const adminRow = spec({ id: 'admin-2021', yearFrom: 2021, yearTo: 2021,
+      productionYearFrom: 2026, productionYearTo: 2026, batteryKWh: 82, usableKWh: 72,
+      summerRangeKm: 430, winterRangeKm: 330,
+      summerConsumptionKWh100: 16.4, winterConsumptionKWh100: 21.2 });
+    expect(selectVehicleYearSpec([seededRow, adminRow], 2021)?.id).toBe('admin-2021');
+  });
+
+  it('uses the nearest entered year even when its parent production years are wrong', () => {
+    const admin2021 = spec({ id: 'admin-2021', yearFrom: 2021, yearTo: 2021,
+      productionYearFrom: 2026, productionYearTo: 2026, summerConsumptionKWh100: 16.4 });
+    const seed2026 = spec({ id: 'seed-2026', yearFrom: 2026, yearTo: 2026,
+      productionYearFrom: 2020, productionYearTo: 2026, summerConsumptionKWh100: 17.8 });
+    expect(selectVehicleYearSpec([seed2026, admin2021], 2022)?.id).toBe('admin-2021');
+  });
+
   it('uses an exact admin year profile even when the parent production start is later', () => {
     const entered2021 = spec({ id: 'admin-2021', yearFrom: 2021, yearTo: 2021, productionYearFrom: 2026, productionYearTo: 2026, summerRangeKm: 420, winterRangeKm: 330 });
     const parentYear2026 = spec({ id: 'admin-2026', yearFrom: 2026, yearTo: 2026, productionYearFrom: 2026, productionYearTo: 2026, summerRangeKm: 390, winterRangeKm: 300 });
