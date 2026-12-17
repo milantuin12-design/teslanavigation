@@ -70,7 +70,7 @@ import { mapCloudSuperchargers, readCachedPublicSuperchargers, writeCachedPublic
 import { findThirdPartyCcsChargersAlongRoute, lookupThirdPartyCharger } from "@/lib/third-party";
 
 
-const normalizeTeslaModelName = (value: string) => value.replace(/^\\s*Tesla\\s+/i, "").replace(/\\s+/g, " ").trim();
+const normalizeTeslaModelName = (value: string) => value.replace(/^\s*Tesla\s+/i, "").replace(/\s+/g, " ").trim();
 
 export const Route = createFileRoute("/")({
   ssr: false,
