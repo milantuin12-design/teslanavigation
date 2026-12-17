@@ -280,6 +280,21 @@ export default function ChargingStops({ stops, allChargers = [], holidayMode = f
           </span>
         ) : <span className="text-slate-500">Files/werkzaamheden: niet meegerekend</span>}
       </div>
+      {liveTraffic && (route.trafficSegments?.length ?? 0) > 0 && (
+        <div className="mt-2 rounded-lg border border-amber-400/20 bg-amber-500/5 p-2 text-[11px]">
+          <div className="mb-1 font-semibold text-slate-200">Verkeershinder op jouw route</div>
+          <div className="space-y-1">
+            {route.trafficSegments!.map((segment, index) => (
+              <div key={`${segment.startIndex}-${segment.endIndex}-${index}`} className="flex items-center justify-between gap-3">
+                <span className="flex items-center gap-2 text-slate-300"><span className={`inline-block h-2.5 w-2.5 rounded-full ${segment.severity === 'jam' ? 'bg-red-500' : 'bg-amber-400'}`} />{segment.severity === 'jam' ? 'File' : 'Langzaam verkeer'} {index + 1}</span>
+                <strong className="shrink-0 text-amber-200">+{Math.max(1, Math.round(segment.delayMin ?? 1))} min</strong>
+              </div>
+            ))}
+          </div>
+          <div className="mt-1 text-[10px] text-slate-500">Gele lijn = langzaam verkeer · rode lijn = file. Tik op een lijn voor details.</div>
+        </div>
+      )}
+      </div>
     </div>
   );
 
