@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { decodeTrafficPolyline, trafficInput, tollInput } from "./traffic.server";
+import { getCloudflareEnv } from "./d1.server";
 
 export type TrafficSegment = {
   /** Index in de polyline waar het trage stuk begint. */
@@ -20,11 +21,14 @@ export type TrafficRoute = {
 };
 
 function trafficApiKey(): string | undefined {
-  return (
-    process.env["GOOGLE_MAPS_API_KEY"] ||
-    (import.meta.env["VITE_LOVABLE_CONNECTOR_GOOGLE_MAPS_BROWSER_KEY"] as string | undefined) ||
-    undefined
-  );
+  // Cloudflare Worker secrets are request bindings, not guaranteed to be
+  // exposed through process.env. Read the active request's secret first.
+  const workerSecret = getCloudflareEnv().GOOGLE_MAPS_API_KEY;
+  if (typeof workerSecret === "string" && workerSecret.trim()) return workerSecret.trim();
+  const processSecret = typeof process !== "undefined" ? process.env?.["GOOGLE_MAPS_API_KEY"] : undefined;
+  if (processSecret?.trim()) return processSecret.trim();
+  const browserKey = import.meta.env["VITE_LOVABLE_CONNECTOR_GOOGLE_MAPS_BROWSER_KEY"] as string | undefined;
+  return browserKey?.trim() || undefined;
 }
 
 /**
@@ -101,7 +105,7 @@ export const fetchTrafficRoutes = createServerFn({ method: "POST" })
               !Number.isFinite(secs) || secs <= 0 || secs > 30 * 24 * 60 * 60 ||
               coordinates.length < 2) return null;
           const slowSegments: TrafficSegment[] = (r.travelAdvisory?.speedReadingIntervals ?? [])
-            .filter((i) => i.speed === "TRAFFIC_JAM")
+            .filter((i) => i.speed === "SLOW" || i.speed === "TRAFFIC_JAM")
             .map((i) => ({
               startIndex: Math.max(0, i.startPolylinePointIndex ?? 0),
               endIndex: Math.min(coordinates.length - 1, (i.endPolylinePointIndex ?? coordinates.length) - 1),
