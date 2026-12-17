@@ -3128,8 +3128,10 @@ function Index() {
               </div>
             )}
             {(!route || showRouteInputs) && <div className="px-4 pt-3">
-              <button type="button" onClick={() => { setShowRouteInputs(true); setShowSelfRouteMenu(v => { setIsSelfRoute(!v); return !v; }); }} className={`w-full rounded-xl border px-4 py-3 text-sm font-bold tracking-wide transition-colors ${showSelfRouteMenu ? "border-cyan-300 bg-cyan-400/15 text-cyan-100" : "border-cyan-500/50 bg-cyan-500/10 text-cyan-200 hover:bg-cyan-500/20"}`}>
-                {showSelfRouteMenu ? "← TERUG NAAR ROUTEPLANNER" : "＋ ZELF ROUTE MAKEN"}
+              <button type="button" disabled={!routeFeatures.selfRouteEnabled} aria-disabled={!routeFeatures.selfRouteEnabled} onClick={() => { if (!routeFeatures.selfRouteEnabled) return; setShowRouteInputs(true); setShowSelfRouteMenu(v => { setIsSelfRoute(!v); return !v; }); }} className={`relative w-full overflow-hidden rounded-xl border px-4 py-3 text-sm font-bold tracking-wide transition-colors ${routeFeatures.selfRouteEnabled ? (showSelfRouteMenu ? "border-cyan-300 bg-cyan-400/15 text-cyan-100" : "border-cyan-500/50 bg-cyan-500/10 text-cyan-200 hover:bg-cyan-500/20") : "border-slate-700 bg-slate-900/80 text-slate-400 cursor-not-allowed"}`}>
+                {routeFeatures.selfRouteEnabled
+                  ? (showSelfRouteMenu ? "← TERUG NAAR ROUTEPLANNER" : "＋ ZELF ROUTE MAKEN")
+                  : <span className="relative block"><span className="blur-[2px] opacity-60">＋ ZELF ROUTE MAKEN</span><span className="absolute inset-0 flex items-center justify-center gap-2 text-slate-200"><Lock size={14} /> Staat op slot</span></span>}
               </button>
             </div>}
             {(!route || showRouteInputs) && <>
@@ -3140,6 +3142,9 @@ function Index() {
               onDestChange={setDestCoord}
               onWaypointsChange={setWaypoints}
               selfRouteOpen={showSelfRouteMenu}
+              trafficFilesEnabled={routeFeatures.trafficFilesEnabled}
+              calculateTolls={calculateTolls}
+              onCalculateTollsChange={setCalculateTolls}
               onSelfRouteSubmit={(start, dest, stops) => {
                 setIsSelfRoute(true);
                 setStartCoord({ lat: start.lat, lng: start.lng });
@@ -3390,7 +3395,16 @@ function Index() {
             )}
             {routeOptions.length > 0 && (
               <div className="glass-panel flex flex-wrap items-center gap-1.5 rounded-xl px-2 py-1.5">
-                {cheapestRouteIndex >= 0 && <button onClick={() => handleSelectRoute(cheapestRouteIndex)} className="rounded-lg bg-amber-500/15 px-2.5 py-1 text-xs font-semibold text-amber-200 hover:bg-amber-500/25">Kies goedkoopste route</button>}
+                {routeFeatures.cheapestRouteEnabled && cheapestRouteIndex >= 0 ? (
+                  <button onClick={() => handleSelectRoute(cheapestRouteIndex)} className="rounded-lg bg-amber-500/15 px-2.5 py-1 text-xs font-semibold text-amber-200 hover:bg-amber-500/25">
+                    Goedkoopst mogelijke route · {(() => { const totalMin = Math.round(routeTotalMinutes(routeOptions[cheapestRouteIndex], cheapestRouteIndex)); const h = Math.floor(totalMin / 60); const m = totalMin % 60; return h > 0 ? `${h} uur ${m} min` : `${m} min`; })()} · {routeCosts[cheapestRouteIndex] === 0 ? "GRATIS" : routeCosts[cheapestRouteIndex] == null ? "Kosten onbekend" : formatMoney(routeCosts[cheapestRouteIndex]!)}
+                  </button>
+                ) : !routeFeatures.cheapestRouteEnabled ? (
+                  <div className="relative overflow-hidden rounded-lg border border-slate-700 bg-slate-900/75 px-2.5 py-1 text-xs text-slate-400">
+                    <span className="blur-[2px] opacity-60">Goedkoopst mogelijke route · totale reistijd · totale kosten</span>
+                    <span className="absolute inset-0 flex items-center justify-center gap-1.5 bg-slate-950/60 font-semibold text-slate-200"><Lock size={13} /> Staat op slot</span>
+                  </div>
+                ) : null}
                 {quietestRouteIndex >= 0 && <button onClick={() => handleSelectRoute(quietestRouteIndex)} className="rounded-lg bg-emerald-500/15 px-2.5 py-1 text-xs font-semibold text-emerald-200 hover:bg-emerald-500/25">Kies rustigste route</button>}
                 {routeOptions.map((plan, i) => (
                   <button
@@ -3401,10 +3415,10 @@ function Index() {
                     {plan.routeLabel ?? `Route ${i + 1}`} · {plan.route.totalDistanceKm.toLocaleString('nl-NL', { maximumFractionDigits: 1 })} km · {plan.stops.length} stop{plan.stops.length === 1 ? "" : "s"} · {(() => { const totalMin = Math.round(routeTotalMinutes(plan, i)); const hours = Math.floor(totalMin / 60); const minutes = totalMin % 60; return hours > 0 ? `${hours} uur ${minutes} min totaal` : `${minutes} min totaal`; })()}
                     {i === fastestRouteIndex && <span className="ml-1 rounded bg-emerald-500/20 px-1 text-emerald-300">Snelst</span>}
                     {i === fewestStopsIndex && <span className="ml-1 rounded bg-blue-500/20 px-1 text-blue-300">Minste stops</span>}
-                    {i === cheapestRouteIndex && <span className="ml-1 rounded bg-amber-500/20 px-1 text-amber-300">Goedkoopst · {routeCosts[i] === 0 ? "GRATIS" : formatMoney(routeCosts[i]!)}</span>}
+                    {routeFeatures.cheapestRouteEnabled && i === cheapestRouteIndex && <span className="ml-1 rounded bg-amber-500/20 px-1 text-amber-300">Goedkoopst · {routeCosts[i] === 0 ? "GRATIS" : routeCosts[i] == null ? "Kosten onbekend" : formatMoney(routeCosts[i]!)}</span>}
                     {i === quietestRouteIndex && routeCrowdLevels[i] !== null && <span className="ml-1 rounded bg-emerald-500/20 px-1 text-emerald-300">Rustigst · {Math.round(routeCrowdLevels[i]!)}% drukte</span>}
                     {routeCrowdLevels[i] !== null && i !== quietestRouteIndex && <span className="ml-1 text-slate-400">± {Math.round(routeCrowdLevels[i]!)}% drukte</span>}
-                    {routeCosts[i] !== null && i !== cheapestRouteIndex && <span className="ml-1 text-slate-400">± {routeCosts[i] === 0 ? "GRATIS" : formatMoney(routeCosts[i]!)}</span>}
+                    {routeCosts[i] !== null && (!routeFeatures.cheapestRouteEnabled || i !== cheapestRouteIndex) && <span className="ml-1 text-slate-400">± {routeCosts[i] === 0 ? "GRATIS" : formatMoney(routeCosts[i]!)}</span>}
                     {(plan.route.trafficDelayMin ?? 0) > 0 && (
                       <span className={plan.route.trafficDelayMin! >= 20 ? "text-red-400" : "text-amber-400"}>
                         {" "}· +{plan.route.trafficDelayMin} min file
