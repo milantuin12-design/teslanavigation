@@ -648,3 +648,79 @@ export const refreshAvailability = createServerFn({ method: "POST" })
       googleMaps: false,
     };
   });
+
+
+export const SITE_FEATURES = [
+  { id:"map", category:"Kaart", name:"Superchargerkaart", description:"De interactieve kaart met laadlocaties." },
+  { id:"map_filters", category:"Kaart", name:"Kaartfilters", description:"Filteren op locatie, vermogen, voorzieningen en beschikbaarheid." },
+  { id:"charger_details", category:"Kaart", name:"Supercharger-details", description:"Locatiegegevens, tarieven en laadstatus bekijken." },
+  { id:"favorites", category:"Kaart", name:"Favoriete Superchargers", description:"Locaties als favoriet opslaan." },
+  { id:"route_calculation", category:"Routes", name:"Routeberekening", description:"Routes berekenen naar een bestemming." },
+  { id:"self_route", category:"Routes", name:"Zelf route maken", description:"Zelf laadstops en routepunten samenstellen." },
+  { id:"traffic_files", category:"Routes", name:"Files meenemen in routeberekening", description:"Verkeersvertraging op de route meenemen." },
+  { id:"toll", category:"Routes", name:"Tolgeld berekenen", description:"Tolramingen meenemen in routekosten." },
+  { id:"cheapest_route", category:"Routes", name:"Goedkoopste route", description:"Routes vergelijken op totale kosten." },
+  { id:"saved_routes", category:"Routes", name:"Routes opslaan", description:"Eigen routes bewaren en opnieuw openen." },
+  { id:"route_sharing", category:"Routes", name:"Routes delen", description:"Routes delen of naar een Tesla sturen." },
+  { id:"ferries", category:"Routes", name:"Veerboten", description:"Veerbootverbindingen in routes verwerken." },
+  { id:"charging_stops", category:"Laden", name:"Laadstops en laadplanning", description:"Laadstops en laadduur berekenen." },
+  { id:"live_availability", category:"Laden", name:"Beschikbaarheid laadplekken", description:"Beschikbare en bezette laadplekken tonen." },
+  { id:"charging_prices", category:"Laden", name:"Laadprijzen", description:"kWh- en minuutprijzen tonen." },
+  { id:"price_comparison", category:"Laden", name:"Prijsvergelijking", description:"Laadtarieven vergelijken." },
+  { id:"parking_costs", category:"Laden", name:"Parkeerkosten", description:"Parkeertarieven berekenen." },
+  { id:"vehicle_selection", category:"Voertuigen", name:"Voertuigselectie", description:"Tesla-model, uitvoering en bouwjaar kiezen." },
+  { id:"vehicle_specs", category:"Voertuigen", name:"Voertuigspecificaties", description:"Accu-, verbruiks- en bereikgegevens tonen." },
+  { id:"multiple_vehicles", category:"Voertuigen", name:"Meerdere voertuigen", description:"Meerdere auto's beheren." },
+  { id:"discover", category:"Ontdekken", name:"Ontdekken", description:"Ontdekpagina en bijbehorende functies." },
+  { id:"charger_compare", category:"Ontdekken", name:"Superchargers vergelijken", description:"Laadlocaties naast elkaar vergelijken." },
+  { id:"charger_reports", category:"Overige functies", name:"Fout melden", description:"Fouten en wijzigingen melden." },
+  { id:"notifications", category:"Meldingen", name:"Meldingen", description:"Meldingen en waarschuwingen ontvangen." },
+  { id:"admin_chat", category:"Meldingen", name:"Chat met admin", description:"Berichten met de beheerder uitwisselen." },
+  { id:"account_profile", category:"Gebruikers", name:"Profielinstellingen", description:"Naam, profielfoto en persoonlijke voorkeuren." },
+  { id:"account_settings", category:"Gebruikers", name:"Accountinstellingen", description:"Persoonlijke accountinstellingen beheren." },
+  { id:"language", category:"Gebruikers", name:"Taalkeuze", description:"De taal van de applicatie wijzigen." },
+  { id:"map_theme", category:"Gebruikers", name:"Kaartthema", description:"Licht en donker kaartthema kiezen." },
+] as const;
+
+export type SiteFeatureId = typeof SITE_FEATURES[number]["id"];
+export type SiteFeatureState = { enabled: boolean; reason: string };
+export type SiteFeatureSettings = Record<SiteFeatureId, SiteFeatureState>;
+
+const siteFeatureAction = (id: SiteFeatureId) => "site_feature_" + id;
+
+export const getSiteFeatureSettings = createServerFn({ method: "GET" }).handler(async (): Promise<SiteFeatureSettings> => {
+  const { getD1 } = await import("./d1.server");
+  const ids = SITE_FEATURES.map((feature) => feature.id);
+  const rows = await getD1().prepare(
+    "SELECT action,details FROM admin_audit_log WHERE action IN (" + ids.map(() => "?").join(",") + ") ORDER BY created_at DESC,rowid DESC"
+  ).bind(...ids.map(siteFeatureAction)).all<{action:string;details:string}>();
+  const result = Object.fromEntries(SITE_FEATURES.map((feature) => [feature.id,{enabled:true,reason:""}])) as SiteFeatureSettings;
+  const seen = new Set<string>();
+  for (const row of rows.results ?? []) {
+    if (seen.has(row.action)) continue;
+    seen.add(row.action);
+    const id = ids.find((candidate) => siteFeatureAction(candidate) === row.action);
+    if (!id) continue;
+    try {
+      const details = JSON.parse(row.details ?? "{}");
+      result[id] = { enabled: details.enabled !== false, reason: typeof details.reason === "string" ? details.reason : "" };
+    } catch { /* retain defaults */ }
+  }
+  return result;
+});
+
+export const setSiteFeatureSetting = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) => z.object({
+    feature: z.enum(SITE_FEATURES.map((feature) => feature.id) as [SiteFeatureId,...SiteFeatureId[]]),
+    enabled: z.boolean(),
+    reason: z.string().max(500).default(""),
+  }).parse(input))
+  .handler(async ({data}) => {
+    const { getCurrentD1User } = await import("./auth-d1.server");
+    const user = await getCurrentD1User();
+    if (!user?.is_admin) throw new Error("Alleen een beheerder kan functies wijzigen.");
+    const { getD1 } = await import("./d1.server");
+    await getD1().prepare("INSERT INTO admin_audit_log (id,user_id,action,target_count,details) VALUES (?,?,?,?,?)")
+      .bind(crypto.randomUUID(),user.id,siteFeatureAction(data.feature),0,JSON.stringify({enabled:data.enabled,reason:data.reason.trim()})).run();
+    return { feature:data.feature, enabled:data.enabled, reason:data.reason.trim() };
+  });
