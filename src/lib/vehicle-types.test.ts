@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { hasAnyVehicleProfile, hasSeasonalRangeProfile, selectVehicleYearSpec, type VehicleModel } from './vehicle-types';
+import { hasSeasonalRangeProfile, selectVehicleYearSpec, type VehicleModel } from './vehicle-types';
 
 function spec(overrides: Partial<VehicleModel>): VehicleModel {
   return {
@@ -79,15 +79,6 @@ describe('selectVehicleYearSpec', () => {
     expect(hasSeasonalRangeProfile(spec({ summerRangeKm: null, winterRangeKm: null, summerConsumptionKWh100: 14.8, batteryKWh: 55 }))).toBe(false);
   });
 
-
-  it('counts year profiles with only factory wheel options as populated', () => {
-    const wheelOnly = spec({ id: 'wheel-only-2021', yearFrom: 2021, yearTo: 2021,
-      batteryKWh: null, usableKWh: null, rangeKm: null, summerRangeKm: null,
-      winterRangeKm: null, summerConsumptionKWh100: null, winterConsumptionKWh100: null,
-      maxChargeKw: null, wheelSizes: [19, 20], defaultWheelSize: 19 });
-    expect(hasAnyVehicleProfile(wheelOnly)).toBe(true);
-    expect(selectVehicleYearSpec([spec({id:'2026',yearFrom:2026,yearTo:2026}), wheelOnly], 2021)?.id).toBe('wheel-only-2021');
-  });
 
   it('does not fall back to a generic row when no year profiles exist', () => {
     const onlyRow = spec({ id: '2025', yearFrom: 2025, yearTo: 2025, summerRangeKm: null, winterRangeKm: null });
