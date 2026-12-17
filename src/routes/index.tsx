@@ -390,10 +390,17 @@ function Index() {
 
   const [selectedModel, setSelectedModel] = useState("Model 3 Long Range AWD");
   const [catalogueVehicles, setCatalogueVehicles] = useState<VehicleModel[]>([]);
+  const [catalogueStatus, setCatalogueStatus] = useState<"loading" | "ready" | "error">("loading");
   const listCatalogueFn = useServerFn(listPublishedVehicleModels);
   const fetchTrafficRoutesFn = useServerFn(fetchTrafficRoutes);
   const searchFerrySailingsFn = useServerFn(searchFerrySailings);
-  useEffect(() => { let active = true; void listCatalogueFn().then((rows) => { if (active) setCatalogueVehicles(rows as VehicleModel[]); }).catch(() => { if (active) setCatalogueVehicles([]); }); return () => { active = false; }; }, []);
+  useEffect(() => {
+    let active = true;
+    void listCatalogueFn()
+      .then((rows) => { if (active) { setCatalogueVehicles(rows as VehicleModel[]); setCatalogueStatus("ready"); } })
+      .catch(() => { if (active) { setCatalogueVehicles([]); setCatalogueStatus("error"); } });
+    return () => { active = false; };
+  }, []);
   const [savedVehicles, setSavedVehicles] = useState<SavedVehicle[]>([]);
   const [selectedVehicleId, setSelectedVehicleId] = useState("");
   const activeVehicle = savedVehicles.find((vehicle) => vehicle.id === selectedVehicleId) ?? null;
@@ -418,9 +425,13 @@ function Index() {
     && canonicalVehicleTrim(vehicleKey(vehicle), selectedVehicleBase) === selectedVehicleTrim);
   const selectedCatalogueVehicle = selectedModel === "Handmatig" ? null : selectVehicleYearSpec(matchingCatalogueVehicles, modelYear);
   const effectiveWheelSize = selectedCatalogueVehicle?.wheelSizes?.includes(wheelSize ?? -1) ? wheelSize : (selectedCatalogueVehicle?.defaultWheelSize ?? selectedCatalogueVehicle?.wheelSizes?.[0] ?? null);
-  const carMaxKwOverride = activeVehicle?.max_charge_kw ?? selectedCatalogueVehicle?.maxChargeKw ?? (selectedModel === "Handmatig" ? manualSpeedKw : undefined);
+  const carMaxKwOverride = selectedCatalogueVehicle?.maxChargeKw ?? activeVehicle?.max_charge_kw ?? (selectedModel === "Handmatig" ? manualSpeedKw : undefined);
   const vehicleBatteryHealth = Math.max(40, Math.min(100, activeVehicle?.battery_health_percent ?? 100)) / 100;
-  const packKWh = activeVehicle?.battery_kwh ? activeVehicle.battery_kwh * vehicleBatteryHealth : (selectedCatalogueVehicle?.usableKWh ?? selectedCatalogueVehicle?.batteryKWh ?? (selectedModel === "Handmatig" ? Math.max(40, Math.round(manualRangeKm * 0.18)) : (teslaBatteryKWh[selectedModel] || 79)));
+  const catalogueBatteryCapacity = selectedCatalogueVehicle?.usableKWh ?? selectedCatalogueVehicle?.batteryKWh ?? null;
+  const savedVehicleBatteryCapacity = activeVehicle?.battery_kwh && activeVehicle.battery_kwh > 0 ? activeVehicle.battery_kwh : null;
+  const basePackKWh = catalogueBatteryCapacity ?? savedVehicleBatteryCapacity
+    ?? (selectedModel === "Handmatig" ? Math.max(40, Math.round(manualRangeKm * 0.18)) : (teslaBatteryKWh[selectedModel] || 79));
+  const packKWh = basePackKWh * vehicleBatteryHealth;
   const [batteryPercent, setBatteryPercent] = useState(80);
   const [targetArrivalPercent, setTargetArrivalPercent] = useState(10);
   const [chargeTargetPercent, setChargeTargetPercent] = useState(80);
@@ -1148,10 +1159,10 @@ function Index() {
     : null;
   // Het verbruik dat bij het gekozen seizoen hoort is leidend. In winter
   // mag een eerder handmatig/zomer-verbruik nooit het winterverbruik overschrijven.
-  const configuredBaseConsumption = savedSeasonalConsumption
+  const configuredBaseConsumption = (consumptionMode === "manual" && manualConsumptionKWh100 > 0 ? manualConsumptionKWh100 : null)
     ?? catalogueSeasonalConsumptionEffective
-    ?? (consumptionMode === "manual" && manualConsumptionKWh100 > 0 ? manualConsumptionKWh100 : null)
     ?? catalogueRangeConsumption
+    ?? savedSeasonalConsumption
     ?? defaultModelConsumptionKWh100(selectedModel);
   // Grotere fabriekswielen verhogen het verbruik; 2,5% per inch boven de standaardmaat.
   const wheelConsumptionFactor = effectiveWheelSize != null && selectedCatalogueVehicle?.defaultWheelSize != null
@@ -1833,14 +1844,16 @@ function Index() {
       const catalogueBase = weatherMode === "winter"
         ? selectedCatalogueVehicle?.winterConsumptionKWh100
         : (selectedCatalogueVehicle?.summerConsumptionKWh100 ?? selectedCatalogueVehicle?.consumptionKWh100);
-      // Gebruik altijd het verbruik van het gekozen seizoen vóór een oude
-      // handmatige invoer. In winter is dit dus expliciet het winterverbruik.
-      const seasonalBase = vehicleSeasonalConsumption && vehicleSeasonalConsumption > 0
-        ? vehicleSeasonalConsumption
-        : catalogueBase && catalogueBase > 0 ? catalogueBase : null;
-      const selectedBaseConsumption = (seasonalBase
-        ?? (consumptionMode === "manual" && manualConsumptionKWh100 > 0 ? manualConsumptionKWh100 : null)
+      // In automatische modus zijn de ingevulde jaarspecificaties leidend.
+      // Een opgeslagen persoonlijke auto is alleen een terugval als het
+      // geselecteerde model/jaar geen verbruiksprofiel bevat.
+      const manualBase = consumptionMode === "manual" && manualConsumptionKWh100 > 0 ? manualConsumptionKWh100 : null;
+      const catalogueConsumption = catalogueBase && catalogueBase > 0 ? catalogueBase : null;
+      const savedConsumption = vehicleSeasonalConsumption && vehicleSeasonalConsumption > 0 ? vehicleSeasonalConsumption : null;
+      const selectedBaseConsumption = (manualBase
+        ?? catalogueConsumption
         ?? catalogueRangeConsumption
+        ?? savedConsumption
         ?? defaultModelConsumptionKWh100(selectedModel)) * Math.max(0.9, wheelConsumptionFactor);
       const vehicleExtraPercent = activeVehicle
         ? (activeVehicle.roof_or_rack_extra_percent ?? 0) + (activeVehicle.winter_tires_extra_percent ?? 0)
@@ -1880,7 +1893,8 @@ function Index() {
     return () => { active = false; };
   }, [startCoord, destCoord, currentPosition, waypoints, route, departureDate, departTime, tripDate, selectedModel, selectedCatalogueVehicle, activeVehicle, packKWh, modelRange, wheelConsumptionFactor, weatherMode, timeMode, trailerEnabled, trailerReductionEffective, consumptionMode, manualConsumptionKWh100, manualWeather, onlineTraffic, isFutureTrip, fetchRouteAlternatives, fetchTrafficRoutesFn]);
 
-  const batteryCapacityOverride = activeVehicle?.battery_kwh ? activeVehicle.battery_kwh * vehicleBatteryHealth : (selectedCatalogueVehicle?.usableKWh ?? selectedCatalogueVehicle?.batteryKWh ?? (selectedModel === "Handmatig" ? Math.max(40, Math.round(manualRangeKm * 0.18)) : undefined));
+  // Dezelfde geselecteerde profielaccu wordt gebruikt voor bereik én laadtijd.
+  const batteryCapacityOverride = packKWh;
 
   /** Berekent voor één routegeometrie de laadstops op basis van de ingevulde percentages. */
   const buildPlan = useCallback(async (
@@ -2594,6 +2608,18 @@ function Index() {
       setError("Voer start- en bestemmingslocatie in");
       return;
     }
+    if (catalogueStatus === "loading") {
+      setError("De ingevulde voertuigprofielen worden nog geladen. Wacht even en probeer opnieuw.");
+      return;
+    }
+    if (catalogueStatus === "error" && selectedModel !== "Handmatig") {
+      setError("De voertuigprofielen konden niet uit de database worden geladen. De route is niet berekend met standaardwaarden.");
+      return;
+    }
+    if (selectedModel !== "Handmatig" && !selectedCatalogueVehicle) {
+      setError("Geen passend ingevuld voertuigprofiel gevonden voor deze uitvoering. Controleer het model en bouwjaar in de voertuigendatabase.");
+      return;
+    }
     if (superchargers.length === 0) {
       setError("Superchargers worden nog geladen. Wacht even en probeer opnieuw.");
       return;
@@ -2621,7 +2647,7 @@ function Index() {
       strictUnknownExclusionRef.current = false;
       setIsCalculating(false);
     }
-  }, [startCoord, destCoord, superchargers, batteryPercent, waypoints, computeRoute, acceptedUnknownIds]);
+  }, [startCoord, destCoord, superchargers, batteryPercent, waypoints, computeRoute, acceptedUnknownIds, catalogueStatus, selectedModel, selectedCatalogueVehicle]);
 
   // Keep the latest callback available without restarting route calculation when
   // the optional online traffic overlay is enabled or refreshed.
