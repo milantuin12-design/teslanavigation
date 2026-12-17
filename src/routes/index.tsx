@@ -15,7 +15,7 @@ import { LanguageSwitcher, changeLanguage } from "@/components/LanguageProvider"
 import { getMySavedRoute, saveMyRoute, getMyAccountSettings, listMyChargerFavorites, setMyChargerFavorite, createMyNotificationEvents, listMyVehicles } from "@/lib/account.functions";
 import { getCurrentUser } from "@/lib/auth.functions";
 import { listPublishedVehicleModels } from "@/lib/admin.functions";
-import { getWinterSportsMode, getHolidayPeriodMode, getRouteFeatureSettings, type RouteFeatureSettings } from "@/lib/tesla.functions";
+import { getWinterSportsMode, getHolidayPeriodMode, getRouteFeatureSettings, getSiteFeatureSettings, type RouteFeatureSettings, type SiteFeatureSettings } from "@/lib/tesla.functions";
 import { selectVehicleYearSpec, vehicleKey, type VehicleModel } from "@/lib/vehicle-types";
 
 const hasSupabaseBrowserConfig = Boolean(
@@ -402,6 +402,15 @@ function Index() {
     selfRouteEnabled: true, trafficFilesEnabled: true, cheapestRouteEnabled: false,
   });
   const [calculateTolls, setCalculateTolls] = useState(false);
+  const [siteFeatures, setSiteFeatures] = useState<SiteFeatureSettings | null>(null);
+  const siteFeatureSettingsFn = useServerFn(getSiteFeatureSettings);
+  useEffect(() => {
+    let active = true;
+    const refresh = () => { void siteFeatureSettingsFn().then(value => { if (active) setSiteFeatures(value); }).catch(() => {}); };
+    refresh();
+    window.addEventListener("focus", refresh);
+    return () => { active = false; window.removeEventListener("focus", refresh); };
+  }, [siteFeatureSettingsFn]);
   useEffect(() => {
     let active = true;
     const refreshRouteFeatures = () => {
@@ -3165,8 +3174,11 @@ function Index() {
               onDestChange={setDestCoord}
               onWaypointsChange={setWaypoints}
               selfRouteOpen={showSelfRouteMenu}
-              trafficFilesEnabled={routeFeatures.trafficFilesEnabled}
-              calculateTolls={calculateTolls}
+              trafficFilesEnabled={routeFeatures.trafficFilesEnabled && siteFeatures?.traffic_files?.enabled !== false}
+              trafficFilesReason={siteFeatures?.traffic_files?.reason}
+              tollFeatureEnabled={siteFeatures?.toll?.enabled !== false}
+              tollFeatureReason={siteFeatures?.toll?.reason}
+              calculateTolls={calculateTolls && siteFeatures?.toll?.enabled !== false}
               onCalculateTollsChange={setCalculateTolls}
               onSelfRouteSubmit={(start, dest, stops) => {
                 setIsSelfRoute(true);
