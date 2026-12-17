@@ -2794,6 +2794,7 @@ function Index() {
     if (!route) return;
     setLiveBattery(batteryPercent);
     setNavStartBattery(batteryPercent);
+    navFullRangeKmRef.current = fullEnergyRangeKm;
     setNavConsumedPercent(0);
     navLastProjectedKmRef.current = null;
     navLastRouteIndexRef.current = null;
@@ -2807,6 +2808,7 @@ function Index() {
 
   const handleStopNavigation = useCallback(() => {
     setIsNavigating(false);
+    navFullRangeKmRef.current = null;
     setHeadingUp(false);
     setActiveChargingStop(null);
   }, []);
@@ -2831,7 +2833,11 @@ function Index() {
   // Houd de verbruikte energie tijdens het rijden bij. Elke nieuwe routepositie
   // telt alleen de afgelegde afstand erbij; sneller rijden verhoogt het verbruik
   // blijvend en een latere lagere snelheid draait de accuschattingswaarde niet terug.
-  const fullRangeKmActive = useMemo(() => fullEnergyRangeKm, [fullEnergyRangeKm]);
+  // Bevries de gecorrigeerde praktijkrange bij het starten van navigatie.
+  // Een preview-/weersupdate tijdens het rijden mag het actuele aankomstpercentage
+  // niet plotseling omhoog of omlaag laten springen.
+  const navFullRangeKmRef = useRef<number | null>(null);
+  const fullRangeKmActive = navFullRangeKmRef.current ?? fullEnergyRangeKm;
   useEffect(() => {
     if (!isNavigating || !positionProj || !route) {
       navLastProjectedKmRef.current = null;
@@ -2888,7 +2894,10 @@ function Index() {
     const ferryMinutes = (route.ferrySegments ?? []).reduce((sum, segment) => sum + segment.durationMin, 0);
     const drivingMinutes = Math.max(1, route.totalTimeMin - ferryMinutes);
     const plannedAverageSpeed = route.totalDistanceKm > 0 ? route.totalDistanceKm / (drivingMinutes / 60) : 90;
-    const remainingSpeedFactor = speedConsumptionFactor(currentSpeedKmh, plannedAverageSpeed);
+    // De vastgezette praktijkrange bevat al de routegemiddelde snelheid,
+    // weer, hoogte en aanhanger. Pas de actuele GPS-snelheid niet nogmaals op
+    // de volledige resterende rit toe; dat veroorzaakte springende aankomstpercentages.
+    const remainingSpeedFactor = 1;
     const remainingMin = route.totalTimeMin > 0 && route.totalDistanceKm > 0
       ? Math.round((remainingKm / route.totalDistanceKm) * route.totalTimeMin)
       : 0;
@@ -3011,8 +3020,8 @@ function Index() {
     // Als er nog geen laadstop in het plan staat, bewaak dan ook of de
     // eindbestemming met de actuele rijsnelheid nog haalbaar is.
     const requiredPercent = navInfo.nextCharging
-      ? (navInfo.nextCharging.kmFromHere / fullRange) * 100 * remainingSpeedFactor + 7
-      : (navInfo.destination.kmFromHere / fullRange) * 100 * remainingSpeedFactor + Math.max(5, targetArrivalPercent);
+      ? (navInfo.nextCharging.kmFromHere / fullRange) * 100 + Math.max(12, chargerArrivalTarget) + 2
+      : (navInfo.destination.kmFromHere / fullRange) * 100 + Math.max(5, targetArrivalPercent) + 2;
     const nextStop = navInfo.nextCharging?.stop ?? null;
 
     // Vind de laadstop ná de huidige volgende stop, ook wanneer we er al vlakbij zijn.
@@ -3023,8 +3032,11 @@ function Index() {
       ? batteryNow >= ((stopAfter.distanceFromStart - proj.km) / fullRange) * 100 * remainingSpeedFactor + 8
       : false;
 
-    const batteryRisk = batteryNow < requiredPercent - 0.5;
-    const cooldownReady = Date.now() - batteryRerouteCooldownRef.current > 8_000;
+    // Herbereken zodra de voorspelde aankomst bij de volgende lader onder
+    // de ingestelde veiligheidsreserve zakt — dus ruim vóór 0%.
+    const batteryRisk = batteryNow < requiredPercent ||
+      Boolean(navInfo.nextCharging && navInfo.nextCharging.arrivalPercent < chargerArrivalTarget);
+    const cooldownReady = Date.now() - batteryRerouteCooldownRef.current > 15_000;
     const shouldReroute = cooldownReady && (canSkip || batteryRisk);
     if (shouldReroute) {
       isReroutingRef.current = true;
@@ -3032,14 +3044,23 @@ function Index() {
       void (async () => {
         try {
           const res = await computeRoute(currentPosition, destCoord, batteryNow, []);
-          if (res.ok) {
+          if (res.ok && res.plan) {
+            // computeRoute past de nieuwe route al toe; controleer expliciet
+            // of er nu een laadstop vóór de bestemming is ingepland.
+            const newStops = res.plan.stops ?? [];
             setRouteChangedAt(Date.now());
-            // Toon NIEUWE stops (route zoals hij nu is).
-            setRouteChangedStops(res.plan?.stops ?? []);
+            setRouteChangedStops(newStops);
+            if (newStops.length === 0 && navInfo.destination.arrivalPercent < targetArrivalPercent) {
+              toast.error("Er is geen bereikbare Supercharger gevonden. De bestemming is met de huidige acculading niet veilig haalbaar.");
+            } else if (newStops.length > 0) {
+              toast.success("Navigatie opnieuw berekend · nieuwe laadstop toegevoegd.");
+            }
             setTimeout(() => {
               setRouteChangedStops(null);
               setRouteChangedAt(null);
             }, 12000);
+          } else {
+            toast.error(res.error || "Automatisch een nieuwe laadstop zoeken is niet gelukt. Er wordt opnieuw geprobeerd.");
           }
         } finally {
           isReroutingRef.current = false;
