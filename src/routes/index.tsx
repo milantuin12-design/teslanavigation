@@ -3441,6 +3441,35 @@ function Index() {
 
 
           {route && !showRouteInputs && <div className="border-t border-slate-700/50 flex-1 min-h-0 overflow-y-auto">
+            {useTollCalculation && (
+              <div className="mx-3 mb-2 rounded-lg border border-amber-500/25 bg-amber-950/20 px-3 py-2 text-xs">
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-slate-300">Tolgeld (raming)</span>
+                  <strong className="text-right text-amber-200">
+                    {!selectedTollEstimate?.known
+                      ? "Informatie is niet beschikbaar"
+                      : !selectedTollEstimate.hasTolls
+                        ? "Geen tol gevonden"
+                        : selectedTollCostEUR === null
+                          ? "Valutakoers niet beschikbaar"
+                          : formatMoney(selectedTollCostEUR)}
+                  </strong>
+                </div>
+                {!selectedTollEstimate?.known && selectedTollEstimate?.providerMessage && (
+                  <p className="mt-1 text-[10px] leading-relaxed text-amber-100/80">{selectedTollEstimate.providerMessage}</p>
+                )}
+              </div>
+            )}
+            {cheapestRouteFeatureEnabled && routeCosts[selectedRouteIndex] !== null && routeCosts[selectedRouteIndex] !== undefined ? (
+              <div className="mx-3 mb-3 flex items-center justify-between rounded-xl border border-slate-600 bg-slate-900/70 px-3 py-2 text-sm">
+                <span className="font-medium text-slate-200">Totale indicatieve routekosten</span>
+                <strong className="text-base text-white">{formatMoney(routeCosts[selectedRouteIndex]!)}</strong>
+              </div>
+            ) : useTollCalculation && cheapestRouteFeatureEnabled ? (
+              <div className="mx-3 mb-3 rounded-xl border border-amber-500/25 bg-amber-950/20 px-3 py-2 text-xs text-amber-200">
+                Totale routekosten niet compleet: laad-, parkeer-, veerboot- of tolprijs ontbreekt.
+              </div>
+            ) : null}
             <ChargingStops
               stops={chargingStops}
               allChargers={superchargers}
@@ -3480,35 +3509,6 @@ function Index() {
                 Files niet beschikbaar: {trafficProviderError}
               </div>
             )}
-            {useTollCalculation && (
-              <div className="mx-3 mb-2 rounded-lg border border-amber-500/25 bg-amber-950/20 px-3 py-2 text-xs">
-                <div className="flex items-center justify-between gap-3">
-                  <span className="text-slate-300">Tolgeld (raming)</span>
-                  <strong className="text-right text-amber-200">
-                    {!selectedTollEstimate?.known
-                      ? "Informatie is niet beschikbaar"
-                      : !selectedTollEstimate.hasTolls
-                        ? "Geen tol gevonden"
-                        : selectedTollCostEUR === null
-                          ? "Valutakoers niet beschikbaar"
-                          : formatMoney(selectedTollCostEUR)}
-                  </strong>
-                </div>
-                {!selectedTollEstimate?.known && selectedTollEstimate?.providerMessage && (
-                  <p className="mt-1 text-[10px] leading-relaxed text-amber-100/80">{selectedTollEstimate.providerMessage}</p>
-                )}
-              </div>
-            )}
-            {cheapestRouteFeatureEnabled && routeCosts[selectedRouteIndex] !== null && routeCosts[selectedRouteIndex] !== undefined ? (
-              <div className="mx-3 mb-3 flex items-center justify-between rounded-xl border border-slate-600 bg-slate-900/70 px-3 py-2 text-sm">
-                <span className="font-medium text-slate-200">Totale indicatieve routekosten</span>
-                <strong className="text-base text-white">{formatMoney(routeCosts[selectedRouteIndex]!)}</strong>
-              </div>
-            ) : useTollCalculation && cheapestRouteFeatureEnabled ? (
-              <div className="mx-3 mb-3 rounded-xl border border-amber-500/25 bg-amber-950/20 px-3 py-2 text-xs text-amber-200">
-                Totale routekosten niet compleet: laad-, parkeer-, veerboot- of tolprijs ontbreekt.
-              </div>
-            ) : null}
           </div>}
         </div>
       )}
