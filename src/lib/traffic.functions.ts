@@ -1,5 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import { decodeTrafficPolyline, trafficInput, tollInput } from "./traffic.server";
+import { trafficInput, tollInput } from "./traffic.server";
 import { getCloudflareEnv } from "./d1.server";
 
 export type TrafficSegment = {
@@ -52,111 +52,140 @@ function encodeTollPolyline(coordinates: [number, number][]): string {
   return encoded;
 }
 
-function trafficApiKey(): string | undefined {
-  // Cloudflare Worker secrets are request bindings, not guaranteed to be
-  // exposed through process.env. Read the active request's secret first.
-  const workerSecret = getCloudflareEnv().GOOGLE_MAPS_API_KEY;
+function tomtomApiKey(): string | undefined {
+  const workerSecret = getCloudflareEnv().TOMTOM_API_KEY;
   if (typeof workerSecret === "string" && workerSecret.trim()) return workerSecret.trim();
-  const processSecret = typeof process !== "undefined" ? process.env?.["GOOGLE_MAPS_API_KEY"] : undefined;
-  if (processSecret?.trim()) return processSecret.trim();
-  // Never send a browser/referrer-restricted key from a server-side Worker.
-  // Such keys are rejected by Google with PERMISSION_DENIED / ACCESS_DENIED.
-  return undefined;
+  const processSecret = typeof process !== "undefined" ? process.env?.["TOMTOM_API_KEY"] : undefined;
+  return processSecret?.trim() || undefined;
 }
 
-/**
- * Europese live verkeersroutes. Alleen files worden als verkeerssegment teruggegeven.
- * Geeft null terug als de verkeersbron niet beschikbaar is.
- */
+function trafficDistanceKm(a: [number, number], b: [number, number]): number {
+  const toRad = (value: number) => value * Math.PI / 180;
+  const dLat = toRad(b[1] - a[1]);
+  const dLng = toRad(b[0] - a[0]);
+  const lat1 = toRad(a[1]);
+  const lat2 = toRad(b[1]);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLng / 2) ** 2;
+  return 6371 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
+}
+
+type TomTomFlowPoint = {
+  flowSegmentData?: { currentSpeed?: number; freeFlowSpeed?: number; confidence?: number };
+};
+type SamplePoint = { coordinate: [number, number]; routeIndex: number; distanceKm: number };
+
+function sampleRoute(coordinates: [number, number][]): SamplePoint[] {
+  const cumulative = [0];
+  for (let i = 1; i < coordinates.length; i++) cumulative.push(cumulative[i - 1] + trafficDistanceKm(coordinates[i - 1], coordinates[i]));
+  const measuredDistance = cumulative[cumulative.length - 1];
+  if (!Number.isFinite(measuredDistance) || measuredDistance <= 0) return [];
+  const count = Math.max(2, Math.min(80, Math.ceil(measuredDistance / 8) + 1));
+  const samples: SamplePoint[] = [];
+  let segmentIndex = 1;
+  for (let n = 0; n < count; n++) {
+    const target = measuredDistance * n / (count - 1);
+    while (segmentIndex < cumulative.length - 1 && cumulative[segmentIndex] < target) segmentIndex++;
+    const before = Math.max(0, segmentIndex - 1);
+    const span = cumulative[segmentIndex] - cumulative[before];
+    const fraction = span > 0 ? (target - cumulative[before]) / span : 0;
+    const a = coordinates[before];
+    const b = coordinates[segmentIndex];
+    const coordinate: [number, number] = [a[0] + (b[0] - a[0]) * fraction, a[1] + (b[1] - a[1]) * fraction];
+    if (!samples.length || trafficDistanceKm(samples[samples.length - 1].coordinate, coordinate) > 0.5) {
+      samples.push({ coordinate, routeIndex: fraction > 0.5 ? segmentIndex : before, distanceKm: target });
+    }
+  }
+  return samples;
+}
+
+/** Controleert alleen snelheid op de bestaande route; wegafsluitingen en werkzaamheden worden genegeerd. */
 export const fetchTrafficRoutes = createServerFn({ method: "POST" })
   .inputValidator((raw: unknown) => trafficInput.parse(raw))
   .handler(async ({ data }): Promise<TrafficRoute[] | null> => {
-    const key = trafficApiKey();
-    if (!key) {
-      throw new Error("GOOGLE_MAPS_API_KEY ontbreekt als Cloudflare Worker-secret. De Files-functie kan Google Routes daardoor niet aanroepen.");
+    const key = tomtomApiKey();
+    if (!key) throw new Error("TOMTOM_API_KEY ontbreekt als Cloudflare Worker-secret. Voeg de TomTom-sleutel toe onder Settings → Variables and Secrets.");
+    const coordinates = data.routeCoordinates;
+    if (coordinates.length < 2) throw new Error("De bestaande route bevat onvoldoende routepunten om Files te controleren.");
+    const distanceKm = data.baseDistanceKm;
+    const baseTimeMin = data.baseTimeMin;
+    if (!Number.isFinite(distanceKm) || distanceKm <= 0 || !Number.isFinite(baseTimeMin) || baseTimeMin <= 0) {
+      throw new Error("De bestaande route heeft geen geldige afstand of reistijd voor de verkeerscontrole.");
+    }
+    const samples = sampleRoute(coordinates);
+    if (!samples.length) throw new Error("Er konden geen controlepunten op de bestaande route worden bepaald.");
+    const results: ({ sample: SamplePoint; ratio: number } | null)[] = new Array(samples.length).fill(null);
+    let firstProviderError: string | null = null;
+
+    for (let offset = 0; offset < samples.length; offset += 8) {
+      const batch = samples.slice(offset, offset + 8);
+      const batchResults = await Promise.all(batch.map(async (sample, batchIndex) => {
+        const url = new URL("https://api.tomtom.com/traffic/services/4/flowSegmentData/relative0/10/json");
+        url.searchParams.set("key", key);
+        url.searchParams.set("point", sample.coordinate[1] + "," + sample.coordinate[0]);
+        url.searchParams.set("unit", "kmph");
+        try {
+          const response = await fetch(url.toString(), { signal: AbortSignal.timeout(9000) });
+          if (!response.ok) {
+            const details = (await response.text().catch(() => "")).replace(/\s+/g, " ").slice(0, 240);
+            if (response.status === 403 || response.status === 429) {
+              throw new Error("TomTom Traffic API gaf HTTP " + response.status + "." + (details ? " " + details : "") + " Controleer of Traffic API bij deze sleutel is ingeschakeld en of de gratis maandlimiet niet is bereikt.");
+            }
+            if (!firstProviderError) firstProviderError = "TomTom Traffic API gaf HTTP " + response.status + "." + (details ? " " + details : "");
+            return { index: offset + batchIndex, value: null };
+          }
+          const json = await response.json() as TomTomFlowPoint;
+          const flow = json.flowSegmentData;
+          const current = Number(flow?.currentSpeed);
+          const free = Number(flow?.freeFlowSpeed);
+          const confidence = Number(flow?.confidence ?? 1);
+          if (!Number.isFinite(current) || !Number.isFinite(free) || free <= 0 || !Number.isFinite(confidence) || confidence < 0.4) {
+            return { index: offset + batchIndex, value: null };
+          }
+          const ratio = current <= 0 ? 2.5 : Math.max(1, Math.min(2.5, free / current));
+          return { index: offset + batchIndex, value: { sample, ratio } };
+        } catch (error) {
+          if (error instanceof Error && /HTTP (403|429)/.test(error.message)) throw error;
+          if (!firstProviderError) firstProviderError = error instanceof Error ? error.message : "TomTom Traffic API is niet bereikbaar.";
+          return { index: offset + batchIndex, value: null };
+        }
+      }));
+      for (const result of batchResults) results[result.index] = result.value;
     }
 
-    const body = {
-      origin: { location: { latLng: { latitude: data.origin.lat, longitude: data.origin.lng } } },
-      destination: { location: { latLng: { latitude: data.destination.lat, longitude: data.destination.lng } } },
-      intermediates: data.waypoints.map((w) => ({
-        location: { latLng: { latitude: w.lat, longitude: w.lng } },
-      })),
-      travelMode: "DRIVE",
-      routingPreference: "TRAFFIC_AWARE",
-      extraComputations: ["TRAFFIC_ON_POLYLINE"],
-      computeAlternativeRoutes: data.alternatives && data.waypoints.length === 0,
-      routeModifiers: { avoidHighways: data.avoidHighways, avoidTolls: false, avoidFerries: false },
-      languageCode: "nl-NL",
-      units: "METRIC",
-    };
-
-    try {
-      const res = await fetch("https://routes.googleapis.com/directions/v2:computeRoutes", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "X-Goog-Api-Key": key,
-          "X-Goog-FieldMask":
-            "routes.duration,routes.staticDuration,routes.distanceMeters,routes.polyline.encodedPolyline,routes.travelAdvisory.speedReadingIntervals",
-        },
-        body: JSON.stringify(body),
-        signal: AbortSignal.timeout(12000),
-      });
-      if (!res.ok) {
-        console.error("[TeslaNavigation] Live verkeersinformatie geweigerd door Google Routes:", res.status, await res.text().catch(() => ""));
-        throw new Error(`Google Routes weigerde de Files-aanvraag (HTTP ${res.status}). Controleer Routes API, facturering en API-sleutelbeperkingen.`);
+    const valid = results.filter((result): result is NonNullable<typeof result> => result !== null);
+    if (!valid.length) throw new Error(firstProviderError ?? "TomTom heeft geen bruikbare verkeerssnelheden voor deze route teruggegeven.");
+    const slowSegments: TrafficSegment[] = [];
+    let weightedSlowFactor = 0;
+    let weightedDistance = 0;
+    for (let i = 0; i < valid.length; i++) {
+      const current = valid[i];
+      const previousDistance = i === 0 ? 0 : (valid[i - 1].sample.distanceKm + current.sample.distanceKm) / 2;
+      const nextDistance = i === valid.length - 1 ? distanceKm : (current.sample.distanceKm + valid[i + 1].sample.distanceKm) / 2;
+      const weight = Math.max(0, nextDistance - previousDistance);
+      weightedSlowFactor += current.ratio * weight;
+      weightedDistance += weight;
+      if (current.ratio >= 1.25) {
+        const startIndex = i === 0 ? 0 : Math.floor((valid[i - 1].sample.routeIndex + current.sample.routeIndex) / 2);
+        const endIndex = i === valid.length - 1 ? coordinates.length - 1 : Math.max(startIndex + 1, Math.ceil((current.sample.routeIndex + valid[i + 1].sample.routeIndex) / 2));
+        slowSegments.push({ startIndex, endIndex: Math.min(coordinates.length - 1, endIndex), severity: current.ratio >= 1.8 ? "jam" : "slow" });
       }
-      const json = (await res.json()) as {
-        routes?: {
-          duration?: string;
-          staticDuration?: string;
-          distanceMeters?: number;
-          polyline?: { encodedPolyline?: string };
-          travelAdvisory?: {
-            speedReadingIntervals?: {
-              startPolylinePointIndex?: number;
-              endPolylinePointIndex?: number;
-              speed?: "NORMAL" | "SLOW" | "TRAFFIC_JAM";
-            }[];
-          };
-        }[];
-      };
-      const routes = json.routes ?? [];
-      if (routes.length === 0) throw new Error("Google Routes gaf geen verkeersroute terug voor deze route.");
-
-      return routes
-        .map((r) => {
-          const secs = Number((r.duration ?? "0s").replace("s", "")) || 0;
-          const staticSecs = Number((r.staticDuration ?? r.duration ?? "0s").replace("s", "")) || secs;
-          const encoded = r.polyline?.encodedPolyline;
-          if (!encoded) return null;
-          const coordinates = decodeTrafficPolyline(encoded);
-          const distanceKm = Math.round(((r.distanceMeters ?? 0) / 1000) * 10) / 10;
-          if (!Number.isFinite(distanceKm) || distanceKm <= 0 || distanceKm > 50000 ||
-              !Number.isFinite(secs) || secs <= 0 || secs > 30 * 24 * 60 * 60 ||
-              coordinates.length < 2) return null;
-          const slowSegments: TrafficSegment[] = (r.travelAdvisory?.speedReadingIntervals ?? [])
-            .filter((i) => i.speed === "SLOW" || i.speed === "TRAFFIC_JAM")
-            .map((i) => ({
-              startIndex: Math.max(0, i.startPolylinePointIndex ?? 0),
-              endIndex: Math.min(coordinates.length - 1, (i.endPolylinePointIndex ?? coordinates.length) - 1),
-              severity: (i.speed === "TRAFFIC_JAM" ? "jam" : "slow") as "slow" | "jam",
-            }))
-            .filter((s) => s.endIndex > s.startIndex);
-          return {
-            coordinates,
-            totalDistanceKm: distanceKm,
-            totalTimeMin: Math.round(secs / 60),
-            delayMin: Math.max(0, Math.round((secs - staticSecs) / 60)),
-            slowSegments,
-          } satisfies TrafficRoute;
-        })
-        .filter((r): r is TrafficRoute => r !== null);
-    } catch (error) {
-      console.error("[TeslaNavigation] Live verkeersinformatie niet opgehaald:", error);
-      throw error instanceof Error ? error : new Error("Onbekende fout bij het ophalen van live verkeersinformatie.");
     }
+    const averageSlowFactor = weightedDistance > 0 ? weightedSlowFactor / weightedDistance : 1;
+    const totalTimeMin = Math.max(1, Math.round(baseTimeMin * averageSlowFactor));
+    const mergedSegments = slowSegments.reduce<TrafficSegment[]>((merged, segment) => {
+      const previous = merged[merged.length - 1];
+      if (previous && segment.startIndex <= previous.endIndex + 2 && previous.severity === segment.severity) {
+        previous.endIndex = Math.max(previous.endIndex, segment.endIndex);
+      } else merged.push({ ...segment });
+      return merged;
+    }, []);
+    return [{
+      coordinates,
+      totalDistanceKm: distanceKm,
+      totalTimeMin,
+      delayMin: Math.max(0, totalTimeMin - Math.round(baseTimeMin)),
+      slowSegments: mergedSegments,
+    }];
   });
 
 
