@@ -1960,13 +1960,13 @@ function Index() {
         ? (routeDistanceKm / routeDurationMin) * 60
         : 90;
       if (useLiveTraffic && hasDestination) {
-        const traffic = await fetchTrafficRoutesFn({
+        const traffic = await fetchTrafficRoutesFn({ data: {
           origin: { lat: origin.lat, lng: origin.lng },
           destination: destCoord!,
           waypoints: waypoints.filter((point) => !point.corridor).slice(0, 20).map((point) => ({ lat: point.lat, lng: point.lng })),
           avoidHighways: false,
           alternatives: false,
-        }).then((routes) => routes?.[0] ?? null).catch(() => null);
+        }}).then((routes) => routes?.[0] ?? null).catch(() => null);
         if (traffic && traffic.totalDistanceKm > 0 && traffic.totalTimeMin > 0) {
           avgSpeedKmh = (traffic.totalDistanceKm / traffic.totalTimeMin) * 60;
         }
@@ -2105,13 +2105,13 @@ function Index() {
     // en reistijd ook voor het energieverbruik. Zo wordt stapvoets verkeer
     // niet behandeld alsof de auto de vrije-doorstromingssnelheid rijdt.
     const trafficRouteForEnergy = useLiveTraffic && !base.route.ferrySegments?.length && !extraWaypoints.some((point) => point.corridor)
-      ? await fetchTrafficRoutesFn({
+      ? await fetchTrafficRoutesFn({ data: {
           origin: fromCoord,
           destination: toCoord,
           waypoints: extraWaypoints.filter((point) => !point.corridor).slice(0, 20).map((point) => ({ lat: point.lat, lng: point.lng })),
           avoidHighways: false,
           alternatives: false,
-        }).then((routes) => routes?.[0] ?? null).catch(() => null)
+        }}).then((routes) => routes?.[0] ?? null).catch(() => null)
       : null;
     const speedDistanceKm = trafficRouteForEnergy?.totalDistanceKm ?? base.route.totalDistanceKm;
     const ferryDurationMin = (base.route.ferrySegments ?? []).reduce((sum, segment) => sum + segment.durationMin, 0);
@@ -2279,13 +2279,13 @@ function Index() {
       // niet vervangen, anders verdwijnen de ferry-segmenten en de aparte zeelijn.
       if (!base.route.ferrySegments?.length && useLiveTraffic && !extraWaypoints.some((point) => point.corridor)) {
         const waypoints = extraWaypoints.filter((point) => !point.corridor).slice(0, 20).map((point) => ({ lat: point.lat, lng: point.lng }));
-        const trafficRoute = trafficRouteForEnergy ?? await fetchTrafficRoutesFn({
+        const trafficRoute = trafficRouteForEnergy ?? await fetchTrafficRoutesFn({ data: {
           origin: fromCoord,
           destination: toCoord,
           waypoints,
           avoidHighways: false,
           alternatives: false,
-        }).then((routes) => routes?.[0] ?? null).catch(() => null);
+        }}).then((routes) => routes?.[0] ?? null).catch(() => null);
         if (trafficRoute) {
           return {
             route: {
@@ -2385,13 +2385,13 @@ function Index() {
         ...result.stops.map((stop) => [stop.charger.lng, stop.charger.lat] as [number, number]),
       ];
       const trafficRequest = useLiveTraffic
-        ? fetchTrafficRoutesFn({
+        ? fetchTrafficRoutesFn({ data: {
             origin: fromCoord,
             destination: toCoord,
             waypoints: finalWaypoints.slice(0, 20).map(([lng, lat]) => ({ lat, lng })),
             avoidHighways: false,
             alternatives: false,
-          }).then((routes) => routes?.[0] ?? null).catch(() => null)
+          }}).then((routes) => routes?.[0] ?? null).catch(() => null)
         : Promise.resolve(null);
       const directionsRequest = fetchRouteWithInstructions(
         [fromCoord.lng, fromCoord.lat],
