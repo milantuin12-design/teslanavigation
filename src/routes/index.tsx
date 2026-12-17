@@ -3011,7 +3011,7 @@ function Index() {
     // Als er nog geen laadstop in het plan staat, bewaak dan ook of de
     // eindbestemming met de actuele rijsnelheid nog haalbaar is.
     const requiredPercent = navInfo.nextCharging
-      ? (navInfo.nextCharging.kmFromHere / fullRange) * 100 * remainingSpeedFactor + 3
+      ? (navInfo.nextCharging.kmFromHere / fullRange) * 100 * remainingSpeedFactor + 7
       : (navInfo.destination.kmFromHere / fullRange) * 100 * remainingSpeedFactor + Math.max(5, targetArrivalPercent);
     const nextStop = navInfo.nextCharging?.stop ?? null;
 
@@ -3024,7 +3024,7 @@ function Index() {
       : false;
 
     const batteryRisk = batteryNow < requiredPercent - 0.5;
-    const cooldownReady = Date.now() - batteryRerouteCooldownRef.current > 12_000;
+    const cooldownReady = Date.now() - batteryRerouteCooldownRef.current > 8_000;
     const shouldReroute = cooldownReady && (canSkip || batteryRisk);
     if (shouldReroute) {
       isReroutingRef.current = true;
