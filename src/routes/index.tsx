@@ -2268,7 +2268,7 @@ function Index() {
           waypoints,
           avoidHighways: false,
           alternatives: false,
-        }}).then((routes) => routes?.[0] ?? null).catch(() => null);
+        }}).then((routes) => routes?.[0] ?? null).catch((error: unknown) => { setTrafficProviderError(error instanceof Error ? error.message : "Files konden niet worden opgehaald."); return null; });
         if (trafficRoute) {
           return {
             route: {
