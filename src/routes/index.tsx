@@ -3353,6 +3353,11 @@ function Index() {
                 )}
               </div>
             )}
+            {trafficProviderError && (
+              <div className="mx-3 mb-2 rounded-lg border border-amber-500/25 bg-amber-950/20 px-3 py-2 text-[11px] leading-relaxed text-amber-100">
+                Files niet beschikbaar: {trafficProviderError}
+              </div>
+            )}
             {useTollCalculation && (
               <div className="mx-3 mb-2 rounded-lg border border-amber-500/25 bg-amber-950/20 px-3 py-2 text-xs">
                 <div className="flex items-center justify-between gap-3">
