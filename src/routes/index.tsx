@@ -2842,6 +2842,10 @@ function Index() {
     navLastProjectedKmRef.current = currentKm;
     if (previousKm === null || currentKm <= previousKm) return;
     const deltaKm = currentKm - previousKm;
+    // Geen batterijverbruik boeken zolang de auto stilstaat of alleen GPS-ruis
+    // vertoont. De projectie mag wel doorlopen zodat stilstand niet later
+    // alsnog als gereden kilometers wordt ingehaald.
+    if (currentSpeedKmh === null || currentSpeedKmh <= 3.5 || deltaKm <= 0) return;
     const ferryMinutes = (route.ferrySegments ?? []).reduce((sum, segment) => sum + segment.durationMin, 0);
     const drivingMinutes = Math.max(1, route.totalTimeMin - ferryMinutes);
     const plannedAverageSpeed = route.totalDistanceKm > 0
@@ -2996,39 +3000,50 @@ function Index() {
   useEffect(() => {
     if (!isNavigating || !navInfo || !currentPosition || !destCoord || !route) return;
     if (isReroutingRef.current) return;
-    if (!navInfo.nextCharging) return;
     const fullRange = fullEnergyRangeKm;
+    if (!Number.isFinite(fullRange) || fullRange <= 0) return;
     const batteryNow = estimatedBattery ?? liveBattery;
     const ferryMinutes = (route.ferrySegments ?? []).reduce((sum, segment) => sum + segment.durationMin, 0);
     const drivingMinutes = Math.max(1, route.totalTimeMin - ferryMinutes);
     const plannedAverageSpeed = route.totalDistanceKm > 0 ? route.totalDistanceKm / (drivingMinutes / 60) : 90;
     const remainingSpeedFactor = speedConsumptionFactor(currentSpeedKmh, plannedAverageSpeed);
-    const neededForNext = (navInfo.nextCharging.kmFromHere / fullRange) * 100 * remainingSpeedFactor + 3;
+
+    // Als er nog geen laadstop in het plan staat, bewaak dan ook of de
+    // eindbestemming met de actuele rijsnelheid nog haalbaar is.
+    const requiredPercent = navInfo.nextCharging
+      ? (navInfo.nextCharging.kmFromHere / fullRange) * 100 * remainingSpeedFactor + 3
+      : (navInfo.destination.kmFromHere / fullRange) * 100 * remainingSpeedFactor + Math.max(5, targetArrivalPercent);
+    const nextStop = navInfo.nextCharging?.stop ?? null;
 
     // Vind de laadstop ná de huidige volgende stop, ook wanneer we er al vlakbij zijn.
     const proj = positionProj;
-    const currentStopIndex = chargingStops.indexOf(navInfo.nextCharging.stop);
+    const currentStopIndex = nextStop ? chargingStops.indexOf(nextStop) : -1;
     const stopAfter = currentStopIndex >= 0 ? chargingStops[currentStopIndex + 1] ?? null : null;
     const canSkip = stopAfter && proj
       ? batteryNow >= ((stopAfter.distanceFromStart - proj.km) / fullRange) * 100 * remainingSpeedFactor + 8
       : false;
 
-    const batteryRisk = batteryNow < neededForNext - 0.5;
-    const cooldownReady = Date.now() - batteryRerouteCooldownRef.current > 30_000;
+    const batteryRisk = batteryNow < requiredPercent - 0.5;
+    const cooldownReady = Date.now() - batteryRerouteCooldownRef.current > 12_000;
     const shouldReroute = cooldownReady && (canSkip || batteryRisk);
     if (shouldReroute) {
       isReroutingRef.current = true;
       batteryRerouteCooldownRef.current = Date.now();
-      (async () => {
-        const res = await computeRoute(currentPosition, destCoord, batteryNow, []);
-        setRouteChangedAt(Date.now());
-        // Toon NIEUWE stops (route zoals hij nu is).
-        setRouteChangedStops(res.plan?.stops ?? null);
-        setTimeout(() => {
-          setRouteChangedStops(null);
-          setRouteChangedAt(null);
-        }, 12000);
-        isReroutingRef.current = false;
+      void (async () => {
+        try {
+          const res = await computeRoute(currentPosition, destCoord, batteryNow, []);
+          if (res.ok) {
+            setRouteChangedAt(Date.now());
+            // Toon NIEUWE stops (route zoals hij nu is).
+            setRouteChangedStops(res.plan?.stops ?? []);
+            setTimeout(() => {
+              setRouteChangedStops(null);
+              setRouteChangedAt(null);
+            }, 12000);
+          }
+        } finally {
+          isReroutingRef.current = false;
+        }
       })();
     }
   }, [liveBattery, estimatedBattery, currentSpeedKmh, isNavigating, navInfo, currentPosition, destCoord, route, modelRange, fullEnergyRangeKm, trailerReductionEffective, weatherMode, timeMode, computeRoute, chargingStops, positionProj]);
