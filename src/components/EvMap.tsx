@@ -468,7 +468,7 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
           ? (charger.ownerName || charger.construction?.operatorName || "Tesla")
           : (charger.construction?.operatorName?.trim() || "Tesla");
         const superchargerTitle = `${displayOperator} Supercharger`;
-        let popup = `<style>`;
+        let popup = `<style>
 .leaflet-popup-content-wrapper:has(.tn-sc-popup){background:#fff!important;border:1px solid #e5e7eb!important;border-radius:18px!important;padding:0!important;overflow:hidden;box-shadow:0 16px 48px rgba(15,23,42,.22)!important}
 .leaflet-popup-content:has(.tn-sc-popup){margin:0!important;width:auto!important;min-width:0!important}
 .leaflet-popup-tip{background:#fff!important}
