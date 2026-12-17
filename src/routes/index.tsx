@@ -810,7 +810,7 @@ function Index() {
       if (prefs.display_density) document.documentElement.dataset.displayDensity = prefs.display_density;
       if (prefs.profile_color && /^#[0-9a-fA-F]{6}$/.test(prefs.profile_color)) document.documentElement.style.setProperty("--profile-accent", prefs.profile_color);
       if (prefs.language) changeLanguage(prefs.language);
-      if (prefs.vehicle_model && teslaModels.includes(prefs.vehicle_model)) setSelectedModel(prefs.vehicle_model);
+      if (prefs.vehicle_model && teslaModels.includes(prefs.vehicle_model)) setSelectedModel(normalizeTeslaModelName(prefs.vehicle_model));
       if (typeof prefs.vehicle_year === "number") setModelYear(prefs.vehicle_year);
       if (typeof prefs.consumption_kwh100 === "number") {
         setManualConsumptionKWh100(prefs.consumption_kwh100);
