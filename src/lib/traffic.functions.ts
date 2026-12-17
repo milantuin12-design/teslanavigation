@@ -52,6 +52,13 @@ function encodeTollPolyline(coordinates: [number, number][]): string {
   return encoded;
 }
 
+function trafficApiKey(): string | undefined {
+  const workerSecret = getCloudflareEnv().GOOGLE_MAPS_API_KEY;
+  if (typeof workerSecret === "string" && workerSecret.trim()) return workerSecret.trim();
+  const processSecret = typeof process !== "undefined" ? process.env?.["GOOGLE_MAPS_API_KEY"] : undefined;
+  return processSecret?.trim() || undefined;
+}
+
 function tomtomApiKey(): string | undefined {
   const workerSecret = getCloudflareEnv().TOMTOM_API_KEY;
   if (typeof workerSecret === "string" && workerSecret.trim()) return workerSecret.trim();
