@@ -1942,21 +1942,9 @@ function Index() {
       let avgSpeedKmh = routeDistanceKm > 0 && routeDurationMin > 0
         ? (routeDistanceKm / routeDurationMin) * 60
         : 90;
-      if (useLiveTraffic && hasDestination) {
-        const traffic = await fetchTrafficRoutesFn({ data: {
-          origin: { lat: origin.lat, lng: origin.lng },
-          destination: destCoord!,
-          waypoints: waypoints.filter((point) => !point.corridor).slice(0, 20).map((point) => ({ lat: point.lat, lng: point.lng })),
-          routeCoordinates: coordinates,
-          baseDistanceKm: routeDistanceKm,
-          baseTimeMin: routeDurationMin,
-          avoidHighways: false,
-          alternatives: false,
-        }}).then((routes) => { setTrafficProviderError(null); return routes?.[0] ?? null; }).catch((error: unknown) => { setTrafficProviderError(error instanceof Error ? error.message : "Files konden niet worden opgehaald."); return null; });
-        if (traffic && traffic.totalDistanceKm > 0 && traffic.totalTimeMin > 0) {
-          avgSpeedKmh = (traffic.totalDistanceKm / traffic.totalTimeMin) * 60;
-        }
-      }
+      // Geen TomTom-verkeersaanvragen tijdens de live bereik-preview.
+      // Files worden pas gecontroleerd nadat de gebruiker een route heeft berekend,
+      // op basis van de definitieve routegeometrie.
 
       const vehicleSeasonalConsumption = activeVehicle
         ? (weatherMode === "winter" ? activeVehicle.winter_consumption_kwh100 : activeVehicle.summer_consumption_kwh100)
