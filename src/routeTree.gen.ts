@@ -15,6 +15,7 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as RecenteWijzigingenRouteImport } from './routes/recente-wijzigingen'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AuthenticatedEigenarenRouteImport } from './routes/_authenticated/eigenaren'
+import { Route as AuthenticatedFunctiesRouteImport } from './routes/_authenticated/functies'
 import { Route as AuthenticatedGebruikersRouteImport } from './routes/_authenticated/gebruikers'
 import { Route as AuthenticatedMeldingenRouteImport } from './routes/_authenticated/meldingen'
 import { Route as AuthenticatedMijnMeldingenRouteImport } from './routes/_authenticated/mijn-meldingen'
@@ -46,6 +47,11 @@ const RecenteWijzigingenRoute = RecenteWijzigingenRouteImport.update({
 const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
   id: '/admin',
   path: '/admin',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedFunctiesRoute = AuthenticatedFunctiesRouteImport.update({
+  id: '/functies',
+  path: '/functies',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedEigenarenRoute = AuthenticatedEigenarenRouteImport.update({
@@ -237,6 +243,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/functies': {
+      id: '/_authenticated/functies'
+      path: '/functies'
+      fullPath: '/functies'
+      preLoaderRoute: typeof AuthenticatedFunctiesRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/eigenaren': {
       id: '/_authenticated/eigenaren'
       path: '/eigenaren'
@@ -305,6 +318,7 @@ declare module '@tanstack/react-router' {
 
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAdminRoute: typeof AuthenticatedAdminRoute
+  AuthenticatedFunctiesRoute: typeof AuthenticatedFunctiesRoute
   AuthenticatedEigenarenRoute: typeof AuthenticatedEigenarenRoute
   AuthenticatedGebruikersRoute: typeof AuthenticatedGebruikersRoute
   AuthenticatedMeldingenRoute: typeof AuthenticatedMeldingenRoute
@@ -317,6 +331,7 @@ interface AuthenticatedRouteRouteChildren {
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAdminRoute: AuthenticatedAdminRoute,
+  AuthenticatedFunctiesRoute: AuthenticatedFunctiesRoute,
   AuthenticatedEigenarenRoute: AuthenticatedEigenarenRoute,
   AuthenticatedGebruikersRoute: AuthenticatedGebruikersRoute,
   AuthenticatedMeldingenRoute: AuthenticatedMeldingenRoute,
