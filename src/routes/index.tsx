@@ -62,7 +62,7 @@ import {
   elevationConsumptionMultiplier,
   fetchElevationProfile,
 } from "@/lib/tesla-utils";
-import { fetchTrafficRoutes, fetchRouteTollEstimate, type RouteTollEstimate } from "@/lib/traffic.functions";
+import { fetchTrafficRoutes, fetchRouteTollEstimate, fetchRouteIncidents, type RouteTollEstimate, type RouteIncident } from "@/lib/traffic.functions";
 import { getTrafficForecastAt, isSnowRegion } from "@/lib/traffic-forecast";
 import { searchFerrySailings } from "@/lib/ferry.functions";
 
@@ -396,6 +396,7 @@ function Index() {
   const [catalogueStatus, setCatalogueStatus] = useState<"loading" | "ready" | "error">("loading");
   const listCatalogueFn = useServerFn(listPublishedVehicleModels);
   const fetchTrafficRoutesFn = useServerFn(fetchTrafficRoutes);
+  const fetchRouteIncidentsFn = useServerFn(fetchRouteIncidents);
   const fetchRouteTollsFn = useServerFn(fetchRouteTollEstimate);
   const [calculateTolls, setCalculateTolls] = useState(true);
   const [siteFeatures, setSiteFeatures] = useState<SiteFeatureSettings | null>(null);
@@ -1214,6 +1215,7 @@ function Index() {
   const [error, setError] = useState("");
   const [isNavigating, setIsNavigating] = useState(false);
   const [trafficNotice, setTrafficNotice] = useState<string | null>(null);
+  const [trafficIncidents, setTrafficIncidents] = useState<RouteIncident[]>([]);
   const lastTrafficSnapshotRef = useRef<string | null>(null);
   const [currentPosition, setCurrentPosition] = useState<{ lat: number; lng: number } | null>(null);
   const [gpsError, setGpsError] = useState(false);
@@ -3040,6 +3042,52 @@ function Index() {
     return () => { active = false; window.clearInterval(timer); };
   }, [isNavigating, useLiveTraffic, route?.coordinates, route?.totalDistanceKm, startCoord, destCoord, fetchTrafficRoutesFn]);
 
+  // TomTom levert ook geplande incidenten. Vernieuw die tijdens navigatie
+  // apart van de 90-seconden flowmeting; ETA wordt bij nieuwe actuele files aangepast.
+  useEffect(() => {
+    if (!isNavigating || !useLiveTraffic || !route || !startCoord || !destCoord || route.ferrySegments?.length) {
+      setTrafficIncidents([]);
+      return;
+    }
+    let active = true;
+    let busy = false;
+    const refreshIncidents = async () => {
+      if (busy || !active) return;
+      busy = true;
+      try {
+        const incidents = await fetchRouteIncidentsFn({ data: {
+          origin: startCoord,
+          destination: destCoord,
+          waypoints: [],
+          routeCoordinates: route.coordinates,
+          baseDistanceKm: route.totalDistanceKm,
+          baseTimeMin: Math.max(1, route.totalTimeMin),
+          avoidHighways: false,
+          alternatives: false,
+        }});
+        if (!active) return;
+        setTrafficIncidents((previous) => {
+          const previousIds = new Set(previous.map((incident) => incident.id));
+          const newlyAdded = incidents.filter((incident) => !previousIds.has(incident.id));
+          const planned = newlyAdded.filter((incident) => incident.timeValidity === "future");
+          if (planned.length) {
+            setTrafficNotice(`Nieuwe geplande verkeershinder op je route: ${planned.length} melding${planned.length === 1 ? "" : "en"}.`);
+          } else if (newlyAdded.some((incident) => incident.timeValidity === "present")) {
+            setTrafficNotice("Nieuwe verkeersincidenten op je route gevonden.");
+          }
+          return incidents;
+        });
+      } catch (error) {
+        console.warn("[TeslaNavigation] TomTom incidentupdate mislukt:", error);
+      } finally {
+        busy = false;
+      }
+    };
+    void refreshIncidents();
+    const timer = window.setInterval(() => { void refreshIncidents(); }, 180000);
+    return () => { active = false; window.clearInterval(timer); };
+  }, [isNavigating, useLiveTraffic, route?.coordinates, route?.totalDistanceKm, startCoord, destCoord, fetchRouteIncidentsFn]);
+
   // Auto-reroute when off-route
   const offRouteSinceRef = useRef<number | null>(null);
   const isReroutingRef = useRef(false);
@@ -3677,6 +3725,7 @@ function Index() {
             gpsError={gpsError}
             trafficNotice={trafficNotice}
             trafficDelayMin={route?.trafficDelayMin ?? 0}
+            trafficIncidents={trafficIncidents}
           />
         )}
         {isNavigating && activeChargingStop && (
