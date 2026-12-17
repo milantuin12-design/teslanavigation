@@ -2364,6 +2364,7 @@ function Index() {
         ...extraWaypoints.filter((point) => !point.corridor && point.chargeMode !== "forced" && !point.charge).map((point) => [point.lng, point.lat] as [number, number]),
         ...result.stops.map((stop) => [stop.charger.lng, stop.charger.lat] as [number, number]),
       ];
+      let trafficFailureMessage: string | null = null;
       const trafficRequest = useLiveTraffic
         ? fetchTrafficRoutesFn({ data: {
             origin: fromCoord,
@@ -2371,7 +2372,10 @@ function Index() {
             waypoints: finalWaypoints.slice(0, 20).map(([lng, lat]) => ({ lat, lng })),
             avoidHighways: false,
             alternatives: false,
-          }}).then((routes) => routes?.[0] ?? null).catch(() => null)
+          }}).then((routes) => routes?.[0] ?? null).catch((error: unknown) => {
+            trafficFailureMessage = error instanceof Error ? error.message : "Onbekende fout bij Google Routes.";
+            return null;
+          })
         : Promise.resolve(null);
       const directionsRequest = fetchRouteWithInstructions(
         [fromCoord.lng, fromCoord.lat],
@@ -2381,9 +2385,8 @@ function Index() {
       );
       const [trafficRoute, directions] = await Promise.all([trafficRequest, directionsRequest]);
       if (useLiveTraffic) {
-        setTrafficProviderError(trafficRoute
-          ? null
-          : "Google Routes API gaf geen verkeersroute terug. Controleer of GOOGLE_MAPS_API_KEY als Worker-secret is ingesteld en of Routes API en facturering zijn ingeschakeld.");
+        setTrafficProviderError(trafficRoute ? null : (trafficFailureMessage ??
+          "Google Routes gaf geen bruikbare verkeersroute terug. Controleer de API-sleutel, Routes API en facturering."));
       }
       if (trafficRoute) {
         finalResult = {
@@ -3351,17 +3354,22 @@ function Index() {
               </div>
             )}
             {useTollCalculation && (
-              <div className="mx-3 mb-2 flex items-center justify-between rounded-lg border border-amber-500/25 bg-amber-950/20 px-3 py-2 text-xs">
-                <span className="text-slate-300">Tolgeld (raming)</span>
-                <strong className="text-amber-200">
-                  {!selectedTollEstimate?.known
-                    ? "Informatie is niet beschikbaar"
-                    : !selectedTollEstimate.hasTolls
-                      ? "Geen tol gevonden"
-                      : selectedTollCostEUR === null
-                        ? "Valutakoers niet beschikbaar"
-                        : formatMoney(selectedTollCostEUR)}
-                </strong>
+              <div className="mx-3 mb-2 rounded-lg border border-amber-500/25 bg-amber-950/20 px-3 py-2 text-xs">
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-slate-300">Tolgeld (raming)</span>
+                  <strong className="text-right text-amber-200">
+                    {!selectedTollEstimate?.known
+                      ? "Informatie is niet beschikbaar"
+                      : !selectedTollEstimate.hasTolls
+                        ? "Geen tol gevonden"
+                        : selectedTollCostEUR === null
+                          ? "Valutakoers niet beschikbaar"
+                          : formatMoney(selectedTollCostEUR)}
+                  </strong>
+                </div>
+                {!selectedTollEstimate?.known && selectedTollEstimate?.providerMessage && (
+                  <p className="mt-1 text-[10px] leading-relaxed text-amber-100/80">{selectedTollEstimate.providerMessage}</p>
+                )}
               </div>
             )}
             {cheapestRouteFeatureEnabled && routeCosts[selectedRouteIndex] !== null && routeCosts[selectedRouteIndex] !== undefined ? (
