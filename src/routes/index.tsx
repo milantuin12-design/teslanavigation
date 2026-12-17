@@ -2806,7 +2806,7 @@ function Index() {
     setRouteChangedAt(null);
     setActiveChargingStop(null);
     chargedStopKeysRef.current = new Set();
-  }, [route, batteryPercent]);
+  }, [route, batteryPercent, fullEnergyRangeKm]);
 
   const handleStopNavigation = useCallback(() => {
     setIsNavigating(false);
@@ -3008,7 +3008,7 @@ function Index() {
   useEffect(() => {
     if (!isNavigating || !navInfo || !currentPosition || !destCoord || !route) return;
     if (isReroutingRef.current) return;
-    const fullRange = fullEnergyRangeKm;
+    const fullRange = fullRangeKmActive;
     if (!Number.isFinite(fullRange) || fullRange <= 0) return;
     const batteryNow = estimatedBattery ?? liveBattery;
     const remainingSpeedFactor = 1;
