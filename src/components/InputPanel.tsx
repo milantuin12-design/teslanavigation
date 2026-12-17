@@ -71,6 +71,9 @@ interface InputPanelProps {
   onRequireAccessibleStallsChange: (value: boolean) => void;
   onOnlineTrafficChange: (value: boolean) => void;
   trafficFilesEnabled: boolean;
+  trafficFilesReason?: string;
+  tollFeatureEnabled?: boolean;
+  tollFeatureReason?: string;
   calculateTolls: boolean;
   onCalculateTollsChange: (value: boolean) => void;
   onManualRangeChange?: (km: number) => void;
@@ -1545,24 +1548,26 @@ export default function InputPanel({
               Files meenemen in routeberekening
             </label>
           ) : (
-            <div className="relative overflow-hidden rounded-lg border border-slate-700/70 bg-slate-900/70" aria-disabled="true">
-              <div className="pointer-events-none select-none p-3 text-xs text-slate-400 blur-[2px] opacity-60">
-                <label className="flex items-center gap-2">
-                  <input type="checkbox" checked={false} readOnly />
-                  Files meenemen in routeberekening
-                </label>
-              </div>
-              <div className="absolute inset-0 flex items-center justify-center gap-2 bg-slate-950/55 text-xs font-semibold text-slate-200">
-                <Lock size={14} /> Staat op slot
-              </div>
+            <div className="rounded-lg border border-amber-500/30 bg-amber-950/20 p-3 text-xs text-slate-200">
+              <div className="font-semibold">Files meenemen in routeberekening</div>
+              <div className="mt-1 font-semibold text-amber-300">Functie Niet Beschikbaar</div>
+              {trafficFilesReason?.trim() && <p className="mt-1 text-slate-300">{trafficFilesReason}</p>}
             </div>
           ))}
           <div className="rounded-lg border border-slate-700/60 bg-slate-800/40 p-3 space-y-1.5">
-            <label className="flex items-center gap-2 text-xs text-slate-300">
-              <input type="checkbox" checked={calculateTolls} onChange={(e) => onCalculateTollsChange(e.target.checked)} className="accent-amber-500" />
-              Tolgeld berekenen
-            </label>
-            <p className="ml-6 text-[10px] leading-relaxed text-slate-500">Neemt beschikbare tolramingen mee in de totale routekosten. Niet iedere tolweg levert een prijs op; onbekende bedragen worden als onbekend weergegeven.</p>
+            {tollFeatureEnabled === false ? (
+              <div className="text-xs text-slate-200">
+                <div className="font-semibold">Tolgeld berekenen</div>
+                <div className="mt-1 font-semibold text-amber-300">Functie Niet Beschikbaar</div>
+                {tollFeatureReason?.trim() && <p className="mt-1 text-slate-300">{tollFeatureReason}</p>}
+              </div>
+            ) : <>
+              <label className="flex items-center gap-2 text-xs text-slate-300">
+                <input type="checkbox" checked={calculateTolls} onChange={(e) => onCalculateTollsChange(e.target.checked)} className="accent-amber-500" />
+                Tolgeld berekenen
+              </label>
+              <p className="ml-6 text-[10px] leading-relaxed text-slate-500">Neemt beschikbare tolramingen mee in de totale routekosten. Niet iedere tolweg levert een prijs op; onbekende bedragen worden als onbekend weergegeven.</p>
+            </>}
           </div>
 
           {/* Aanhanger / caravan */}
