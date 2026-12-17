@@ -857,16 +857,35 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
         .filter((item) => rates.has(item.currency))
         .map((item) => ({ ...item, eurPrice: item.price * rates.get(item.currency)! }));
       if (!comparable.length) return;
+      // Met één prijsvergelijkbare locatie is er geen vergelijking mogelijk.
+      // Als alle locaties hetzelfde tarief hebben, markeren we ook niets.
+      if (comparable.length < 2) return;
       const minPrice = Math.min(...comparable.map((item) => item.eurPrice));
       const maxPrice = Math.max(...comparable.map((item) => item.eurPrice));
+      if (Math.abs(maxPrice - minPrice) < 0.000001) return;
+
       const cheapest = comparable.filter((item) => Math.abs(item.eurPrice - minPrice) < 0.000001);
       const mostExpensive = comparable.filter((item) => Math.abs(item.eurPrice - maxPrice) < 0.000001);
-      cheapest.forEach(({ charger }) => {
-        L.circleMarker([charger.lat, charger.lng], { radius: 25, color: "#16a34a", weight: 5, opacity: 1, fill: false, className: "tn-price-ring-cheapest", interactive: false }).addTo(group);
-      });
-      mostExpensive.forEach(({ charger }) => {
-        L.circleMarker([charger.lat, charger.lng], { radius: cheapest.length === 1 && mostExpensive.length === 1 && cheapest[0].charger.id === charger.id ? 32 : 25, color: "#dc2626", weight: 5, opacity: 1, fill: false, className: "tn-price-ring-expensive", interactive: false }).addTo(group);
-      });
+      const addPriceMarker = (charger: Supercharger, kind: "cheap" | "expensive") => {
+        const isCheap = kind === "cheap";
+        const label = isCheap ? "Goedkoopste Supercharger in prijs" : "Duurste Supercharger in prijs";
+        const color = isCheap ? "#15803d" : "#b91c1c";
+        const glyph = isCheap ? "€↓" : "€↑";
+        const marker = L.marker([charger.lat, charger.lng], {
+          icon: L.divIcon({
+            className: "tn-price-marker",
+            html: `<div style="width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:${color};border:2px solid #fff;box-shadow:0 2px 7px rgba(0,0,0,.4);color:#fff;font:800 12px system-ui;white-space:nowrap">${glyph}</div>`,
+            iconSize: [28, 28],
+            iconAnchor: [14, 14],
+          }),
+          keyboard: true,
+          riseOnHover: true,
+        });
+        marker.bindPopup(`<div style="font:600 13px system-ui;padding:2px 4px">${label}</div>`);
+        group.addLayer(marker);
+      };
+      cheapest.forEach(({ charger }) => addPriceMarker(charger, "cheap"));
+      mostExpensive.forEach(({ charger }) => addPriceMarker(charger, "expensive"));
     };
     void updatePriceHighlights();
     return () => { cancelled = true; };
