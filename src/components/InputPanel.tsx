@@ -6,7 +6,7 @@ import { teslaModels, WeatherMode, TimeMode, teslaMaxChargeKw } from '@/lib/tesl
 import type { Supercharger } from '@/lib/tesla-types';
 import type { RouteWeather } from '@/lib/energy';
 
-const normalizeTeslaModelName = (value: string) => value.replace(/^\\s*Tesla\\s+/i, "").replace(/\\s+/g, " ").trim();
+const normalizeTeslaModelName = (value: string) => value.replace(/^\s*Tesla\s+/i, "").replace(/\s+/g, " ").trim();
 
 /** Laadwens bij een tussenstop: niet laden, planner beslist, alleen als het nodig is, of altijd laden. */
 export type WaypointChargeMode = 'none' | 'auto' | 'needed' | 'forced';
