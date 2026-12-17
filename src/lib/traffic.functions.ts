@@ -202,8 +202,9 @@ export const fetchRouteTollEstimate = createServerFn({ method: "POST" })
             signal: AbortSignal.timeout(15000),
           });
           if (!response.ok) {
-            console.error("[TeslaNavigation] TollGuru-aanvraag mislukt:", response.status, await response.text().catch(() => ""));
-            return { known: false, hasTolls: false, amounts: {} as Record<string, number> };
+            const details = await response.text().catch(() => "");
+            console.error("[TeslaNavigation] TollGuru-aanvraag mislukt:", response.status, details);
+            return { known: false, hasTolls: false, amounts: {} as Record<string, number>, providerMessage: `TollGuru gaf HTTP ${response.status} terug. Controleer TOLLGURU_API_KEY.` };
           }
           const json = await response.json() as {
             status?: string;
@@ -214,7 +215,7 @@ export const fetchRouteTollEstimate = createServerFn({ method: "POST" })
             };
           };
           if (String(json.status ?? "").toUpperCase() !== "OK" || !json.route || typeof json.route.hasTolls !== "boolean") {
-            return { known: false, hasTolls: false, amounts: {} as Record<string, number> };
+            return { known: false, hasTolls: false, amounts: {} as Record<string, number>, providerMessage: "TollGuru stuurde geen geldige tolrespons terug. Controleer de API-sleutel en het account." };
           }
           if (!json.route.hasTolls) {
             return { known: true, hasTolls: false, amounts: {} as Record<string, number> };
