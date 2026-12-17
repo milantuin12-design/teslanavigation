@@ -44,6 +44,14 @@ export function vehicleLabel(v: VehicleModel): string {
  * produced in the requested model year. Older catalog rows can contain
  * backfilled year specs, so filtering on the spec year alone is not enough.
  */
+/** Een jaarspecificatie telt als profiel zodra ten minste één bruikbare adminwaarde is ingevuld. */
+export function hasAnyVehicleProfile(vehicle: Pick<VehicleModel, "batteryKWh" | "usableKWh" | "rangeKm" | "summerRangeKm" | "winterRangeKm" | "summerConsumptionKWh100" | "consumptionKWh100" | "winterConsumptionKWh100" | "maxChargeKw">): boolean {
+  return [vehicle.batteryKWh, vehicle.usableKWh, vehicle.rangeKm, vehicle.summerRangeKm,
+    vehicle.winterRangeKm, vehicle.summerConsumptionKWh100, vehicle.consumptionKWh100,
+    vehicle.winterConsumptionKWh100, vehicle.maxChargeKw]
+    .some((value) => typeof value === "number" && Number.isFinite(value) && value > 0);
+}
+
 export function hasSeasonalRangeProfile(vehicle: Pick<VehicleModel, "summerRangeKm" | "winterRangeKm">): boolean {
   return [vehicle.summerRangeKm, vehicle.winterRangeKm]
     .some((value) => typeof value === "number" && Number.isFinite(value) && value > 0);
