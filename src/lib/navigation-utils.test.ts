@@ -29,7 +29,11 @@ describe("speedConsumptionFactor", () => {
   it("increases energy use when driving faster than planned", () => {
     expect(speedConsumptionFactor(120, 90)).toBeGreaterThan(1);
   });
-  it("does not collapse energy use while driving slowly", () => {
-    expect(speedConsumptionFactor(0, 90)).toBeGreaterThanOrEqual(0.72);
+  it("does not change the range estimate while stationary", () => {
+    expect(speedConsumptionFactor(0, 90)).toBe(1);
+    expect(speedConsumptionFactor(2, 90)).toBe(1);
+  });
+  it("increases consumption when driving 130 km/h on a 100 km/h reference route", () => {
+    expect(speedConsumptionFactor(130, 100)).toBeGreaterThan(1.25);
   });
 });
