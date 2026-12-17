@@ -484,12 +484,6 @@ function Index() {
   useEffect(() => {
     if (tripDate || departTime || !routeFeatures.trafficFilesEnabled) setOnlineTraffic(false);
   }, [tripDate, departTime, routeFeatures.trafficFilesEnabled]);
-  useEffect(() => {
-    if (!routeFeatures.selfRouteEnabled && showSelfRouteMenu) {
-      setShowSelfRouteMenu(false);
-      setIsSelfRoute(false);
-    }
-  }, [routeFeatures.selfRouteEnabled, showSelfRouteMenu]);
   const [elevProfile, setElevProfile] = useState<number[] | null>(null);
   const departureDate = useMemo(() => {
     const now = new Date();
@@ -926,6 +920,12 @@ function Index() {
   const [showRouteInputs, setShowRouteInputs] = useState(true);
   const [showSelfRouteMenu, setShowSelfRouteMenu] = useState(false);
   const [isSelfRoute, setIsSelfRoute] = useState(false);
+  useEffect(() => {
+    if (!routeFeatures.selfRouteEnabled && showSelfRouteMenu) {
+      setShowSelfRouteMenu(false);
+      setIsSelfRoute(false);
+    }
+  }, [routeFeatures.selfRouteEnabled, showSelfRouteMenu]);
   const [routeOptions, setRouteOptions] = useState<RoutePlan[]>([]);
   const [selectedRouteIndex, setSelectedRouteIndex] = useState(0);
   const [ferrySearchResults, setFerrySearchResults] = useState<Record<number, FerryLookup>>({});
