@@ -779,8 +779,9 @@ function Index() {
       if (prefs.vehicle_model && Object.prototype.hasOwnProperty.call(teslaModels, prefs.vehicle_model)) setSelectedModel(normalizeTeslaModelName(prefs.vehicle_model));
       if (typeof prefs.vehicle_year === "number") setModelYear(prefs.vehicle_year);
       if (typeof prefs.consumption_kwh100 === "number") {
+        // Account-level consumption is a fallback value, not an instruction
+        // to override the selected administrator year profile automatically.
         setManualConsumptionKWh100(prefs.consumption_kwh100);
-        setConsumptionMode("manual");
       }
     };
     window.addEventListener("tn-preferences-updated", handler);
@@ -813,8 +814,9 @@ function Index() {
       if (prefs.vehicle_model && teslaModels.includes(prefs.vehicle_model)) setSelectedModel(normalizeTeslaModelName(prefs.vehicle_model));
       if (typeof prefs.vehicle_year === "number") setModelYear(prefs.vehicle_year);
       if (typeof prefs.consumption_kwh100 === "number") {
+        // Account-level consumption is a fallback value, not an instruction
+        // to override the selected administrator year profile automatically.
         setManualConsumptionKWh100(prefs.consumption_kwh100);
-        setConsumptionMode("manual");
       }
     }).catch(() => { /* Profile settings are optional; the route planner remains usable. */ });
     return () => { active = false; };
