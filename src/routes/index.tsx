@@ -3430,12 +3430,16 @@ function Index() {
                   <button onClick={() => handleSelectRoute(cheapestRouteIndex)} className="rounded-lg bg-amber-500/15 px-2.5 py-1 text-xs font-semibold text-amber-200 hover:bg-amber-500/25">
                     Goedkoopst mogelijke route · {(() => { const totalMin = Math.round(routeTotalMinutes(routeOptions[cheapestRouteIndex], cheapestRouteIndex)); const h = Math.floor(totalMin / 60); const m = totalMin % 60; return h > 0 ? `${h} uur ${m} min` : `${m} min`; })()} · {routeCosts[cheapestRouteIndex] === 0 ? "GRATIS" : routeCosts[cheapestRouteIndex] == null ? "Kosten onbekend" : formatMoney(routeCosts[cheapestRouteIndex]!)}
                   </button>
-                ) : !routeFeatures.cheapestRouteEnabled ? (
+                ) : routeFeatures.cheapestRouteEnabled ? (
+                  <div className="rounded-lg border border-amber-500/25 bg-amber-950/20 px-2.5 py-1 text-xs text-amber-200">
+                    Kostenvergelijking niet beschikbaar: niet alle routeprijzen zijn bekend.
+                  </div>
+                ) : (
                   <div className="relative overflow-hidden rounded-lg border border-slate-700 bg-slate-900/75 px-2.5 py-1 text-xs text-slate-400">
                     <span className="blur-[2px] opacity-60">Goedkoopst mogelijke route · totale reistijd · totale kosten</span>
                     <span className="absolute inset-0 flex items-center justify-center gap-1.5 bg-slate-950/60 font-semibold text-slate-200"><Lock size={13} /> Staat op slot</span>
                   </div>
-                ) : null}
+                )}
                 {quietestRouteIndex >= 0 && <button onClick={() => handleSelectRoute(quietestRouteIndex)} className="rounded-lg bg-emerald-500/15 px-2.5 py-1 text-xs font-semibold text-emerald-200 hover:bg-emerald-500/25">Kies rustigste route</button>}
                 {routeOptions.map((plan, i) => (
                   <button
