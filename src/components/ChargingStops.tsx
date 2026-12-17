@@ -35,6 +35,11 @@ interface ChargingStopsProps {
     minus5: { reachable: boolean; arrivalPercent: number; stops: number };
     plus5: { reachable: boolean; arrivalPercent: number; stops: number };
   };
+  ferrySchedule?: {
+    departurePort: string; arrivalPort: string; operator: string; vessel: string;
+    departure: Date; arrival: Date; waitMinutes: number; sailingMinutes: number;
+    priceFromEuro: number | null;
+  } | null;
 }
 
 function isWeekend(d: Date) { const day = d.getDay(); return day === 0 || day === 6; }
@@ -172,7 +177,7 @@ function LegRow({ fromLabel, toLabel, km, kWh, rangeKm, from, to, climbInfo, tem
   );
 }
 
-export default function ChargingStops({ stops, allChargers = [], holidayMode = false, winterSportsMode = false, totalDistanceKm, onBatteryChange, onRemoveCharger, onArrivalChange, departure, route, packKWh, consumptionKWh100, arrivalPercent, weather, elevation, liveTraffic, ccsBlocked, showTrailer, restMin = 0, modelName = 'Model 3 Long Range AWD', carMaxKwOverride, requireAccessibleStalls = false, whatIf }: ChargingStopsProps) {
+export default function ChargingStops({ stops, allChargers = [], holidayMode = false, winterSportsMode = false, totalDistanceKm, onBatteryChange, onRemoveCharger, onArrivalChange, departure, route, packKWh, consumptionKWh100, arrivalPercent, weather, elevation, liveTraffic, ccsBlocked, showTrailer, restMin = 0, modelName = 'Model 3 Long Range AWD', carMaxKwOverride, requireAccessibleStalls = false, whatIf, ferrySchedule }: ChargingStopsProps) {
   const { format: formatSystemCurrency } = useCurrencyContext();
   const money = (amount: number, sourceCurrency = "EUR") => formatSystemCurrency(amount, sourceCurrency) ?? "Informatie is niet beschikbaar";
   const [eurRates, setEurRates] = useState<EuroRates>({});
@@ -302,15 +307,48 @@ export default function ChargingStops({ stops, allChargers = [], holidayMode = f
   legs.push({ fromLabel: prevLabel, toLabel: 'Bestemming', fromKm: prevKm, toKm: total, fromPct: prevPct, toPct: arrivalPercent ?? 0 });
   const legEl = (i: number) => {
     const l = legs[i];
-    const km = Math.max(0, l.toKm - l.fromKm);
-    return (
-      <LegRow key={`leg-${i}`} fromLabel={l.fromLabel} toLabel={l.toLabel} km={km}
+    const ferrySegments = (route?.ferrySegments ?? [])
+      .filter((segment) => segment.routeKm > l.fromKm + 0.05 && segment.routeKm < l.toKm - 0.05)
+      .sort((a, b) => a.routeKm - b.routeKm);
+    const renderLeg = (key: string, fromLabel: string, toLabel: string, fromKm: number, toKm: number, fromPct: number, toPct: number) => {
+      const km = Math.max(0, toKm - fromKm);
+      const midpoint = (fromKm + toKm) / 2;
+      return <LegRow key={key} fromLabel={fromLabel} toLabel={toLabel} km={km}
         kWh={k100 ? (km / 100) * k100 : null}
-        rangeKm={fullRange ? Math.round((l.fromPct / 100) * fullRange) : null}
-        from={l.fromPct} to={l.toPct} climbInfo={climb(elevation, total, l.fromKm, l.toKm)}
-        temperatureC={weather?.temperatureSegments?.length ? weather.temperatureSegments.reduce((best, point) => Math.abs(point.km - ((l.fromKm + l.toKm) / 2)) < Math.abs(best.km - ((l.fromKm + l.toKm) / 2)) ? point : best).tempC : weather?.tempC ?? null}
-        segmentWeather={weather?.weatherSegments?.length ? weather.weatherSegments.reduce((best, point) => Math.abs(point.km - ((l.fromKm + l.toKm) / 2)) < Math.abs(best.km - ((l.fromKm + l.toKm) / 2)) ? point : best) : null} />
-    );
+        rangeKm={fullRange ? Math.round((fromPct / 100) * fullRange) : null}
+        from={Math.round(fromPct)} to={Math.round(toPct)} climbInfo={climb(elevation, total, fromKm, toKm)}
+        temperatureC={weather?.temperatureSegments?.length ? weather.temperatureSegments.reduce((best, point) => Math.abs(point.km - midpoint) < Math.abs(best.km - midpoint) ? point : best).tempC : weather?.tempC ?? null}
+        segmentWeather={weather?.weatherSegments?.length ? weather.weatherSegments.reduce((best, point) => Math.abs(point.km - midpoint) < Math.abs(best.km - midpoint) ? point : best) : null} />;
+    };
+    if (!ferrySegments.length) return renderLeg(`leg-${i}`, l.fromLabel, l.toLabel, l.fromKm, l.toKm, l.fromPct, l.toPct);
+    const items: React.ReactNode[] = [];
+    let cursorKm = l.fromKm;
+    let cursorPct = l.fromPct;
+    let cursorLabel = l.fromLabel;
+    ferrySegments.forEach((segment, ferryIndex) => {
+      const ratio = l.toKm > l.fromKm ? (segment.routeKm - l.fromKm) / (l.toKm - l.fromKm) : 0;
+      const ferryPct = l.fromPct + (l.toPct - l.fromPct) * Math.max(0, Math.min(1, ratio));
+      const ferryLabel = `VEERBOOT · ${segment.label || "Overtocht"}`;
+      items.push(renderLeg(`leg-${i}-to-ferry-${ferryIndex}`, cursorLabel, ferryLabel, cursorKm, segment.routeKm, cursorPct, ferryPct));
+      items.push(
+        <div key={`ferry-${i}-${ferryIndex}`} className="rounded-xl border border-sky-400/40 bg-sky-950/35 px-3 py-2 text-[11px] text-slate-100">
+          <div className="flex items-center gap-2 font-bold text-sky-200">⛴️ {ferryLabel}</div>
+          {ferrySchedule && <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-slate-300">
+            <span>{ferrySchedule.departurePort} → {ferrySchedule.arrivalPort}</span>
+            <span>Wachten {dur(ferrySchedule.waitMinutes)}</span>
+            <span>Vaartijd {dur(ferrySchedule.sailingMinutes)}</span>
+            <span>{time(ferrySchedule.departure)} vertrek</span>
+            <span>{ferrySchedule.operator}</span>
+          </div>}
+          <div className="mt-1 text-sky-100">Accu blijft tijdens de overtocht ongeveer {Math.round(ferryPct)}%.</div>
+        </div>
+      );
+      cursorKm = segment.routeKm;
+      cursorPct = ferryPct;
+      cursorLabel = ferryLabel;
+    });
+    items.push(renderLeg(`leg-${i}-after-ferry`, cursorLabel, l.toLabel, cursorKm, l.toKm, cursorPct, l.toPct));
+    return <div key={`leg-group-${i}`} className="space-y-2">{items}</div>;
   };
 
   return (
