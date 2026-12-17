@@ -694,7 +694,7 @@ export const getSiteFeatureSettings = createServerFn({ method: "GET" }).handler(
   const rows = await getD1().prepare(
     "SELECT action,details FROM admin_audit_log WHERE action IN (" + ids.map(() => "?").join(",") + ") ORDER BY created_at DESC,rowid DESC"
   ).bind(...ids.map(siteFeatureAction)).all<{action:string;details:string}>();
-  const result = Object.fromEntries(SITE_FEATURES.map((feature) => [feature.id,{enabled:true,reason:""}])) as SiteFeatureSettings;
+  const result = Object.fromEntries(SITE_FEATURES.map((feature) => [feature.id,{enabled:feature.id !== "cheapest_route",reason:""}])) as SiteFeatureSettings;
   const seen = new Set<string>();
   for (const row of rows.results ?? []) {
     if (seen.has(row.action)) continue;
