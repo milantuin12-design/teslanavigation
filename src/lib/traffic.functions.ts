@@ -59,8 +59,9 @@ function trafficApiKey(): string | undefined {
   if (typeof workerSecret === "string" && workerSecret.trim()) return workerSecret.trim();
   const processSecret = typeof process !== "undefined" ? process.env?.["GOOGLE_MAPS_API_KEY"] : undefined;
   if (processSecret?.trim()) return processSecret.trim();
-  const browserKey = import.meta.env["VITE_LOVABLE_CONNECTOR_GOOGLE_MAPS_BROWSER_KEY"] as string | undefined;
-  return browserKey?.trim() || undefined;
+  // Never send a browser/referrer-restricted key from a server-side Worker.
+  // Such keys are rejected by Google with PERMISSION_DENIED / ACCESS_DENIED.
+  return undefined;
 }
 
 /**
