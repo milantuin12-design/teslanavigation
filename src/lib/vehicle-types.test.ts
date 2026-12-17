@@ -55,6 +55,18 @@ describe('selectVehicleYearSpec', () => {
     expect(selectVehicleYearSpec([range2019, range2022], 2021)?.id).toBe('range-2022');
   });
 
+  it('uses an exact admin year profile even when the parent production start is later', () => {
+    const entered2021 = spec({ id: 'admin-2021', yearFrom: 2021, yearTo: 2021, productionYearFrom: 2026, productionYearTo: 2026, summerRangeKm: 420, winterRangeKm: 330 });
+    const parentYear2026 = spec({ id: 'admin-2026', yearFrom: 2026, yearTo: 2026, productionYearFrom: 2026, productionYearTo: 2026, summerRangeKm: 390, winterRangeKm: 300 });
+    expect(selectVehicleYearSpec([parentYear2026, entered2021], 2021)?.id).toBe('admin-2021');
+  });
+
+  it('uses an exact year profile before a different year in a matching production generation', () => {
+    const exact2021 = spec({ id: 'exact-2021', yearFrom: 2021, yearTo: 2021, productionYearFrom: 2026, productionYearTo: 2026, summerRangeKm: 420 });
+    const near2022 = spec({ id: 'near-2022', yearFrom: 2022, yearTo: 2022, productionYearFrom: 2020, productionYearTo: 2026, summerRangeKm: 410 });
+    expect(selectVehicleYearSpec([near2022, exact2021], 2021)?.id).toBe('exact-2021');
+  });
+
   it('defines a profile year only when summer or winter practice range is entered', () => {
     expect(hasSeasonalRangeProfile(spec({ summerRangeKm: 360, winterRangeKm: null }))).toBe(true);
     expect(hasSeasonalRangeProfile(spec({ summerRangeKm: null, winterRangeKm: 280 }))).toBe(true);
