@@ -403,6 +403,8 @@ function Index() {
   });
   const [calculateTolls, setCalculateTolls] = useState(false);
   const [siteFeatures, setSiteFeatures] = useState<SiteFeatureSettings | null>(null);
+  const siteFeaturesRef = useRef<SiteFeatureSettings | null>(null);
+  siteFeaturesRef.current = siteFeatures;
   const siteFeatureSettingsFn = useServerFn(getSiteFeatureSettings);
   useEffect(() => {
     let active = true;
@@ -2730,6 +2732,10 @@ function Index() {
 
   const handleCalculate = useCallback(async () => {
     setError("");
+    if (siteFeaturesRef.current?.route_calculation?.enabled === false) {
+      setError(siteFeaturesRef.current.route_calculation.reason?.trim() ? `Functie Niet Beschikbaar: ${siteFeaturesRef.current.route_calculation.reason}` : "Functie Niet Beschikbaar");
+      return;
+    }
     setIsNavigating(false);
 
     if (!startCoord || !destCoord) {
@@ -3431,7 +3437,7 @@ function Index() {
                 <SlidersHorizontal className="size-4" aria-hidden="true" /><span className="hidden sm:inline">Filters</span>
               </Button>
               <Button size="sm" variant="outline" className="dark bg-background/90 text-foreground border-border" onClick={() => setCountryPricesOpen(true)}>Prijs per land</Button>
-              <Button size="sm" variant="outline" className="dark bg-background/90 text-foreground border-border" onClick={() => setCompareOpen(true)}>Vergelijk locaties</Button>
+              {siteFeatures?.charger_compare?.enabled === false ? <span className="rounded-md border border-amber-500/30 px-2 py-1 text-xs text-amber-300">Vergelijk locaties · Functie Niet Beschikbaar{siteFeatures.charger_compare.reason?.trim() ? `: ${siteFeatures.charger_compare.reason}` : ""}</span> : <Button size="sm" variant="outline" className="dark bg-background/90 text-foreground border-border" onClick={() => setCompareOpen(true)}>Vergelijk locaties</Button>}
               <Button size="sm" variant="outline" className="dark bg-background/90 text-foreground border-border" onClick={() => setSuperchargerLabOpen(true)}>✦ Ontdek</Button>
               <AccountMenu />
             </div>
@@ -3522,9 +3528,17 @@ function Index() {
        </div>
      )}
 
-        <SuperchargerLab open={superchargerLabOpen} onOpenChange={setSuperchargerLabOpen} chargers={superchargers} />
+        {siteFeatures?.discover?.enabled === false ? <div className="mx-3 rounded-lg border border-amber-500/30 bg-slate-900 p-3 text-xs"><b>Ontdek</b><div className="mt-1 font-semibold text-amber-300">Functie Niet Beschikbaar</div>{siteFeatures.discover.reason?.trim() && <p className="mt-1 text-slate-300">{siteFeatures.discover.reason}</p>}</div> : <SuperchargerLab open={superchargerLabOpen} onOpenChange={setSuperchargerLabOpen} chargers={superchargers} />}
 
-        <EvMap
+        {siteFeatures?.map?.enabled === false ? (
+          <div className="flex min-h-[50vh] flex-1 items-center justify-center bg-slate-950 p-8 text-center">
+            <div className="max-w-md rounded-xl border border-amber-500/30 bg-slate-900 p-6">
+              <h2 className="font-semibold text-white">Superchargerkaart</h2>
+              <p className="mt-2 font-semibold text-amber-300">Functie Niet Beschikbaar</p>
+              {siteFeatures.map.reason?.trim() && <p className="mt-2 text-sm text-slate-300">{siteFeatures.map.reason}</p>}
+            </div>
+          </div>
+        ) : <EvMap
           startCoord={startCoord}
           destCoord={destCoord}
           superchargers={mapChargers}
@@ -3552,7 +3566,7 @@ function Index() {
           winterSportsMode={winterSportsMode}
           holidayPeriodMode={holidayPeriodMode}
           
-        />
+        />}
 
         {route && !isNavigating && (
           <div className="absolute bottom-5 right-4 z-[1200] pointer-events-auto">
@@ -3598,7 +3612,7 @@ function Index() {
           />
         )}
       </div>
-      <ChargerCompareDialog open={compareOpen} onOpenChange={setCompareOpen} chargers={superchargers} departure={departureDate} />
+      {siteFeatures?.charger_compare?.enabled === false ? null : <ChargerCompareDialog open={compareOpen} onOpenChange={setCompareOpen} chargers={superchargers} departure={departureDate} />}
       <Dialog open={countryPricesOpen} onOpenChange={setCountryPricesOpen}>
         <DialogContent className="max-h-[80vh] overflow-y-auto bg-slate-900 border-slate-700 text-white">
           <DialogHeader><DialogTitle>Laadprijzen per land vergelijken</DialogTitle></DialogHeader>
