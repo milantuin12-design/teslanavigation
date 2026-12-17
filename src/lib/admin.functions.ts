@@ -539,11 +539,15 @@ export const listPublishedVehicleModels = createServerFn({method:"GET"}).handler
       const isParentStartYear = Number(spec.year) === Number(parent.year_from);
       const summerRange = spec.summer_range_km ?? (isParentStartYear ? parent.summer_range_km : null);
       const winterRange = spec.winter_range_km ?? (isParentStartYear ? parent.winter_range_km : null);
+      // Legacy parent-level consumption belongs only to its own start year.
+      // Reusing it for every child year silently overrides year-specific data.
+      const summerConsumption = spec.summer_consumption_kwh100 ?? (isParentStartYear ? parent.consumption_kwh100 : null);
+      const winterConsumption = spec.winter_consumption_kwh100 ?? (isParentStartYear ? parent.winter_consumption_kwh100 : null);
       return ({
       id:parentId,brand:String(parent.brand??"Tesla"),model:String(parent.model),trim:parent.trim==null?null:String(parent.trim),
       batteryKWh:spec.battery_kwh==null?null:Number(spec.battery_kwh),usableKWh:spec.usable_kwh==null?null:Number(spec.usable_kwh),
       rangeKm:spec.range_km==null?null:Number(spec.range_km),summerRangeKm:summerRange==null?null:Number(summerRange),winterRangeKm:winterRange==null?null:Number(winterRange),
-      summerConsumptionKWh100:spec.summer_consumption_kwh100==null?(parent.consumption_kwh100==null?null:Number(parent.consumption_kwh100)):Number(spec.summer_consumption_kwh100),consumptionKWh100:spec.summer_consumption_kwh100==null?(parent.consumption_kwh100==null?null:Number(parent.consumption_kwh100)):Number(spec.summer_consumption_kwh100),winterConsumptionKWh100:spec.winter_consumption_kwh100==null?(parent.winter_consumption_kwh100==null?null:Number(parent.winter_consumption_kwh100)):Number(spec.winter_consumption_kwh100),
+      summerConsumptionKWh100:summerConsumption==null?null:Number(summerConsumption),consumptionKWh100:summerConsumption==null?null:Number(summerConsumption),winterConsumptionKWh100:winterConsumption==null?null:Number(winterConsumption),
       yearFrom:Number(spec.year),yearTo:Number(spec.year),productionYearFrom:parent.year_from==null?null:Number(parent.year_from),productionYearTo:parent.year_to==null?null:Number(parent.year_to),maxChargeKw:spec.max_charge_kw==null?null:Number(spec.max_charge_kw),
       // Wheel options are year-spec data and must be returned to the route planner.
       wheelSizes:(()=>{try{const v=JSON.parse(String(spec.wheel_sizes??"[]"));return Array.isArray(v)?v.map(Number).filter((n)=>Number.isInteger(n)&&n>=15&&n<=24):[];}catch{return [];}})(),
