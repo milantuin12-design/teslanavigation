@@ -442,7 +442,7 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
     const nextStandaloneMarkers: L.Marker[] = [];
     // Eén lineaire scan vooraf voorkomt een dure superchargers.some()-scan
     // voor iedere marker (kwadratisch werk bij duizenden locaties).
-    const normalizeCountry = (value?: string | null) => (value ?? "").trim().normalize("NFKC").replace(/\\s+/g, " ").toLocaleLowerCase("nl-NL");
+    const normalizeCountry = (value?: string | null) => (value ?? "").trim().normalize("NFKC").replace(/\s+/g, " ").toLocaleLowerCase("nl-NL");
     const countriesWithKwhPrice = new Set(
       superchargers
         .filter((item) => item.published !== false && (
