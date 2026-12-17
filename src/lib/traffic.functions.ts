@@ -270,7 +270,29 @@ export const fetchRouteTollEstimate = createServerFn({ method: "POST" })
           body: JSON.stringify(body),
           signal: AbortSignal.timeout(9000),
         });
-        if (!response.ok) { const details = await response.text().catch(() => ""); console.error("[TeslaNavigation] Google toll request failed:", response.status, details); return { known: false, hasTolls: false, amounts: {} as Record<string,number>, providerMessage: `Google Routes gaf HTTP ${response.status} terug bij de tolberekening.` }; }
+        if (!response.ok) {
+          const rawDetails = await response.text().catch(() => "");
+          console.error("[TeslaNavigation] Google toll request failed:", response.status, rawDetails);
+          let googleReason = "";
+          try {
+            const parsed = JSON.parse(rawDetails) as { error?: { message?: string; status?: string; details?: { reason?: string; metadata?: { service?: string } }[] } };
+            const message = parsed.error?.message?.trim();
+            const status = parsed.error?.status?.trim();
+            const reason = parsed.error?.details?.map((item) => item.reason).filter(Boolean).join(", ");
+            googleReason = [status, reason, message].filter(Boolean).join(" — ");
+          } catch {
+            googleReason = rawDetails.replace(/\s+/g, " ").slice(0, 280);
+          }
+          const accessHint = response.status === 403
+            ? "Controleer of de Google Routes API voor deze sleutel is ingeschakeld, facturering actief is en de API-sleutel server-side gebruik toestaat (geen HTTP-referrerbeperking)."
+            : "Controleer de Google Routes API-instellingen en API-sleutel.";
+          return {
+            known: false,
+            hasTolls: false,
+            amounts: {} as Record<string, number>,
+            providerMessage: `Google Routes gaf HTTP ${response.status} terug bij de tolberekening.${googleReason ? ` Google-melding: ${googleReason}` : ""} ${accessHint}`,
+          };
+        }
         const json = await response.json() as {
           routes?: { travelAdvisory?: { tollInfo?: { estimatedPrice?: {currencyCode?:string;units?:string;nanos?:number}[] } } }[];
         };
