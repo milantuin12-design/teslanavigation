@@ -623,14 +623,29 @@ export const adminSaveVehicleYearSpec = createServerFn({method:"POST"})
   .handler(async({data})=>{
     const user=await requireD1Admin(), db=getD1();
     const values=[data.battery_kwh??null,data.usable_kwh??null,data.range_km??null,data.summer_range_km??null,data.winter_range_km??null,data.summer_consumption_kwh100??null,data.winter_consumption_kwh100??null,data.max_charge_kw??null,JSON.stringify(data.connectors),JSON.stringify(data.wheel_sizes),data.default_wheel_size??null];
-    // The model + year pair is the stable identity. Never reuse a possibly stale
-    // client ID for an INSERT: that can collide with another row's primary key.
-    const existing=await db.prepare("SELECT id FROM vehicle_year_specs WHERE vehicle_model_id=? AND year=?")
+    // Bij bewerken blijft de bestaande rij-identiteit leidend, ook als het
+    // bouwjaar zelf wordt gewijzigd. Anders bleef de oude jaarrij bestaan en
+    // werd er ongemerkt een tweede profiel aangemaakt.
+    const existingById = data.id
+      ? await db.prepare("SELECT id FROM vehicle_year_specs WHERE id=? AND vehicle_model_id=?")
+          .bind(data.id,data.vehicle_model_id).first<{id:string}>()
+      : null;
+    const existingByYear = await db.prepare("SELECT id FROM vehicle_year_specs WHERE vehicle_model_id=? AND year=?")
       .bind(data.vehicle_model_id,data.year).first<{id:string}>();
-    if(existing){
-      await db.prepare("UPDATE vehicle_year_specs SET battery_kwh=?,usable_kwh=?,range_km=?,summer_range_km=?,winter_range_km=?,summer_consumption_kwh100=?,winter_consumption_kwh100=?,max_charge_kw=?,connectors=?,wheel_sizes=?,default_wheel_size=?,updated_at=CURRENT_TIMESTAMP WHERE id=?")
-        .bind(...values,existing.id).run();
-    }else{
+    const updateSpec = async (id:string) => {
+      await db.prepare("UPDATE vehicle_year_specs SET year=?,battery_kwh=?,usable_kwh=?,range_km=?,summer_range_km=?,winter_range_km=?,summer_consumption_kwh100=?,winter_consumption_kwh100=?,max_charge_kw=?,connectors=?,wheel_sizes=?,default_wheel_size=?,updated_at=CURRENT_TIMESTAMP WHERE id=?")
+        .bind(data.year,...values,id).run();
+    };
+    if (existingById && existingByYear && existingByYear.id !== existingById.id) {
+      // Als het nieuwe jaar al bestaat, bewaar de bewerkte invoer op die rij
+      // en verwijder de oude rij zodat er nooit dubbele/verouderde profielen zijn.
+      await updateSpec(existingByYear.id);
+      await db.prepare("DELETE FROM vehicle_year_specs WHERE id=?").bind(existingById.id).run();
+    } else if (existingById) {
+      await updateSpec(existingById.id);
+    } else if (existingByYear) {
+      await updateSpec(existingByYear.id);
+    } else {
       await db.prepare("INSERT INTO vehicle_year_specs (id,vehicle_model_id,year,battery_kwh,usable_kwh,range_km,summer_range_km,winter_range_km,summer_consumption_kwh100,winter_consumption_kwh100,max_charge_kw,connectors,wheel_sizes,default_wheel_size,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,CURRENT_TIMESTAMP)")
         .bind(crypto.randomUUID(),data.vehicle_model_id,data.year,...values).run();
     }
