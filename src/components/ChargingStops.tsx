@@ -294,7 +294,6 @@ export default function ChargingStops({ stops, allChargers = [], holidayMode = f
           <div className="mt-1 text-[10px] text-slate-500">Gele lijn = langzaam verkeer · rode lijn = file. Tik op een lijn voor details.</div>
         </div>
       )}
-      </div>
     </div>
   );
 
