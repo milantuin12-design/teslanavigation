@@ -79,24 +79,29 @@ export function selectVehicleYearSpec(models: VehicleModel[], modelYear: number)
     const bYear = b.yearFrom ?? b.yearTo ?? modelYear;
     const distance = Math.abs(aYear - modelYear) - Math.abs(bYear - modelYear);
     if (distance !== 0) return distance;
-    // On an equal-distance tie, prefer the later populated model year.
     return bYear - aYear;
   });
 
-  // Seasonal practice-range rows take priority over all other data rows.
-  // This prevents a consumption-only row for (say) 2020 from hiding the
-  // actual 2019/2021 range profile and producing an incorrect calculated range.
+  // Een opgeslagen jaarspecificatie is leidend. De ouderregel bevat ook
+  // productie-/generatiegrenzen; die mogen een exact ingevuld profieljaar
+  // nooit wegfilteren (bijv. profiel 2021 onder een modelregel vanaf 2026).
   const seasonalRows = models.filter(hasSeasonalRangeProfile);
   const populatedRows = seasonalRows.length ? seasonalRows : models.filter(hasAnySavedSpec);
   if (!populatedRows.length) return models.length ? sortByGeneration(models)[0] : null;
 
+  const exactRows = populatedRows.filter(matchesSpecYear);
+  if (exactRows.length) {
+    const exactGenerationRows = exactRows.filter(matchesProductionGeneration);
+    return sortByGeneration(exactGenerationRows.length ? exactGenerationRows : exactRows)[0] ?? null;
+  }
+
+  // Alleen bij een ontbrekend exact profieljaar gebruiken we generatiegrenzen
+  // als voorkeur. Als die metadata fout/onvolledig is, blijft de dichtstbijzijnde
+  // daadwerkelijk ingevulde jaarspecificatie beschikbaar.
   const generationRows = populatedRows.filter(matchesProductionGeneration);
   const pool = generationRows.length ? generationRows : populatedRows;
-  const exactRows = pool.filter(matchesSpecYear);
-  if (exactRows.length) return sortByGeneration(exactRows)[0];
   return distanceSort(pool)[0] ?? null;
 }
-
 export interface PlateLookupResult {
   found: boolean;
   plate: string;
