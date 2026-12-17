@@ -35,3 +35,12 @@ export function decodeTrafficPolyline(encoded: string): [number, number][] {
   }
   return coords;
 }
+ 
+export const tollInput = z.object({
+  segments: z.array(
+    z.array(z.tuple([
+      z.number().min(-180).max(180),
+      z.number().min(-90).max(90),
+    ])).min(2).max(1200)
+  ).min(1).max(8),
+});
