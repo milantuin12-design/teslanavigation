@@ -3362,7 +3362,7 @@ function Index() {
                 <span className="font-medium text-slate-200">Totale indicatieve routekosten</span>
                 <strong className="text-base text-white">{formatMoney(routeCosts[selectedRouteIndex]!)}</strong>
               </div>
-            ) : calculateTolls && cheapestRouteFeatureEnabled ? (
+            ) : useTollCalculation && cheapestRouteFeatureEnabled ? (
               <div className="mx-3 mb-3 rounded-xl border border-amber-500/25 bg-amber-950/20 px-3 py-2 text-xs text-amber-200">
                 Totale routekosten niet compleet: laad-, parkeer-, veerboot- of tolprijs ontbreekt.
               </div>
