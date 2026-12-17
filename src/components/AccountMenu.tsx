@@ -4,7 +4,7 @@ import { signOut } from "@/lib/auth.functions";
 import { getMyAccountSettings, getMyUnreadAdminMessageCount } from "@/lib/account.functions";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { User as UserIcon, LogOut, Shield, BookmarkCheck, LogIn, MessageSquare, Settings } from "lucide-react";
+import { User as UserIcon, LogOut, Shield, BookmarkCheck, LogIn, MessageSquare, Settings, SlidersHorizontal } from "lucide-react";
 import { AccountSettingsDialog } from "@/components/AccountSettingsDialog";
 
 type AccountUser = { id: string; email: string; display_name: string | null; gender?: string | null; is_admin: boolean };
@@ -87,6 +87,11 @@ export function AccountMenu() {
             <DropdownMenuItem asChild>
               <Link to="/admin">
                 <Shield className="w-4 h-4 mr-2" /> Admin
+              </Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild>
+              <Link to="/functies">
+                <SlidersHorizontal className="w-4 h-4 mr-2" /> Functies beheren
               </Link>
             </DropdownMenuItem>
           </>
