@@ -45,11 +45,12 @@ export function vehicleLabel(v: VehicleModel): string {
  * backfilled year specs, so filtering on the spec year alone is not enough.
  */
 /** Een jaarspecificatie telt als profiel zodra ten minste één bruikbare adminwaarde is ingevuld. */
-export function hasAnyVehicleProfile(vehicle: Pick<VehicleModel, "batteryKWh" | "usableKWh" | "rangeKm" | "summerRangeKm" | "winterRangeKm" | "summerConsumptionKWh100" | "consumptionKWh100" | "winterConsumptionKWh100" | "maxChargeKw">): boolean {
+export function hasAnyVehicleProfile(vehicle: Pick<VehicleModel, "batteryKWh" | "usableKWh" | "rangeKm" | "summerRangeKm" | "winterRangeKm" | "summerConsumptionKWh100" | "consumptionKWh100" | "winterConsumptionKWh100" | "maxChargeKw" | "wheelSizes" | "defaultWheelSize">): boolean {
   return [vehicle.batteryKWh, vehicle.usableKWh, vehicle.rangeKm, vehicle.summerRangeKm,
     vehicle.winterRangeKm, vehicle.summerConsumptionKWh100, vehicle.consumptionKWh100,
-    vehicle.winterConsumptionKWh100, vehicle.maxChargeKw]
-    .some((value) => typeof value === "number" && Number.isFinite(value) && value > 0);
+    vehicle.winterConsumptionKWh100, vehicle.maxChargeKw, vehicle.defaultWheelSize]
+    .some((value) => typeof value === "number" && Number.isFinite(value) && value > 0)
+    || (Array.isArray(vehicle.wheelSizes) && vehicle.wheelSizes.length > 0);
 }
 
 export function hasSeasonalRangeProfile(vehicle: Pick<VehicleModel, "summerRangeKm" | "winterRangeKm">): boolean {
@@ -72,8 +73,9 @@ export function selectVehicleYearSpec(models: VehicleModel[], modelYear: number)
   const hasAnySavedSpec = (vehicle: VehicleModel) =>
     [vehicle.batteryKWh, vehicle.usableKWh, vehicle.rangeKm, vehicle.summerRangeKm,
       vehicle.winterRangeKm, vehicle.summerConsumptionKWh100, vehicle.consumptionKWh100,
-      vehicle.winterConsumptionKWh100, vehicle.maxChargeKw]
-      .some((value) => typeof value === "number" && Number.isFinite(value) && value > 0);
+      vehicle.winterConsumptionKWh100, vehicle.maxChargeKw, vehicle.defaultWheelSize]
+      .some((value) => typeof value === "number" && Number.isFinite(value) && value > 0)
+      || (Array.isArray(vehicle.wheelSizes) && vehicle.wheelSizes.length > 0);
   const sortByGeneration = (rows: VehicleModel[]) => [...rows].sort((a, b) => {
     const aStart = a.productionYearFrom ?? -1;
     const bStart = b.productionYearFrom ?? -1;
