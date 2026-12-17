@@ -54,6 +54,27 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: npx wrangler@4 d1 migrations apply teslanavigation --remote
 
+      - name: Audit actual Tesla year profiles in remote D1
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          npx wrangler@4 d1 execute teslanavigation --remote --command "
+            SELECT
+              m.id, m.brand, m.model, m.trim,
+              m.year_from, m.year_to, m.published,
+              s.year AS spec_year,
+              s.battery_kwh, s.usable_kwh, s.range_km,
+              s.summer_range_km, s.winter_range_km,
+              s.summer_consumption_kwh100, s.winter_consumption_kwh100,
+              s.max_charge_kw, s.wheel_sizes, s.default_wheel_size
+            FROM vehicle_models m
+            LEFT JOIN vehicle_year_specs s ON s.vehicle_model_id = m.id
+            WHERE lower(m.brand) = 'tesla'
+              AND lower(m.model) IN ('model 3','model y','model s','model x')
+            ORDER BY lower(m.model), lower(coalesce(m.trim,'')), s.year;
+          "
+
       - name: Deploy Worker
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
