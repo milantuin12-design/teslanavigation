@@ -3046,7 +3046,7 @@ function Index() {
         }
       })();
     }
-  }, [liveBattery, estimatedBattery, currentSpeedKmh, isNavigating, navInfo, currentPosition, destCoord, route, modelRange, fullEnergyRangeKm, trailerReductionEffective, weatherMode, timeMode, computeRoute, chargingStops, positionProj]);
+  }, [liveBattery, estimatedBattery, currentSpeedKmh, isNavigating, navInfo, currentPosition, destCoord, route, modelRange, fullEnergyRangeKm, trailerReductionEffective, weatherMode, timeMode, computeRoute, chargingStops, positionProj, targetArrivalPercent]);
 
   useEffect(() => {
     if (!isNavigating || !navInfo?.nextCharging || !currentPosition || !destCoord) return;
