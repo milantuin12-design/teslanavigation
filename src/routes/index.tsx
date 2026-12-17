@@ -15,7 +15,7 @@ import { LanguageSwitcher, changeLanguage } from "@/components/LanguageProvider"
 import { getMySavedRoute, saveMyRoute, getMyAccountSettings, listMyChargerFavorites, setMyChargerFavorite, createMyNotificationEvents, listMyVehicles } from "@/lib/account.functions";
 import { getCurrentUser } from "@/lib/auth.functions";
 import { listPublishedVehicleModels } from "@/lib/admin.functions";
-import { getWinterSportsMode, getHolidayPeriodMode } from "@/lib/tesla.functions";
+import { getWinterSportsMode, getHolidayPeriodMode, getRouteFeatureSettings, type RouteFeatureSettings } from "@/lib/tesla.functions";
 import { selectVehicleYearSpec, vehicleKey, type VehicleModel } from "@/lib/vehicle-types";
 
 const hasSupabaseBrowserConfig = Boolean(
@@ -27,7 +27,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
-import { Bookmark, History, SlidersHorizontal, AlertTriangle, Loader2, Navigation as NavigationIcon } from "lucide-react";
+import { Bookmark, History, SlidersHorizontal, AlertTriangle, Loader2, Navigation as NavigationIcon, Lock } from "lucide-react";
 import ChargerFilters from "@/components/ChargerFilters";
 import ReportChargerDialog, { type ReportTarget } from "@/components/ReportChargerDialog";
 import OwnerPanel from "@/components/OwnerPanel";
@@ -62,7 +62,7 @@ import {
   elevationConsumptionMultiplier,
   fetchElevationProfile,
 } from "@/lib/tesla-utils";
-import { fetchTrafficRoutes } from "@/lib/traffic.functions";
+import { fetchTrafficRoutes, fetchRouteTollEstimate, type RouteTollEstimate } from "@/lib/traffic.functions";
 import { getTrafficForecastAt, isSnowRegion } from "@/lib/traffic-forecast";
 import { searchFerrySailings } from "@/lib/ferry.functions";
 
@@ -305,6 +305,7 @@ interface RoutePlan {
   steps: RouteStep[];
   stops: ChargingStop[];
   arrivalPercent: number;
+  tollEstimate?: RouteTollEstimate;
   whatIf?: {
     minus5: { reachable: boolean; arrivalPercent: number; stops: number };
     plus5: { reachable: boolean; arrivalPercent: number; stops: number };
@@ -395,6 +396,21 @@ function Index() {
   const [catalogueStatus, setCatalogueStatus] = useState<"loading" | "ready" | "error">("loading");
   const listCatalogueFn = useServerFn(listPublishedVehicleModels);
   const fetchTrafficRoutesFn = useServerFn(fetchTrafficRoutes);
+  const fetchRouteTollsFn = useServerFn(fetchRouteTollEstimate);
+  const routeFeatureSettingsFn = useServerFn(getRouteFeatureSettings);
+  const [routeFeatures, setRouteFeatures] = useState<RouteFeatureSettings>({
+    selfRouteEnabled: true, trafficFilesEnabled: true, cheapestRouteEnabled: false,
+  });
+  const [calculateTolls, setCalculateTolls] = useState(false);
+  useEffect(() => {
+    let active = true;
+    void routeFeatureSettingsFn()
+      .then((settings) => { if (active) setRouteFeatures(settings); })
+      .catch(() => {
+        if (active) setRouteFeatures({ selfRouteEnabled: true, trafficFilesEnabled: true, cheapestRouteEnabled: false });
+      });
+    return () => { active = false; };
+  }, [routeFeatureSettingsFn]);
   const searchFerrySailingsFn = useServerFn(searchFerrySailings);
   useEffect(() => {
     let active = true;
@@ -464,8 +480,16 @@ function Index() {
   const [tripDate, setTripDate] = useState<string>("");
   const [departTime, setDepartTime] = useState<string>("");
   // Live files are only available for "nu vertrekken": either departure field disables the option.
-  const useLiveTraffic = onlineTraffic && !tripDate && !departTime;
-  useEffect(() => { if (tripDate || departTime) setOnlineTraffic(false); }, [tripDate, departTime]);
+  const useLiveTraffic = onlineTraffic && routeFeatures.trafficFilesEnabled && !tripDate && !departTime;
+  useEffect(() => {
+    if (tripDate || departTime || !routeFeatures.trafficFilesEnabled) setOnlineTraffic(false);
+  }, [tripDate, departTime, routeFeatures.trafficFilesEnabled]);
+  useEffect(() => {
+    if (!routeFeatures.selfRouteEnabled && showSelfRouteMenu) {
+      setShowSelfRouteMenu(false);
+      setIsSelfRoute(false);
+    }
+  }, [routeFeatures.selfRouteEnabled, showSelfRouteMenu]);
   const [elevProfile, setElevProfile] = useState<number[] | null>(null);
   const departureDate = useMemo(() => {
     const now = new Date();
@@ -908,10 +932,13 @@ function Index() {
   const [eurRates, setEurRates] = useState<EuroRates>({});
   useEffect(() => {
     let active = true;
-    const currencies = [...new Set(routeOptions.flatMap((plan) => plan.stops.flatMap((stop) => [
-      stop.charger.priceCurrency || "EUR",
-      ...(stop.charger.parkingBlocks ?? []).map((block) => block.currency || "EUR"),
-    ])).map((code) => code.trim().toUpperCase()).filter((code) => /^[A-Z]{3}$/.test(code) && code !== "EUR"))];
+    const currencies = [...new Set([
+      ...routeOptions.flatMap((plan) => plan.stops.flatMap((stop) => [
+        stop.charger.priceCurrency || "EUR",
+        ...(stop.charger.parkingBlocks ?? []).map((block) => block.currency || "EUR"),
+      ])),
+      ...routeOptions.flatMap((plan) => Object.keys(plan.tollEstimate?.amounts ?? {})),
+    ].map((code) => code.trim().toUpperCase()).filter((code) => /^[A-Z]{3}$/.test(code) && code !== "EUR"))];
     if (currencies.length === 0) {
       setEurRates({});
       return () => { active = false; };
@@ -929,6 +956,55 @@ function Index() {
     });
     return () => { active = false; };
   }, [routeOptions]);
+  // Tolbedragen zijn optioneel. Ontbrekende prijsinformatie blijft onbekend en
+  // wordt nooit als €0 verwerkt. Bij een overtocht vragen we tol alleen voor
+  // de wegdelen; het veerbootsegment zelf is geen tolweg.
+  useEffect(() => {
+    if (!calculateTolls || routeOptions.length === 0) return;
+    const pending = routeOptions
+      .map((plan, index) => ({ plan, index }))
+      .filter(({ plan }) => plan.tollEstimate === undefined);
+    if (pending.length === 0) return;
+    let active = true;
+    const toRequestSegments = (plan: RoutePlan): [number, number][][] => {
+      const coordinates = plan.route.coordinates;
+      if (!Array.isArray(coordinates) || coordinates.length < 2) return [];
+      const ferries = [...(plan.route.ferrySegments ?? [])].sort((a, b) => a.startIndex - b.startIndex);
+      const segments: [number, number][][] = [];
+      let cursor = 0;
+      for (const ferry of ferries) {
+        const before = coordinates.slice(cursor, Math.min(coordinates.length, ferry.startIndex + 1));
+        if (before.length >= 2) segments.push(before);
+        cursor = Math.max(cursor, ferry.endIndex);
+      }
+      const after = coordinates.slice(cursor);
+      if (after.length >= 2) segments.push(after);
+      const source = ferries.length ? segments : [coordinates];
+      return source.map((segment) => {
+        if (segment.length <= 1200) return segment;
+        return Array.from({ length: 1200 }, (_, i) =>
+          segment[Math.round(i * (segment.length - 1) / 1199)]
+        );
+      });
+    };
+    void Promise.all(pending.map(async ({ plan, index }) => {
+      const segments = toRequestSegments(plan);
+      if (segments.length === 0) return { index, estimate: { known: false, hasTolls: false, amounts: {} } as RouteTollEstimate };
+      try {
+        const estimate = await fetchRouteTollsFn({ data: { segments } }) as RouteTollEstimate;
+        return { index, estimate };
+      } catch {
+        return { index, estimate: { known: false, hasTolls: false, amounts: {} } as RouteTollEstimate };
+      }
+    })).then((results) => {
+      if (!active) return;
+      setRouteOptions((current) => current.map((plan, index) => {
+        const result = results.find((item) => item.index === index);
+        return result ? { ...plan, tollEstimate: result.estimate } : plan;
+      }));
+    });
+    return () => { active = false; };
+  }, [calculateTolls, routeOptions, fetchRouteTollsFn]);
   // Zoek echte afvaarten voor iedere herkende overtocht. De aankomsttijd in de haven
   // wordt afgeleid van de rijtijd tot het begin van het ferrysegment.
   useEffect(() => {
@@ -1004,18 +1080,31 @@ function Index() {
     const base = estimateRouteCost(plan, departureDate, selectedModel, packKWh, carMaxKwOverride, eurRates);
     const hasFerry = Boolean(plan.route.ferrySegments?.length);
     const ferryStartingPrice = hasFerry ? ferrySchedules[index]?.priceFromEuro : 0;
-    // Tel een gevonden indicatieve veerbootprijs bij de laadkosten op.
-    // Ontbreekt alleen de veerbootprijs, toon dan nog steeds de bekende laadkosten.
+    // Tol wordt alleen meegenomen wanneer de gebruiker dit aanzet én de
+    // prijsbron voor deze route een bekende uitkomst heeft gegeven.
+    if (calculateTolls && (!plan.tollEstimate || !plan.tollEstimate.known)) return null;
+    let tollEuro = 0;
+    if (calculateTolls) {
+      for (const [currency, amount] of Object.entries(plan.tollEstimate?.amounts ?? {})) {
+        const converted = convertToEuro(amount, currency, eurRates);
+        if (converted === null) return null;
+        tollEuro += converted;
+      }
+    }
+    // Tel een gevonden indicatieve veerbootprijs en tol bij laad-/parkeerkosten op.
     if (base === null && plan.stops.length > 0) return null;
-    if (!hasFerry && base === null) return null;
-    if (hasFerry && base === null && plan.stops.length === 0) return ferryStartingPrice ?? null;
-    return (base ?? 0) + (ferryStartingPrice ?? 0);
+    if (!hasFerry && base === null && !(calculateTolls && plan.tollEstimate?.known)) return null;
+    if (hasFerry && base === null && plan.stops.length === 0) return (ferryStartingPrice ?? 0) + tollEuro;
+    return (base ?? 0) + (ferryStartingPrice ?? 0) + tollEuro;
   });
   const pricedRoutes = routeCosts.map((cost, index) => ({ cost, index })).filter((item): item is { cost: number; index: number } => item.cost !== null);
-  const cheapestRouteIndex = pricedRoutes.length ? pricedRoutes.reduce((best, item) => item.cost < best.cost ? item : best).index : -1;
+  const cheapestRouteIndex = routeFeatures.cheapestRouteEnabled && pricedRoutes.length
+    ? pricedRoutes.reduce((best, item) => item.cost < best.cost ? item : best).index
+    : -1;
   useEffect(() => {
     if (!routeOptions.length) return;
-    const standardIndex = preferredRoutePriority === "cheapest" ? cheapestRouteIndex : preferredRoutePriority === "fewest_stops" ? fewestStopsIndex : fastestRouteIndex;
+    const effectivePriority = preferredRoutePriority === "cheapest" && routeFeatures.cheapestRouteEnabled ? "cheapest" : preferredRoutePriority === "cheapest" ? "fastest" : preferredRoutePriority;
+    const standardIndex = effectivePriority === "cheapest" ? cheapestRouteIndex : effectivePriority === "fewest_stops" ? fewestStopsIndex : fastestRouteIndex;
     let preferredIndex = standardIndex >= 0 ? standardIndex : 0;
 
     // Bij aanhanger- of rolstoelvoorkeur wint de route met de meeste passende
@@ -1038,7 +1127,7 @@ function Index() {
       }
     }
     setSelectedRouteIndex(preferredIndex);
-  }, [routeOptions, preferredRoutePriority, cheapestRouteIndex, fewestStopsIndex, fastestRouteIndex, preferTrailerFriendly, requireAccessibleStalls]);
+  }, [routeOptions, preferredRoutePriority, cheapestRouteIndex, fewestStopsIndex, fastestRouteIndex, preferTrailerFriendly, requireAccessibleStalls, routeFeatures.cheapestRouteEnabled]);
   // Vergelijk ook de verwachte drukte op de daadwerkelijke aankomsttijd bij elke laadstop.
   // Routes zonder bruikbare druktegegevens krijgen geen kunstmatig gunstige score.
   const routeCrowdLevels = routeOptions.map((plan) => {
