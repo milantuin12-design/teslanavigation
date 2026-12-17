@@ -475,6 +475,11 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
           ? (charger.ownerName || charger.construction?.operatorName || "Tesla")
           : (charger.construction?.operatorName?.trim() || "Tesla");
         const superchargerTitle = `${displayOperator} Supercharger`;
+        const ownerDisplayName = charger.ownerName?.trim() || "";
+        const ownerPanelKey = charger.ownerId?.trim()
+          || (ownerDisplayName
+            ? `name:${ownerDisplayName.normalize("NFKC").replace(/\\s+/g, " ").toLocaleLowerCase("nl-NL")}`
+            : "");
         let popup = `<style>
 .leaflet-popup-content-wrapper:has(.tn-sc-popup){background:#fff!important;border:1px solid #e5e7eb!important;border-radius:18px!important;padding:0!important;overflow:hidden;box-shadow:0 16px 48px rgba(15,23,42,.22)!important}
 .leaflet-popup-content:has(.tn-sc-popup){margin:0!important;width:auto!important;min-width:0!important}
@@ -500,7 +505,7 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
               <div data-no-translate="true" style="font-size:11px;font-weight:700;color:#64748b;display:block;">${escapeHtml(superchargerTitle)}</div>
               <strong data-no-translate="true" style="font-size:15px;display:block;">${escapeHtml(charger.name)}</strong>
               ${place ? `<div style="color:#64748b;font-size:11px;">${escapeHtml(place)}</div>` : ''}
-              ${charger.ownerName?.trim() ? `<div data-no-translate="true" style="color:#64748b;font-size:11px;">${escapeHtml(charger.ownerName.trim())}</div>` : ''}
+              ${ownerDisplayName && ownerPanelKey ? `<button type="button" data-owner-id="${escapeHtml(ownerPanelKey)}" aria-label="Bekijk alle Superchargers van ${escapeHtml(ownerDisplayName)}" title="Bekijk eigenaar en locaties" style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;padding:9px 11px;width:100%;border:1px solid #bfdbfe;border-radius:11px;background:#eff6ff;color:#1d4ed8;text-align:left;cursor:pointer;"><span data-no-translate="true" style="font-size:12px;font-weight:700;">${escapeHtml(ownerDisplayName)}</span><span style="font-size:10px;font-weight:600;white-space:nowrap;">Bekijk locaties →</span></button>` : ''}
             </div>
             <button type="button" data-favorite-id="${escapeHtml(charger.id ?? '')}" aria-label="${isFavorite ? "Favoriet verwijderen" : "Favoriet maken"}" title="${isFavorite ? "Favoriet verwijderen" : "Favoriet maken"}" style="all:unset;box-sizing:border-box;flex:none;width:22px;height:22px;margin:-2px -4px 0 0;display:flex;align-items:center;justify-content:center;border:0;background:transparent;color:${isFavorite ? "#f59e0b" : "#94a3b8"};font-size:18px;line-height:1;cursor:pointer;">${isFavorite ? "★" : "☆"}</button>
           </div>
