@@ -42,11 +42,17 @@ describe('selectVehicleYearSpec', () => {
     expect(selectVehicleYearSpec([emptyExact, profile2019, profile2022], 2020)?.id).toBe('profile-2019');
   });
 
-  it('prefers the nearest seasonal range profile over an exact-year consumption-only row', () => {
-    const exactConsumptionOnly = spec({ id: 'model-3-rwd-2020', yearFrom: 2020, yearTo: 2020, productionYearFrom: 2019, productionYearTo: 2022, summerRangeKm: null, winterRangeKm: null, summerConsumptionKWh100: 14.8, winterConsumptionKWh100: 19.2 });
+  it('uses the exact-year consumption profile instead of ignoring it for a seasonal profile from another year', () => {
+    const exactConsumptionOnly = spec({ id: 'model-3-rwd-2020', yearFrom: 2020, yearTo: 2020, productionYearFrom: 2019, productionYearTo: 2022, summerRangeKm: null, winterRangeKm: null, summerConsumptionKWh100: 14.8, winterConsumptionKWh100: 19.2, batteryKWh: 55 });
     const range2019 = spec({ id: 'model-3-rwd-2019', yearFrom: 2019, yearTo: 2019, productionYearFrom: 2019, productionYearTo: 2022, summerRangeKm: 360, winterRangeKm: 280 });
     const range2022 = spec({ id: 'model-3-rwd-2022', yearFrom: 2022, yearTo: 2022, productionYearFrom: 2019, productionYearTo: 2022, summerRangeKm: 410, winterRangeKm: 330 });
-    expect(selectVehicleYearSpec([exactConsumptionOnly, range2019, range2022], 2020)?.id).toBe('model-3-rwd-2019');
+    expect(selectVehicleYearSpec([exactConsumptionOnly, range2019, range2022], 2020)?.id).toBe('model-3-rwd-2020');
+  });
+
+  it('does not discard a 2021 admin profile merely because a different generation has a seasonal range profile', () => {
+    const entered2021 = spec({ id: 'model-y-awd-2021', yearFrom: 2021, yearTo: 2021, productionYearFrom: 2026, productionYearTo: 2026, summerRangeKm: null, winterRangeKm: null, batteryKWh: 82, usableKWh: 77, summerConsumptionKWh100: 16.4, winterConsumptionKWh100: 21.2 });
+    const juniper2026 = spec({ id: 'model-y-awd-2026', yearFrom: 2026, yearTo: 2026, productionYearFrom: 2026, productionYearTo: 2026, summerRangeKm: 470, winterRangeKm: 360 });
+    expect(selectVehicleYearSpec([juniper2026, entered2021], 2021)?.id).toBe('model-y-awd-2021');
   });
 
   it('uses the nearest earlier or later seasonal profile when a requested year is skipped', () => {
