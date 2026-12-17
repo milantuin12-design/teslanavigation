@@ -30,6 +30,7 @@ interface NavigationPanelProps {
   gpsError: boolean;
   trafficNotice?: string | null;
   trafficDelayMin?: number;
+  trafficIncidents?: Array<{ id: string; category: number; description: string; road: string; from: string; to: string; startTime: string | null; endTime: string | null; delayMin: number | null; lengthKm: number; timeValidity: 'present' | 'future'; probability: string }>;
 }
 
 function formatKm(km: number): string {
@@ -79,7 +80,7 @@ function getManeuverText(type: string, modifier?: string, name?: string): string
 export default function NavigationPanel({
   steps, currentStepIndex, distanceToNextManeuver, nextChargingStop, destination,
   currentBattery, estimatedBattery, onBatteryChange, onStop, headingUp, rangeWarning,
-  onToggleHeadingUp, routeChangedStops, currentSpeedKmh, hasGps, gpsError, trafficNotice, trafficDelayMin,
+  onToggleHeadingUp, routeChangedStops, currentSpeedKmh, hasGps, gpsError, trafficNotice, trafficDelayMin, trafficIncidents,
 }: NavigationPanelProps) {
   const [editingBattery, setEditingBattery] = useState(false);
   const [batteryDraft, setBatteryDraft] = useState(currentBattery);
@@ -117,6 +118,24 @@ export default function NavigationPanel({
           </div>
         </div>
         {trafficNotice && <div role="status" aria-live="polite" className="rounded-xl border border-amber-300/35 bg-amber-500/95 px-3 py-2 text-slate-950 shadow-xl"><div className="flex items-center gap-2 text-xs font-black"><AlertTriangle size={15}/>{trafficNotice}</div>{typeof trafficDelayMin === 'number' && <div className="mt-0.5 text-[10px] font-semibold">Totale actuele verkeersvertraging: +{Math.max(0, Math.round(trafficDelayMin))} min · aankomsttijd bijgewerkt</div>}</div>}
+        {(trafficIncidents?.length ?? 0) > 0 && <div className="max-h-44 overflow-y-auto rounded-xl border border-white/15 bg-[#07111f]/90 p-2 text-white shadow-xl backdrop-blur-xl">
+          <div className="mb-1 flex items-center justify-between"><div className="text-[10px] font-black uppercase tracking-wider text-cyan-200">Verkeersmeldingen op je route</div><div className="text-[9px] text-slate-400">TomTom · actueel bijgewerkt</div></div>
+          <div className="space-y-1.5">
+            {trafficIncidents.map((incident) => {
+              const dateTime = (value: string | null) => value ? new Date(value).toLocaleString('nl-NL', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : null;
+              const start = dateTime(incident.startTime);
+              const end = dateTime(incident.endTime);
+              const duration = incident.startTime && incident.endTime ? Math.max(0, Math.round((new Date(incident.endTime).getTime() - new Date(incident.startTime).getTime()) / 60000)) : null;
+              const kind = incident.category === 9 ? 'Wegwerkzaamheden' : incident.category === 6 ? 'File' : incident.category === 7 ? 'Rijstrook afgesloten' : incident.category === 8 ? 'Weg afgesloten' : 'Ongeval';
+              return <div key={incident.id} className="rounded-lg border border-white/10 bg-white/[.05] px-2 py-1.5">
+                <div className="flex items-center justify-between gap-2"><div className="min-w-0 text-[11px] font-bold">{incident.timeValidity === 'future' ? 'Gepland · ' : 'Actueel · '}{kind}</div>{incident.delayMin !== null && <div className="shrink-0 text-[10px] font-bold text-amber-200">+{incident.delayMin} min</div>}</div>
+                <div className="text-[10px] text-slate-200">{incident.description}{incident.road ? ` · ${incident.road}` : ''}</div>
+                {(incident.from || incident.to) && <div className="text-[10px] text-slate-400">{incident.from}{incident.from && incident.to ? ' → ' : ''}{incident.to}</div>}
+                <div className="mt-0.5 text-[9px] text-slate-400">{incident.timeValidity === 'future' ? `Start: ${start ?? 'onbekend'}` : start ? `Sinds: ${start}` : 'Starttijd onbekend'}{end ? ` · Verwacht einde: ${end}` : ' · Eindtijd onbekend'}{duration !== null ? ` · duur ${Math.floor(duration / 60)}u ${duration % 60}m` : ''}{incident.probability !== 'unknown' ? ` · kans: ${incident.probability.replace('_', ' ')}` : ''}</div>
+              </div>;
+            })}
+          </div>
+        </div>}
         {routeChangedStops && <div className="rounded-2xl border border-amber-300/30 bg-amber-400/95 px-4 py-3 text-slate-950 shadow-xl"><div className="text-sm font-black">Route automatisch aangepast</div><div className="mt-1 text-xs">{routeChangedStops.length ? routeChangedStops.map((stop, i) => `${i + 1}. ${stop.charger.name} · laden tot ${stop.batteryAfter}%`).join(' • ') : 'Je hebt geen laadstops meer nodig.'}</div></div>}
       </div>
 
