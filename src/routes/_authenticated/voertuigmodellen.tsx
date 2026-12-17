@@ -33,7 +33,7 @@ const teslaTrimForAdmin = (model:string, trim:string|null) => {
   if(model==="Model S"||model==="Model X") return raw.includes("plaid")?"Plaid":"AWD";
   if(raw.includes("performance")) return "Performance";
   if(raw.includes("long range")&&/(rwd|rear wheel)/.test(raw)) return "Long Range RWD";
-  if(raw.includes("long range")) return "Long Range AWD";
+  if(raw.includes("long range")||raw.includes("awd")) return "Long Range AWD";
   if(raw.includes("rwd")||raw.includes("rear wheel")||!raw.trim()) return "RWD";
   return null;
 };
