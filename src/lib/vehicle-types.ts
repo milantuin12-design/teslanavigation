@@ -74,44 +74,54 @@ export function selectVehicleYearSpec(models: VehicleModel[], modelYear: number)
       vehicle.winterRangeKm, vehicle.summerConsumptionKWh100, vehicle.consumptionKWh100,
       vehicle.winterConsumptionKWh100, vehicle.maxChargeKw]
       .some((value) => typeof value === "number" && Number.isFinite(value) && value > 0);
-  const sortByGeneration = (rows: VehicleModel[]) => [...rows].sort((a, b) => {
-    const aStart = a.productionYearFrom ?? -1;
-    const bStart = b.productionYearFrom ?? -1;
-    if (aStart !== bStart) return bStart - aStart;
-    const aSpan = (a.productionYearTo ?? 2100) - (a.productionYearFrom ?? 1900);
-    const bSpan = (b.productionYearTo ?? 2100) - (b.productionYearFrom ?? 1900);
-    return aSpan - bSpan;
-  });
+  const profileCompleteness = (vehicle: VehicleModel) => {
+    const seasonal = [vehicle.summerRangeKm, vehicle.winterRangeKm,
+      vehicle.summerConsumptionKWh100, vehicle.winterConsumptionKWh100]
+      .filter((value) => typeof value === "number" && Number.isFinite(value) && value > 0).length;
+    const technical = [vehicle.batteryKWh, vehicle.usableKWh, vehicle.maxChargeKw]
+      .filter((value) => typeof value === "number" && Number.isFinite(value) && value > 0).length;
+    const wltp = typeof vehicle.rangeKm === "number" && Number.isFinite(vehicle.rangeKm) && vehicle.rangeKm > 0 ? 1 : 0;
+    // Real-world seasonal fields outrank indicative WLTP data when duplicate
+    // year rows exist for the same compact Tesla trim.
+    return seasonal * 100 + technical * 10 + wltp;
+  };
   const distanceSort = (rows: VehicleModel[]) => [...rows].sort((a, b) => {
     const aYear = a.yearFrom ?? a.yearTo ?? modelYear;
     const bYear = b.yearFrom ?? b.yearTo ?? modelYear;
     const distance = Math.abs(aYear - modelYear) - Math.abs(bYear - modelYear);
     if (distance !== 0) return distance;
+    const aGenerationMatch = matchesProductionGeneration(a);
+    const bGenerationMatch = matchesProductionGeneration(b);
+    if (aGenerationMatch !== bGenerationMatch) return aGenerationMatch ? -1 : 1;
+    const completeness = profileCompleteness(b) - profileCompleteness(a);
+    if (completeness !== 0) return completeness;
     return bYear - aYear;
   });
 
-  // Elk ingevuld jaarspecificatieprofiel telt mee: een profiel met accu,
-  // verbruik of laadvermogen mag niet worden weggefilterd omdat zomer-/winter-
-  // bereik leeg is. Dat veroorzaakte dat een ouder exact profiel werd genegeerd
-  // zodra ergens in dezelfde uitvoering een seizoensbereik was ingevuld.
+  // Een expliciet jaarspecificatieprofiel is leidend. De grenzen op de
+  // hoofdregel kunnen verkeerd of later aangepast zijn en mogen een exact
+  // ingevuld jaarprofiel nooit wegdrukken.
   const populatedRows = models.filter(hasAnySavedSpec);
-  if (!populatedRows.length) return models.length ? sortByGeneration(models)[0] : null;
+  if (!populatedRows.length) return models.length ? distanceSort(models)[0] : null;
 
-  // Het exacte bouwjaar heeft altijd voorrang op een ander jaar. De
-  // productiegrenzen van de hoofdregel mogen een expliciet ingevuld profieljaar
-  // niet overrulen (bijv. 2021 onder een hoofdregel die vanaf 2026 staat).
   const exactRows = populatedRows.filter(matchesSpecYear);
   if (exactRows.length) {
-    const exactGenerationRows = exactRows.filter(matchesProductionGeneration);
-    return sortByGeneration(exactGenerationRows.length ? exactGenerationRows : exactRows)[0] ?? null;
+    return [...exactRows].sort((a, b) => {
+      const completeness = profileCompleteness(b) - profileCompleteness(a);
+      if (completeness !== 0) return completeness;
+      const aGenerationMatch = matchesProductionGeneration(a);
+      const bGenerationMatch = matchesProductionGeneration(b);
+      if (aGenerationMatch !== bGenerationMatch) return aGenerationMatch ? -1 : 1;
+      const aStart = a.productionYearFrom ?? -1;
+      const bStart = b.productionYearFrom ?? -1;
+      return bStart - aStart;
+    })[0] ?? null;
   }
 
-  // Alleen als het exacte jaar ontbreekt, kies een ingevuld profiel uit de
-  // juiste generatie en daarna het dichtstbijzijnde bouwjaar. Een seizoens-
-  // bereik is geen voorwaarde om een adminprofiel te mogen gebruiken.
-  const generationRows = populatedRows.filter(matchesProductionGeneration);
-  const pool = generationRows.length ? generationRows : populatedRows;
-  return distanceSort(pool)[0] ?? null;
+  // Bij ontbrekende exacte jaren wint het dichtstbijzijnde werkelijk
+  // ingevulde profiel. Productiegrenzen van de hoofdregel zijn slechts
+  // een tie-breaker en mogen oudere/nieuwere ingevulde jaren niet verbergen.
+  return distanceSort(populatedRows)[0] ?? null;
 }
 export interface PlateLookupResult {
   found: boolean;
