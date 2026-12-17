@@ -72,6 +72,7 @@ interface InputPanelProps {
   onOnlineTrafficChange: (value: boolean) => void;
   trafficFilesEnabled: boolean;
   trafficFilesReason?: string;
+  trafficFilesStatus?: string | null;
   tollFeatureEnabled?: boolean;
   tollFeatureReason?: string;
   calculateTolls: boolean;
@@ -591,6 +592,7 @@ export default function InputPanel({
   onlineTraffic,
   trafficFilesEnabled,
   trafficFilesReason,
+  trafficFilesStatus,
   tollFeatureEnabled,
   tollFeatureReason,
   calculateTolls,
@@ -1550,6 +1552,7 @@ export default function InputPanel({
               <input type="checkbox" checked={onlineTraffic} onChange={(e) => onOnlineTrafficChange(e.target.checked)} className="accent-green-500" />
               Files meenemen in routeberekening
             </label>
+            {trafficFilesStatus && <p className="ml-6 text-[10px] leading-relaxed text-amber-300">{trafficFilesStatus}</p>}
           ) : (
             <div className="rounded-lg border border-amber-500/30 bg-amber-950/20 p-3 text-xs text-slate-200">
               <div className="font-semibold">Files meenemen in routeberekening</div>
