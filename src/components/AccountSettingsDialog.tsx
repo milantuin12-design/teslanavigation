@@ -12,6 +12,7 @@ import { changeLanguage } from "@/components/LanguageProvider";
 import { FALLBACK_LANGUAGES } from "@/lib/i18n";
 import { getEnabledLanguages } from "@/lib/translate.functions";
 import { adminSetSystemCurrency, getSystemCurrency } from "@/lib/admin.functions";
+import { getRouteFeatureSettings, type RouteFeatureSettings } from "@/lib/tesla.functions";
 
 type Gender = "male" | "female" | "other" | "unspecified";
 type Preferences = {
@@ -98,6 +99,9 @@ export function AccountSettingsDialog({ open, onOpenChange, onSaved, isAdmin = f
 }) {
   const { currency: defaultCurrency, format: formatSystemCurrency, convert: convertSystemCurrency } = useCurrencyContext();
   const [settings, setSettings] = useState<Settings>(defaults);
+  const [routeFeatures, setRouteFeatures] = useState<RouteFeatureSettings>({
+    selfRouteEnabled: true, trafficFilesEnabled: true, cheapestRouteEnabled: false,
+  });
   const [availableLanguages, setAvailableLanguages] = useState(FALLBACK_LANGUAGES);
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [vehicleCatalogue, setVehicleCatalogue] = useState<Array<{id:string;vehicle_model_id:string;brand:string;model:string;trim:string|null;year:number;battery_kwh:number|null;usable_kwh:number|null;range_km:number|null;consumption_kwh100:number|null;winter_consumption_kwh100:number|null;max_charge_kw:number|null;image_url:string|null}>>([]);
@@ -132,10 +136,16 @@ export function AccountSettingsDialog({ open, onOpenChange, onSaved, isAdmin = f
   const saveSessionFn = useServerFn(saveMyChargingSession);
   const deleteSessionFn = useServerFn(deleteMyChargingSession);
   const changePasswordFn = useServerFn(changePassword);
+  const getRouteFeaturesFn = useServerFn(getRouteFeatureSettings);
 
   useEffect(() => {
     if (!open) return;
     let active = true;
+    void getRouteFeaturesFn()
+      .then((features) => { if (active) setRouteFeatures(features); })
+      .catch(() => {
+        if (active) setRouteFeatures({ selfRouteEnabled: true, trafficFilesEnabled: true, cheapestRouteEnabled: false });
+      });
     setLoading(true);
     if (isAdmin) void getSystemCurrencyFn().then(result => setSystemCurrency(result.currency || "EUR")).catch(() => toast.error("Valuta-instelling kon niet worden geladen."));
     void getEnabledLanguages().then((items) => {
@@ -161,7 +171,7 @@ export function AccountSettingsDialog({ open, onOpenChange, onSaved, isAdmin = f
     }).catch((error) => toast.error(error instanceof Error ? error.message : "Accountinstellingen laden mislukt"))
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [open, listVehiclesFn, isAdmin, getSystemCurrencyFn]);
+  }, [open, listVehiclesFn, isAdmin, getSystemCurrencyFn, getRouteFeaturesFn]);
 
   const setPref = <K extends keyof Preferences,>(key: K, value: Preferences[K]) =>
     setSettings(old => ({ ...old, preferences: { ...old.preferences, [key]: value } }));
@@ -449,7 +459,7 @@ export function AccountSettingsDialog({ open, onOpenChange, onSaved, isAdmin = f
         <section id="tn-settings-routes" className={sectionClass}>
           <div><p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-cyan-300">05 · Navigatie</p><h3 className="mt-1 text-base font-semibold">Routevoorkeuren</h3></div>
           <div className="grid grid-cols-2 gap-3">
-            <div><label className={labelClass}>Standaardroute</label><select className={fieldClass} value={settings.preferences.route_preferences?.priority ?? "fastest"} onChange={e=>setNested("route_preferences","priority",e.target.value)}><option value="fastest">Snelste</option><option value="cheapest">Goedkoopste</option><option value="fewest_stops">Minste laadstops</option></select></div>
+            <div><label className={labelClass}>Standaardroute</label><select className={fieldClass} value={settings.preferences.route_preferences?.priority ?? "fastest"} onChange={e=>setNested("route_preferences","priority",e.target.value)}><option value="fastest">Snelste</option><option value="cheapest" disabled={!routeFeatures.cheapestRouteEnabled}>Goedkoopste{routeFeatures.cheapestRouteEnabled ? "" : " · Staat op slot"}</option><option value="fewest_stops">Minste laadstops</option></select></div>
             {(["default_charge_pause_min","max_detour_km","max_distance_between_stops_km","min_charger_kw"] as const).map(k=><div key={k}><label className={labelClass}>{{default_charge_pause_min:"Standaard laadpauze (min)",max_detour_km:"Max. omrijden (km)",max_distance_between_stops_km:"Max. afstand tussen stops (km)",min_charger_kw:"Min. laadvermogen (kW)"}[k]}</label><Input type="number" value={settings.preferences.route_preferences?.[k] ?? 0} onChange={e=>setNested("route_preferences",k,Number(e.target.value))} className="bg-slate-800 border-slate-700"/></div>)}
           </div>
         </section>
