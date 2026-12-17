@@ -1089,7 +1089,10 @@ function Index() {
   const routeCosts = routeOptions.map((plan, index) => {
     const base = estimateRouteCost(plan, departureDate, selectedModel, packKWh, carMaxKwOverride, eurRates);
     const hasFerry = Boolean(plan.route.ferrySegments?.length);
-    const ferryStartingPrice = hasFerry ? ferrySchedules[index]?.priceFromEuro : 0;
+    // Ferryhopper geeft alleen indicatieve accommodatie-/vanafprijzen en
+    // geen gepersonaliseerde voertuigprijs. Neem die nooit op in het
+    // autokostentotaal alsof het de Tesla-overtochtprijs is.
+    if (hasFerry) return null;
     // Tol wordt alleen meegenomen wanneer de gebruiker dit aanzet én de
     // prijsbron voor deze route een bekende uitkomst heeft gegeven.
     if (useTollCalculation && (!plan.tollEstimate || !plan.tollEstimate.known)) return null;
@@ -1104,10 +1107,9 @@ function Index() {
     // Onbekende kosten mogen een route nooit kunstmatig goedkoop maken.
     // Een route zonder laadstops heeft €0 laad-/parkeerkosten; een veerboot
     // zonder bekende prijs blijft daarentegen een onvolledige kostenraming.
-    if (hasFerry && ferryStartingPrice == null) return null;
     const knownChargingAndParkingCost = base ?? (plan.stops.length === 0 ? 0 : null);
     if (knownChargingAndParkingCost === null) return null;
-    return knownChargingAndParkingCost + (ferryStartingPrice ?? 0) + tollEuro;
+    return knownChargingAndParkingCost + tollEuro;
   });
   const selectedTollEstimate = routeOptions[selectedRouteIndex]?.tollEstimate;
   const selectedTollCostEUR = (() => {
@@ -3355,6 +3357,7 @@ function Index() {
               requireAccessibleStalls={requireAccessibleStalls}
 
               whatIf={routeOptions[selectedRouteIndex]?.whatIf}
+              ferrySchedule={ferrySchedules[selectedRouteIndex]}
               restMin={waypoints.filter((w) => !w.corridor).reduce((sum, w) => {
                 if (!w.departAt || !route) return sum + (w.restMin ?? 0);
                 const kmAtWaypoint = projectOntoRoute(w.lat, w.lng, route.coordinates).km;
@@ -3365,27 +3368,6 @@ function Index() {
                 return sum + waitMin;
               }, 0)}
             />
-            {routeOptions[selectedRouteIndex]?.route.ferrySegments?.length > 0 && (
-              <div className="mx-3 my-3 rounded-xl border border-sky-500/50 bg-sky-950/30 p-3 text-xs text-slate-100">
-                <div className="flex items-center gap-2 font-semibold text-sky-200"><span className="inline-block h-1 w-6 rounded bg-sky-400" /> VEERBOOT · {ferrySchedules[selectedRouteIndex] ? ferrySchedules[selectedRouteIndex]!.departurePort + " → " + ferrySchedules[selectedRouteIndex]!.arrivalPort : (routeOptions[selectedRouteIndex]?.route.ferrySegments?.[0]?.label ?? "Overtocht")}</div>
-                {ferrySchedules[selectedRouteIndex] ? (
-                  <>
-                    <div className="mt-2 grid grid-cols-2 gap-2">
-                      <div>Afvaart: <strong>{ferrySchedules[selectedRouteIndex]!.departure.toLocaleString("nl-NL",{weekday:"short",day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"})}</strong></div>
-                      <div>Aankomst: <strong>{ferrySchedules[selectedRouteIndex]!.arrival.toLocaleString("nl-NL",{weekday:"short",day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"})}</strong></div>
-                      <div>Wachten: <strong>{Math.floor(ferrySchedules[selectedRouteIndex]!.waitMinutes/60)} uur {ferrySchedules[selectedRouteIndex]!.waitMinutes%60} min</strong></div>
-                      <div>Vaartijd: <strong>{Math.floor(ferrySchedules[selectedRouteIndex]!.sailingMinutes/60)} uur {ferrySchedules[selectedRouteIndex]!.sailingMinutes%60} min</strong></div>
-                    </div>
-                    <div className="mt-2">Rederij: <strong>{ferrySchedules[selectedRouteIndex]!.operator}</strong> · Schip: <strong>{ferrySchedules[selectedRouteIndex]!.vessel}</strong></div>
-                    <div className="mt-2">Veerbootprijs: <strong>{ferrySchedules[selectedRouteIndex]!.priceFromEuro == null ? "Informatie is niet beschikbaar." : formatMoney(ferrySchedules[selectedRouteIndex]!.priceFromEuro!, "EUR")}</strong></div>
-                    <div className="mt-1 text-amber-200">Indicatieve vanafprijs, niet gepersonaliseerd. Een voertuigtoeslag kan ontbreken; controleer het definitieve autotarief bij het boeken.</div>
-                    {!ferrySchedules[selectedRouteIndex]!.hasVehicles && <div className="mt-1 text-amber-200">Deze afvaart toont geen voertuigbeschikbaarheid.</div>}
-                  </>
-                ) : (
-                  <div className="mt-2 text-slate-300">Informatie is niet beschikbaar.</div>
-                )}
-              </div>
-            )}
             {trafficProviderError && (
               <div className="mx-3 mb-2 rounded-lg border border-amber-500/25 bg-amber-950/20 px-3 py-2 text-[11px] leading-relaxed text-amber-100">
                 Files niet beschikbaar: {trafficProviderError}
