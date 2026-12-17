@@ -20,6 +20,38 @@ export type TrafficRoute = {
   slowSegments: TrafficSegment[];
 };
 
+function tollGuruApiKey(): string | undefined {
+  const workerSecret = getCloudflareEnv().TOLLGURU_API_KEY;
+  if (typeof workerSecret === "string" && workerSecret.trim()) return workerSecret.trim();
+  const processSecret = typeof process !== "undefined" ? process.env?.["TOLLGURU_API_KEY"] : undefined;
+  return processSecret?.trim() || undefined;
+}
+
+/** Encodeer [longitude, latitude]-punten volgens Google's polylineformaat. */
+function encodeTollPolyline(coordinates: [number, number][]): string {
+  let previousLat = 0;
+  let previousLng = 0;
+  let encoded = "";
+  const encodeValue = (value: number) => {
+    let current = value < 0 ? ~(value << 1) : value << 1;
+    let output = "";
+    while (current >= 0x20) {
+      output += String.fromCharCode((0x20 | (current & 0x1f)) + 63);
+      current >>= 5;
+    }
+    return output + String.fromCharCode(current + 63);
+  };
+  for (const [longitude, latitude] of coordinates) {
+    const lat = Math.round(latitude * 1e5);
+    const lng = Math.round(longitude * 1e5);
+    encoded += encodeValue(lat - previousLat);
+    encoded += encodeValue(lng - previousLng);
+    previousLat = lat;
+    previousLng = lng;
+  }
+  return encoded;
+}
+
 function trafficApiKey(): string | undefined {
   // Cloudflare Worker secrets are request bindings, not guaranteed to be
   // exposed through process.env. Read the active request's secret first.
@@ -142,14 +174,60 @@ export type RouteTollEstimate = {
 export const fetchRouteTollEstimate = createServerFn({ method: "POST" })
   .inputValidator((raw: unknown) => tollInput.parse(raw))
   .handler(async ({ data }): Promise<RouteTollEstimate> => {
+    const tollGuruKey = tollGuruApiKey();
     const key = trafficApiKey();
-    if (!key) return { known: false, hasTolls: false, amounts: {} };
+    if (!tollGuruKey && !key) return { known: false, hasTolls: false, amounts: {} };
 
     const totals: Record<string, number> = {};
     let known = true;
     let hasTolls = false;
 
     const estimateSegment = async (coordinates: [number, number][]) => {
+      // Google Routes levert tolprijzen maar in geselecteerde regio's. Voor
+      // Europese routes gebruiken we TollGuru TollTally wanneer de beheerder
+      // een TOLLGURU_API_KEY heeft ingesteld.
+      if (tollGuruKey) {
+        try {
+          const response = await fetch("https://apis.tollguru.com/toll/v2/complete-polyline-from-mapping-service", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "x-api-key": tollGuruKey },
+            body: JSON.stringify({ mapProvider: "osm", polyline: encodeTollPolyline(coordinates) }),
+            signal: AbortSignal.timeout(15000),
+          });
+          if (!response.ok) {
+            console.error("[TeslaNavigation] TollGuru-aanvraag mislukt:", response.status, await response.text().catch(() => ""));
+            return { known: false, hasTolls: false, amounts: {} as Record<string, number> };
+          }
+          const json = await response.json() as {
+            status?: string;
+            summary?: { currency?: string };
+            route?: {
+              hasTolls?: boolean;
+              costs?: { cash?: number | false; minimumTollCost?: number | false };
+            };
+          };
+          if (json.status !== "ok" || !json.route || typeof json.route.hasTolls !== "boolean") {
+            return { known: false, hasTolls: false, amounts: {} as Record<string, number> };
+          }
+          if (!json.route.hasTolls) {
+            return { known: true, hasTolls: false, amounts: {} as Record<string, number> };
+          }
+          const currency = String(json.summary?.currency ?? "").toUpperCase();
+          const amount = typeof json.route.costs?.cash === "number"
+            ? json.route.costs.cash
+            : typeof json.route.costs?.minimumTollCost === "number"
+              ? json.route.costs.minimumTollCost
+              : null;
+          if (!/^[A-Z]{3}$/.test(currency) || amount === null || !Number.isFinite(amount) || amount < 0) {
+            return { known: false, hasTolls: true, amounts: {} as Record<string, number> };
+          }
+          return { known: true, hasTolls: true, amounts: { [currency]: amount } };
+        } catch (error) {
+          console.error("[TeslaNavigation] TollGuru niet bereikbaar:", error);
+          return { known: false, hasTolls: false, amounts: {} as Record<string, number> };
+        }
+      }
+
       const maxIntermediates = 8;
       const via = Array.from({ length: Math.min(maxIntermediates, Math.max(0, coordinates.length - 2)) }, (_, index) => {
         const fraction = (index + 1) / (Math.min(maxIntermediates, coordinates.length - 2) + 1);
