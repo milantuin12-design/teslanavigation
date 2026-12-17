@@ -299,7 +299,6 @@ function SelfRouteBuilder({
   hasCcsAdapter: boolean; onCcsAdapterChange: (value: boolean) => void;
 }) {
   const vehicleBaseModels = ["Model Y", "Model 3", "Model S", "Model X"];
-  const vehicleKeys = Array.from(new Set([...Object.keys(teslaModels), ...vehicleModels.filter((vehicle) => vehicle.brand.toLowerCase() === "tesla").map(vehicleKey)]));
   const baseModelForSelfRoute = (key: string) => vehicleBaseModels.find((base) => key === base || key.startsWith(base + " ")) ?? "";
   const canonicalSelfRouteTrim = (key: string, base: string) => {
     const raw = key.slice(base.length).trim().toLowerCase().replace(/[^a-z0-9]+/g, " ");
