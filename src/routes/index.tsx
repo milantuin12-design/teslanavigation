@@ -3160,10 +3160,10 @@ function Index() {
               </div>
             )}
             {(!route || showRouteInputs) && <div className="px-4 pt-3">
-              <button type="button" disabled={!routeFeatures.selfRouteEnabled} aria-disabled={!routeFeatures.selfRouteEnabled} onClick={() => { if (!routeFeatures.selfRouteEnabled) return; setShowRouteInputs(true); setShowSelfRouteMenu(v => { setIsSelfRoute(!v); return !v; }); }} className={`relative w-full overflow-hidden rounded-xl border px-4 py-3 text-sm font-bold tracking-wide transition-colors ${routeFeatures.selfRouteEnabled ? (showSelfRouteMenu ? "border-cyan-300 bg-cyan-400/15 text-cyan-100" : "border-cyan-500/50 bg-cyan-500/10 text-cyan-200 hover:bg-cyan-500/20") : "border-slate-700 bg-slate-900/80 text-slate-400 cursor-not-allowed"}`}>
-                {routeFeatures.selfRouteEnabled
+              <button type="button" disabled={!routeFeatures.selfRouteEnabled || siteFeatures?.self_route?.enabled === false} aria-disabled={!routeFeatures.selfRouteEnabled || siteFeatures?.self_route?.enabled === false} onClick={() => { if (!routeFeatures.selfRouteEnabled || siteFeatures?.self_route?.enabled === false) return; setShowRouteInputs(true); setShowSelfRouteMenu(v => { setIsSelfRoute(!v); return !v; }); }} className={`relative w-full overflow-hidden rounded-xl border px-4 py-3 text-sm font-bold tracking-wide transition-colors ${routeFeatures.selfRouteEnabled ? (showSelfRouteMenu ? "border-cyan-300 bg-cyan-400/15 text-cyan-100" : "border-cyan-500/50 bg-cyan-500/10 text-cyan-200 hover:bg-cyan-500/20") : "border-slate-700 bg-slate-900/80 text-slate-400 cursor-not-allowed"}`}>
+                {routeFeatures.selfRouteEnabled && siteFeatures?.self_route?.enabled !== false
                   ? (showSelfRouteMenu ? "← TERUG NAAR ROUTEPLANNER" : "＋ ZELF ROUTE MAKEN")
-                  : <span className="relative block"><span className="blur-[2px] opacity-60">＋ ZELF ROUTE MAKEN</span><span className="absolute inset-0 flex items-center justify-center gap-2 text-slate-200"><Lock size={14} /> Staat op slot</span></span>}
+                  : <span className="block text-left">＋ ZELF ROUTE MAKEN<span className="mt-1 block text-xs font-semibold text-amber-300">Functie Niet Beschikbaar</span>{siteFeatures?.self_route?.reason?.trim() && <span className="mt-1 block text-xs font-normal text-slate-300">{siteFeatures.self_route.reason}</span>}</span>}
               </button>
             </div>}
             {(!route || showRouteInputs) && <>
