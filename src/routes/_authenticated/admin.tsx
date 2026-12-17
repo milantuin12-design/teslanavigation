@@ -930,30 +930,6 @@ function AdminPage() {
           <div><div className="text-sm font-semibold text-amber-200">🏖 Vakantieperiode</div><p className="text-xs text-slate-300">Activeert direct het vakantieprofiel voor alle Superchargers. Wintersportmodus activeert dit profiel ook automatisch.</p></div>
           <label className="flex shrink-0 items-center gap-2 text-sm"><Checkbox checked={holidayPeriodEnabled} disabled={holidayPeriodSaving} onCheckedChange={(checked) => void toggleHolidayPeriod(!!checked)} />{holidayPeriodSaving ? "Opslaan…" : holidayPeriodEnabled ? "Actief" : "Uit"}</label>
         </div>
-        <section className="mb-5 rounded-xl border border-violet-500/40 bg-violet-950/20 p-3">
-          <div className="mb-3">
-            <h2 className="text-sm font-semibold text-violet-200">Routefuncties beheren</h2>
-            <p className="mt-1 text-xs text-slate-400">Schakel functies voor alle gebruikers in of uit. Uitgeschakelde functies worden wazig getoond met een slotje en kunnen niet worden gebruikt.</p>
-          </div>
-          <div className="space-y-3">
-            {([
-              ["selfRouteEnabled", "Zelf route maken", "Gebruikers kunnen zelf een route met vaste Supercharger-stops samenstellen."],
-              ["trafficFilesEnabled", "Files meenemen in routeberekening", "Gebruikers kunnen live filevertraging meenemen bij het berekenen van een route."],
-              ["cheapestRouteEnabled", "Goedkoopst mogelijke route", "Vergelijkt laadkosten, parkeerkosten en optioneel tol en toont ook de totale reistijd."],
-            ] as const).map(([key, title, description]) => (
-              <div key={key} className="flex items-center justify-between gap-3 rounded-lg border border-slate-700 bg-slate-900/70 p-3">
-                <div className="min-w-0">
-                  <div className="text-sm font-medium text-white">{title}</div>
-                  <p className="text-xs text-slate-400">{description}</p>
-                </div>
-                <label className="flex shrink-0 items-center gap-2 text-sm">
-                  <Checkbox checked={routeFeatures[key]} disabled={!!routeFeatureSaving[key]} onCheckedChange={(checked) => void toggleRouteFeature(key, !!checked)} />
-                  {routeFeatureSaving[key] ? "Opslaan…" : routeFeatures[key] ? "Aan" : "Uit"}
-                </label>
-              </div>
-            ))}
-          </div>
-        </section>
         {selectedIds.size > 0 && (
           <div className="mb-4 flex flex-wrap items-center gap-2 border border-blue-500/40 bg-blue-500/10 p-3 rounded-lg">
             <span className="text-sm font-semibold mr-2">{selectedIds.size} geselecteerd</span>
