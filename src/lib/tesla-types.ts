@@ -352,7 +352,7 @@ export interface RouteResult {
   /** Live vertraging t.o.v. vrije doorstroming. */
   trafficDelayMin?: number;
   /** Stukken van de route met file of traag verkeer (polyline-indexen). */
-  trafficSegments?: { startIndex: number; endIndex: number; severity: 'slow' | 'jam' }[];
+  trafficSegments?: { startIndex: number; endIndex: number; severity: 'slow' | 'jam'; delayMin?: number }[];
 }
 
 export type ChargerStatus =
