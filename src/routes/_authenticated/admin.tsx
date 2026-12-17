@@ -798,13 +798,15 @@ function AdminPage() {
   );
 
   const countries = Array.from(new Set(chargers.map((c) => c.country).filter(Boolean))).sort((a, b) => a.localeCompare(b, "nl"));
-  const currencies = Array.from(new Set(chargers
-    .map((c) => (c.price_currency || "EUR").trim().toUpperCase())
-    .filter((currency) => /^[A-Z]{3}$/.test(currency)))).sort();
+  const currenciesForCharger = (charger: Charger) => Array.from(new Set([
+    charger.price_currency || "EUR",
+    ...(charger.parking_blocks ?? []).map((block) => block.currency || ""),
+  ].map((currency) => currency.trim().toUpperCase()).filter((currency) => /^[A-Z]{3}$/.test(currency))));
+  const currencies = Array.from(new Set(chargers.flatMap(currenciesForCharger))).sort();
   const filtered = chargers.filter((c) => {
     const matchesSearch = c.name.toLowerCase().includes(search.toLowerCase()) || (c.country || "").toLowerCase().includes(search.toLowerCase()) || (c.city || "").toLowerCase().includes(search.toLowerCase()) || (c.province || "").toLowerCase().includes(search.toLowerCase());
     const matchesCountry = countryFilter === "all" || c.country === countryFilter;
-    const matchesCurrency = currencyFilter === "all" || (c.price_currency || "EUR").trim().toUpperCase() === currencyFilter;
+    const matchesCurrency = currencyFilter === "all" || currenciesForCharger(c).includes(currencyFilter);
     const matchesStatus = statusFilter === "all" || (statusFilter === "operational" ? (!c.status || c.status === "operational") : c.status === statusFilter);
     const hasKwhPrice = (c.price_blocks?.length ?? 0) > 0;
     const matchesPrice = priceFilter === "all" || (priceFilter === "missing" ? !hasKwhPrice : hasKwhPrice);
