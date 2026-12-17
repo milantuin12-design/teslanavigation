@@ -1947,6 +1947,9 @@ function Index() {
           origin: { lat: origin.lat, lng: origin.lng },
           destination: destCoord!,
           waypoints: waypoints.filter((point) => !point.corridor).slice(0, 20).map((point) => ({ lat: point.lat, lng: point.lng })),
+          routeCoordinates: coordinates,
+          baseDistanceKm: routeDistanceKm,
+          baseTimeMin: routeDurationMin,
           avoidHighways: false,
           alternatives: false,
         }}).then((routes) => { setTrafficProviderError(null); return routes?.[0] ?? null; }).catch((error: unknown) => { setTrafficProviderError(error instanceof Error ? error.message : "Files konden niet worden opgehaald."); return null; });
@@ -2092,6 +2095,9 @@ function Index() {
           origin: fromCoord,
           destination: toCoord,
           waypoints: extraWaypoints.filter((point) => !point.corridor).slice(0, 20).map((point) => ({ lat: point.lat, lng: point.lng })),
+          routeCoordinates: base.route.coordinates,
+          baseDistanceKm: base.route.totalDistanceKm,
+          baseTimeMin: Math.max(1, base.route.totalTimeMin - (base.route.ferrySegments ?? []).reduce((sum, segment) => sum + segment.durationMin, 0)),
           avoidHighways: false,
           alternatives: false,
         }}).then((routes) => { setTrafficProviderError(null); return routes?.[0] ?? null; }).catch((error: unknown) => { setTrafficProviderError(error instanceof Error ? error.message : "Files konden niet worden opgehaald."); return null; })
@@ -2266,6 +2272,9 @@ function Index() {
           origin: fromCoord,
           destination: toCoord,
           waypoints,
+          routeCoordinates: base.route.coordinates,
+          baseDistanceKm: base.route.totalDistanceKm,
+          baseTimeMin: Math.max(1, base.route.totalTimeMin - (base.route.ferrySegments ?? []).reduce((sum, segment) => sum + segment.durationMin, 0)),
           avoidHighways: false,
           alternatives: false,
         }}).then((routes) => { setTrafficProviderError(null); return routes?.[0] ?? null; }).catch((error: unknown) => { setTrafficProviderError(error instanceof Error ? error.message : "Files konden niet worden opgehaald."); return null; });
@@ -2373,10 +2382,13 @@ function Index() {
             origin: fromCoord,
             destination: toCoord,
             waypoints: finalWaypoints.slice(0, 20).map(([lng, lat]) => ({ lat, lng })),
+            routeCoordinates: base.route.coordinates,
+            baseDistanceKm: base.route.totalDistanceKm,
+            baseTimeMin: Math.max(1, base.route.totalTimeMin - (base.route.ferrySegments ?? []).reduce((sum, segment) => sum + segment.durationMin, 0)),
             avoidHighways: false,
             alternatives: false,
           }}).then((routes) => routes?.[0] ?? null).catch((error: unknown) => {
-            trafficFailureMessage = error instanceof Error ? error.message : "Onbekende fout bij Google Routes.";
+            trafficFailureMessage = error instanceof Error ? error.message : "Onbekende fout bij TomTom Traffic API.";
             return null;
           })
         : Promise.resolve(null);
@@ -2389,7 +2401,7 @@ function Index() {
       const [trafficRoute, directions] = await Promise.all([trafficRequest, directionsRequest]);
       if (useLiveTraffic) {
         setTrafficProviderError(trafficRoute ? null : (trafficFailureMessage ??
-          "Google Routes gaf geen bruikbare verkeersroute terug. Controleer de API-sleutel, Routes API en facturering."));
+          "TomTom gaf geen bruikbare verkeersgegevens terug. Controleer TOMTOM_API_KEY en de Traffic API-toegang."));
       }
       if (trafficRoute) {
         finalResult = {
