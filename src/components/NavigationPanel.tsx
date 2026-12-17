@@ -28,6 +28,8 @@ interface NavigationPanelProps {
   totalDistanceKm: number;
   hasGps: boolean;
   gpsError: boolean;
+  trafficNotice?: string | null;
+  trafficDelayMin?: number;
 }
 
 function formatKm(km: number): string {
@@ -77,7 +79,7 @@ function getManeuverText(type: string, modifier?: string, name?: string): string
 export default function NavigationPanel({
   steps, currentStepIndex, distanceToNextManeuver, nextChargingStop, destination,
   currentBattery, estimatedBattery, onBatteryChange, onStop, headingUp, rangeWarning,
-  onToggleHeadingUp, routeChangedStops, currentSpeedKmh, hasGps, gpsError,
+  onToggleHeadingUp, routeChangedStops, currentSpeedKmh, hasGps, gpsError, trafficNotice, trafficDelayMin,
 }: NavigationPanelProps) {
   const [editingBattery, setEditingBattery] = useState(false);
   const [batteryDraft, setBatteryDraft] = useState(currentBattery);
@@ -114,6 +116,7 @@ export default function NavigationPanel({
             </div>
           </div>
         </div>
+        {trafficNotice && <div role="status" aria-live="polite" className="rounded-xl border border-amber-300/35 bg-amber-500/95 px-3 py-2 text-slate-950 shadow-xl"><div className="flex items-center gap-2 text-xs font-black"><AlertTriangle size={15}/>{trafficNotice}</div>{typeof trafficDelayMin === 'number' && <div className="mt-0.5 text-[10px] font-semibold">Totale actuele verkeersvertraging: +{Math.max(0, Math.round(trafficDelayMin))} min · aankomsttijd bijgewerkt</div>}</div>}
         {routeChangedStops && <div className="rounded-2xl border border-amber-300/30 bg-amber-400/95 px-4 py-3 text-slate-950 shadow-xl"><div className="text-sm font-black">Route automatisch aangepast</div><div className="mt-1 text-xs">{routeChangedStops.length ? routeChangedStops.map((stop, i) => `${i + 1}. ${stop.charger.name} · laden tot ${stop.batteryAfter}%`).join(' • ') : 'Je hebt geen laadstops meer nodig.'}</div></div>}
       </div>
 
