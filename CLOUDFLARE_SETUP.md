@@ -13,10 +13,9 @@ De D1-database `teslanavigation` is al aangemaakt in jouw Cloudflare-account. He
 3. Voeg `ADMIN_BOOTSTRAP_TOKEN` toe als **Secret**. Gebruik een willekeurige code van minimaal 32 tekens en bewaar deze tijdelijk.
 4. Voeg ook `GOOGLE_MAPS_API_KEY` toe als **Secret**, met een Google Maps Platform-sleutel waarop de **Routes API** is ingeschakeld. Deze server-side sleutel is nodig voor live fileverkeer; de oude browser key kan door referrer-beperkingen op de Worker mislukken.
 5. Voeg `TOLLGURU_API_KEY` toe als **Secret** voor Europese tolramingen. Maak hiervoor een TollGuru API-account aan en gebruik de API-sleutel uit het dashboard. De proefperiode biedt volgens TollGuru maximaal 15 aanvragen per dag voor persoonlijke e-mailadressen of 150 per dag voor zakelijke e-mailadressen. De sleutel blijft uitsluitend als Worker-secret opgeslagen.
-6. De volgende stappen hieronder schuiven één nummer op.
-5. Open de nieuwe `workers.dev`-URL met `/auth`, maak een account aan met jouw e-mailadres en een nieuw wachtwoord van minimaal 10 tekens.
-6. Kies **Eerste beheerder activeren** en voer de geheime code in. Dit werkt alleen zolang er nog geen beheerder bestaat.
-7. Verwijder daarna `ADMIN_BOOTSTRAP_TOKEN` uit de Worker-secrets. De beheerder blijft bestaan.
+6. Open de nieuwe `workers.dev`-URL met `/auth`, maak een account aan met jouw e-mailadres en een nieuw wachtwoord van minimaal 10 tekens.
+7. Kies **Eerste beheerder activeren** en voer de geheime code in. Dit werkt alleen zolang er nog geen beheerder bestaat.
+8. Verwijder daarna `ADMIN_BOOTSTRAP_TOKEN` uit de Worker-secrets. De beheerder blijft bestaan.
 
 De bestaande Supabase-accounts en wachtwoordhashes zijn nog niet overgezet. Je moet daarom op de nieuwe app opnieuw registreren; je oude wachtwoord wordt niet herkend zolang de accountdata niet is geïmporteerd.
 
