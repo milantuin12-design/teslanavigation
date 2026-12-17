@@ -31,6 +31,7 @@ const numberOrNull=(value:string)=>{if(!value.trim())return null;const parsed=Nu
 const teslaTrimForAdmin = (model:string, trim:string|null) => {
   const raw=(trim??"").toLowerCase().replace(/[^a-z0-9]+/g," ");
   if(model==="Model S"||model==="Model X") return raw.includes("plaid")?"Plaid":"AWD";
+  if(raw.includes("4680")) return "AWD 4680";
   if(raw.includes("performance")) return "Performance";
   if(raw.includes("long range")&&/(rwd|rear wheel)/.test(raw)) return "Long Range RWD";
   if(raw.includes("long range")||raw.includes("awd")) return "Long Range AWD";
