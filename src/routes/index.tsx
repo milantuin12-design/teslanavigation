@@ -1993,14 +1993,16 @@ function Index() {
     const catalogueBase = weatherMode === "winter"
       ? selectedCatalogueVehicle?.winterConsumptionKWh100
       : (selectedCatalogueVehicle?.summerConsumptionKWh100 ?? selectedCatalogueVehicle?.consumptionKWh100);
-    // Ook bij herberekening blijft het seizoensverbruik leidend:
-    // winter gebruikt winterverbruik, nooit een achtergebleven zomerwaarde.
-    const seasonalBase = vehicleSeasonalConsumption && vehicleSeasonalConsumption > 0
-      ? vehicleSeasonalConsumption
-      : catalogueBase && catalogueBase > 0 ? catalogueBase : null;
-    const selectedBaseConsumption = seasonalBase
-      ?? (consumptionMode === "manual" && manualConsumptionKWh100 > 0 ? manualConsumptionKWh100 : null)
+    // De admin-jaarspecificatie is in automatische modus leidend.
+    // Persoonlijke voertuigwaarden zijn alleen een terugval als het
+    // gekozen model/jaar geen ingevuld seizoensverbruik of praktijkbereik heeft.
+    const manualBase = consumptionMode === "manual" && manualConsumptionKWh100 > 0 ? manualConsumptionKWh100 : null;
+    const catalogueConsumption = catalogueBase && catalogueBase > 0 ? catalogueBase : null;
+    const savedConsumption = vehicleSeasonalConsumption && vehicleSeasonalConsumption > 0 ? vehicleSeasonalConsumption : null;
+    const selectedBaseConsumption = manualBase
+      ?? catalogueConsumption
       ?? catalogueRangeConsumption
+      ?? savedConsumption
       ?? defaultModelConsumptionKWh100(selectedModel);
     const auto = estimateConsumption({
       modelName: selectedModel,
