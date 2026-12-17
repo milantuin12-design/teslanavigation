@@ -18,6 +18,10 @@ export default function OwnerPanel({ ownerId, chargers, onClose, onSelectCharger
   const owned = chargers.filter((c) => selectedOwnerKey ? normalizeOwner(c.ownerName) === selectedOwnerKey : c.ownerId === ownerId);
   const first = owned[0] ?? selected;
   const name = first?.ownerName?.trim().replace(/\s+/g, " ") ?? "Onbekende eigenaar";
+  const operator = first?.construction?.ownerIsOperator
+    ? (first.ownerName || first.construction?.operatorName || "Tesla")
+    : (first?.construction?.operatorName?.trim() || "Tesla");
+  const superchargerTitle = `${operator} Supercharger`;
   // Owner profile fields may be filled on any charger record in the group.
   const firstValue = (pick: (charger: Supercharger) => string | null | undefined) => owned.map(pick).find((value) => typeof value === "string" && value.trim())?.trim() ?? null;
   const logo = firstValue((charger) => charger.ownerLogoUrl);
@@ -39,7 +43,7 @@ export default function OwnerPanel({ ownerId, chargers, onClose, onSelectCharger
               </span>
             )}
             <div>
-              <h2 className="text-lg font-semibold text-white">{name}</h2>
+              <h2 className="text-lg font-semibold text-white">{superchargerTitle}</h2>
               <p className="text-xs text-slate-400">{owned.length} laadlocaties</p>
             </div>
           </div>
@@ -48,9 +52,8 @@ export default function OwnerPanel({ ownerId, chargers, onClose, onSelectCharger
           </button>
         </div>
 
-        {(description || website || contact || notes || first?.construction?.operatorName) && (
+        {(description || website || contact || notes) && (
           <div className="mt-4 space-y-2 border-y border-slate-700/70 py-3 text-sm text-slate-300">
-            <p><span className="text-slate-500">Exploitant:</span> {first?.construction?.ownerIsOperator ? name : first?.construction?.operatorName || "Tesla"}</p>
             {description && <p>{description}</p>}
             {website && (
               <a href={website} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 text-blue-300 hover:text-blue-200">

@@ -464,7 +464,11 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
           : (charger.status === 'construction' ? '#f59e0b' : charger.status === 'long_closed' || charger.isAvailable === false ? '#64748b' : '#dc2626'));
         const place = [charger.city, charger.province, charger.country].filter(Boolean).join(', ');
         const isFavorite = favoriteChargerIds.includes(charger.id ?? "");
-        let popup = `<style>
+        const displayOperator = charger.construction?.ownerIsOperator
+          ? (charger.ownerName || charger.construction?.operatorName || "Tesla")
+          : (charger.construction?.operatorName?.trim() || "Tesla");
+        const superchargerTitle = `${displayOperator} Supercharger`;
+        let popup = `<style>`;
 .leaflet-popup-content-wrapper:has(.tn-sc-popup){background:#fff!important;border:1px solid #e5e7eb!important;border-radius:18px!important;padding:0!important;overflow:hidden;box-shadow:0 16px 48px rgba(15,23,42,.22)!important}
 .leaflet-popup-content:has(.tn-sc-popup){margin:0!important;width:auto!important;min-width:0!important}
 .leaflet-popup-tip{background:#fff!important}
@@ -486,7 +490,7 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
 </style><div class="tn-sc-popup" style="font-family:system-ui;font-size:13px;min-width:240px;color:#0f172a;">
           <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding-right:2px;">
             <div style="min-width:0;flex:1;">
-              <strong data-no-translate="true" style="font-size:15px;display:block;">${escapeHtml(charger.name || 'Onbekend')}</strong>
+              <strong data-no-translate="true" style="font-size:15px;display:block;">${escapeHtml(superchargerTitle)}</strong>
               ${place ? `<div style="color:#64748b;font-size:11px;">${escapeHtml(place)}</div>` : ''}
             </div>
             <button type="button" data-favorite-id="${escapeHtml(charger.id ?? '')}" aria-label="${isFavorite ? "Favoriet verwijderen" : "Favoriet maken"}" title="${isFavorite ? "Favoriet verwijderen" : "Favoriet maken"}" style="all:unset;box-sizing:border-box;flex:none;width:22px;height:22px;margin:-2px -4px 0 0;display:flex;align-items:center;justify-content:center;border:0;background:transparent;color:${isFavorite ? "#f59e0b" : "#94a3b8"};font-size:18px;line-height:1;cursor:pointer;">${isFavorite ? "★" : "☆"}</button>
@@ -510,18 +514,7 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
           popup += `<div style="margin-top:5px;padding:3px 7px;display:inline-block;border-radius:5px;background:#eff6ff;color:#1d4ed8;font-size:11px;font-weight:700;">${escapeHtml(charger.construction.customLabel)}</div>`;
         }
 
-        if (charger.ownerName) {
-          const ownerGroupId = charger.ownerId || `name:${(charger.ownerName ?? '').normalize('NFKC').trim().replace(/\\s+/g, ' ').toLocaleLowerCase('nl-NL')}`;
-          popup += `<button type="button" data-owner-id="${escapeHtml(ownerGroupId)}" style="margin-top:4px;display:flex;align-items:center;gap:6px;color:#1d4ed8;font-weight:600;background:none;border:none;padding:0;cursor:pointer;text-decoration:underline;">`;
-          if (charger.ownerLogoUrl) {
-            popup += `<img src="${escapeHtml(charger.ownerLogoUrl)}" alt="${escapeHtml(charger.ownerName)}" style="width:16px;height:16px;object-fit:contain;border-radius:3px;" />`;
-          }
-          popup += `<span>Eigenaar: ${escapeHtml(charger.ownerName)}</span></button>`;
-        }
-        const operatorName = charger.construction?.ownerIsOperator
-          ? (charger.ownerName || charger.construction?.operatorName || "Tesla")
-          : (charger.construction?.operatorName || "Tesla");
-        popup += `<div style="margin-top:3px;color:#475569;font-size:11px;">Exploitant: ${escapeHtml(operatorName)}</div>`;
+
 
         const statusLines = describeChargerStatus(charger);
         if (statusLines.length > 1) {
