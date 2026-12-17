@@ -3166,6 +3166,7 @@ function Index() {
               onWaypointsChange={setWaypoints}
               selfRouteOpen={showSelfRouteMenu}
               trafficFilesEnabled={trafficFeatureEnabled}
+               trafficFilesStatus={trafficProviderError}
               trafficFilesReason={siteFeatures?.traffic_files?.reason}
               tollFeatureEnabled={tollFeatureEnabled}
               tollFeatureReason={siteFeatures?.toll?.reason}
