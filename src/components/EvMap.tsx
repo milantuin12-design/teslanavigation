@@ -957,7 +957,7 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
         variantEntries.forEach(([type, variantRoute]) => {
           const selected = type === selectedRouteType;
           const style = {
-            color: selected ? ((variantRoute.trafficDelayMin ?? 0) >= 20 ? '#ef4444' : (variantRoute.trafficDelayMin ?? 0) >= 8 ? '#f59e0b' : '#3b82f6') : '#94a3b8',
+            color: selected ? '#3b82f6' : '#94a3b8',
             weight: selected ? 5 : 3,
             opacity: selected ? 0.95 : 0.55,
             smoothFactor: 1,
@@ -993,7 +993,7 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
 
       if (route && route.coordinates.length > 0) {
         const roadStyle = {
-          color: (route.trafficDelayMin ?? 0) >= 20 ? '#ef4444' : (route.trafficDelayMin ?? 0) >= 8 ? '#f59e0b' : '#3b82f6',
+          color: '#3b82f6',
           weight: 4, opacity: 0.85, smoothFactor: 1,
         };
         const routeGroup = L.layerGroup().addTo(map);
