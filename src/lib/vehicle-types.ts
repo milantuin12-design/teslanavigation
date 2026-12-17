@@ -82,22 +82,25 @@ export function selectVehicleYearSpec(models: VehicleModel[], modelYear: number)
     return bYear - aYear;
   });
 
-  // Een opgeslagen jaarspecificatie is leidend. De ouderregel bevat ook
-  // productie-/generatiegrenzen; die mogen een exact ingevuld profieljaar
-  // nooit wegfilteren (bijv. profiel 2021 onder een modelregel vanaf 2026).
-  const seasonalRows = models.filter(hasSeasonalRangeProfile);
-  const populatedRows = seasonalRows.length ? seasonalRows : models.filter(hasAnySavedSpec);
+  // Elk ingevuld jaarspecificatieprofiel telt mee: een profiel met accu,
+  // verbruik of laadvermogen mag niet worden weggefilterd omdat zomer-/winter-
+  // bereik leeg is. Dat veroorzaakte dat een ouder exact profiel werd genegeerd
+  // zodra ergens in dezelfde uitvoering een seizoensbereik was ingevuld.
+  const populatedRows = models.filter(hasAnySavedSpec);
   if (!populatedRows.length) return models.length ? sortByGeneration(models)[0] : null;
 
+  // Het exacte bouwjaar heeft altijd voorrang op een ander jaar. De
+  // productiegrenzen van de hoofdregel mogen een expliciet ingevuld profieljaar
+  // niet overrulen (bijv. 2021 onder een hoofdregel die vanaf 2026 staat).
   const exactRows = populatedRows.filter(matchesSpecYear);
   if (exactRows.length) {
     const exactGenerationRows = exactRows.filter(matchesProductionGeneration);
     return sortByGeneration(exactGenerationRows.length ? exactGenerationRows : exactRows)[0] ?? null;
   }
 
-  // Alleen bij een ontbrekend exact profieljaar gebruiken we generatiegrenzen
-  // als voorkeur. Als die metadata fout/onvolledig is, blijft de dichtstbijzijnde
-  // daadwerkelijk ingevulde jaarspecificatie beschikbaar.
+  // Alleen als het exacte jaar ontbreekt, kies een ingevuld profiel uit de
+  // juiste generatie en daarna het dichtstbijzijnde bouwjaar. Een seizoens-
+  // bereik is geen voorwaarde om een adminprofiel te mogen gebruiken.
   const generationRows = populatedRows.filter(matchesProductionGeneration);
   const pool = generationRows.length ? generationRows : populatedRows;
   return distanceSort(pool)[0] ?? null;
