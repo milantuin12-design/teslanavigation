@@ -340,6 +340,8 @@ export default function ChargingStops({ stops, allChargers = [], holidayMode = f
             <span>{time(ferrySchedule.departure)} vertrek</span>
             <span>{ferrySchedule.operator}</span>
           </div>}
+          {ferrySchedule?.priceFromEuro != null && <div className="mt-1 text-slate-300">Indicatieve vanafprijs: € {ferrySchedule.priceFromEuro.toFixed(2).replace(".", ",")} · geen gepersonaliseerd autotarief.</div>}
+          {ferrySchedule?.priceFromEuro == null && <div className="mt-1 text-amber-200">Voertuigprijs niet beschikbaar via de huidige prijsbron.</div>}
           <div className="mt-1 text-sky-100">Accu blijft tijdens de overtocht ongeveer {Math.round(ferryPct)}%.</div>
         </div>
       );
