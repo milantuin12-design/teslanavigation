@@ -509,6 +509,58 @@ export const setHolidayPeriodMode = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => z.object({enabled:z.boolean()}).parse(input))
   .handler(async ({data}) => setD1AdminSetting("holiday_period_mode",data.enabled));
 
+export type RouteFeatureSettings = {
+  selfRouteEnabled: boolean;
+  trafficFilesEnabled: boolean;
+  cheapestRouteEnabled: boolean;
+};
+
+const routeFeatureActions = {
+  selfRouteEnabled: "route_feature_self_route",
+  trafficFilesEnabled: "route_feature_traffic_files",
+  cheapestRouteEnabled: "route_feature_cheapest_route",
+} as const;
+
+export const getRouteFeatureSettings = createServerFn({ method: "GET" }).handler(async (): Promise<RouteFeatureSettings> => {
+  const { getD1 } = await import("./d1.server");
+  const rows = await getD1().prepare(
+    "SELECT action,details FROM admin_audit_log WHERE action IN (?,?,?) ORDER BY created_at DESC"
+  ).bind(...Object.values(routeFeatureActions)).all<{action:string;details:string}>();
+  const result: RouteFeatureSettings = {
+    selfRouteEnabled: true,
+    trafficFilesEnabled: true,
+    cheapestRouteEnabled: false,
+  };
+  const seen = new Set<string>();
+  for (const row of rows.results ?? []) {
+    if (seen.has(row.action)) continue;
+    seen.add(row.action);
+    try {
+      const enabled = JSON.parse(row.details ?? "{}").enabled === true;
+      if (row.action === routeFeatureActions.selfRouteEnabled) result.selfRouteEnabled = enabled;
+      if (row.action === routeFeatureActions.trafficFilesEnabled) result.trafficFilesEnabled = enabled;
+      if (row.action === routeFeatureActions.cheapestRouteEnabled) result.cheapestRouteEnabled = enabled;
+    } catch { /* keep safe default */ }
+  }
+  return result;
+});
+
+export const setRouteFeatureSetting = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) => z.object({
+    feature: z.enum(["selfRouteEnabled","trafficFilesEnabled","cheapestRouteEnabled"]),
+    enabled: z.boolean(),
+  }).parse(input))
+  .handler(async ({data}) => {
+    const { getCurrentD1User } = await import("./auth-d1.server");
+    const user = await getCurrentD1User();
+    if (!user?.is_admin) throw new Error("Alleen een beheerder kan routefuncties wijzigen.");
+    const { getD1 } = await import("./d1.server");
+    const action = routeFeatureActions[data.feature];
+    await getD1().prepare("INSERT INTO admin_audit_log (id,user_id,action,target_count,details) VALUES (?,?,?,?,?)")
+      .bind(crypto.randomUUID(), user.id, action, 0, JSON.stringify({enabled:data.enabled})).run();
+    return { feature:data.feature, enabled:data.enabled };
+  });
+
 export const upsertSupercharger = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => chargerInput.parse(input))
   .handler(async ({ data }) => {
