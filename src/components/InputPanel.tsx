@@ -1548,11 +1548,13 @@ export default function InputPanel({
           </div>
 
           {!tripDate && !departTime && (trafficFilesEnabled ? (
-            <label className="flex items-center gap-2 rounded-lg border border-slate-700/60 bg-slate-800/40 p-3 text-xs text-slate-300">
-              <input type="checkbox" checked={onlineTraffic} onChange={(e) => onOnlineTrafficChange(e.target.checked)} className="accent-green-500" />
-              Files meenemen in routeberekening
-            </label>
-            {trafficFilesStatus && <p className="ml-6 text-[10px] leading-relaxed text-amber-300">{trafficFilesStatus}</p>}
+            <>
+              <label className="flex items-center gap-2 rounded-lg border border-slate-700/60 bg-slate-800/40 p-3 text-xs text-slate-300">
+                <input type="checkbox" checked={onlineTraffic} onChange={(e) => onOnlineTrafficChange(e.target.checked)} className="accent-green-500" />
+                Files meenemen in routeberekening
+              </label>
+              {trafficFilesStatus && <p className="ml-6 text-[10px] leading-relaxed text-amber-300">{trafficFilesStatus}</p>}
+            </>
           ) : (
             <div className="rounded-lg border border-amber-500/30 bg-amber-950/20 p-3 text-xs text-slate-200">
               <div className="font-semibold">Files meenemen in routeberekening</div>
