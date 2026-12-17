@@ -72,8 +72,7 @@ export const fetchTrafficRoutes = createServerFn({ method: "POST" })
   .handler(async ({ data }): Promise<TrafficRoute[] | null> => {
     const key = trafficApiKey();
     if (!key) {
-      console.error("[TeslaNavigation] Live fileverkeer niet beschikbaar: configureer GOOGLE_MAPS_API_KEY als Cloudflare Worker-secret (Routes API).");
-      return null;
+      throw new Error("GOOGLE_MAPS_API_KEY ontbreekt als Cloudflare Worker-secret. De Files-functie kan Google Routes daardoor niet aanroepen.");
     }
 
     const body = {
@@ -105,7 +104,7 @@ export const fetchTrafficRoutes = createServerFn({ method: "POST" })
       });
       if (!res.ok) {
         console.error("[TeslaNavigation] Live verkeersinformatie geweigerd door Google Routes:", res.status, await res.text().catch(() => ""));
-        return null;
+        throw new Error(`Google Routes weigerde de Files-aanvraag (HTTP ${res.status}). Controleer Routes API, facturering en API-sleutelbeperkingen.`);
       }
       const json = (await res.json()) as {
         routes?: {
@@ -123,7 +122,7 @@ export const fetchTrafficRoutes = createServerFn({ method: "POST" })
         }[];
       };
       const routes = json.routes ?? [];
-      if (routes.length === 0) return null;
+      if (routes.length === 0) throw new Error("Google Routes gaf geen verkeersroute terug voor deze route.");
 
       return routes
         .map((r) => {
@@ -155,7 +154,7 @@ export const fetchTrafficRoutes = createServerFn({ method: "POST" })
         .filter((r): r is TrafficRoute => r !== null);
     } catch (error) {
       console.error("[TeslaNavigation] Live verkeersinformatie niet opgehaald:", error);
-      return null;
+      throw error instanceof Error ? error : new Error("Onbekende fout bij het ophalen van live verkeersinformatie.");
     }
   });
 
@@ -176,7 +175,7 @@ export const fetchRouteTollEstimate = createServerFn({ method: "POST" })
   .handler(async ({ data }): Promise<RouteTollEstimate> => {
     const tollGuruKey = tollGuruApiKey();
     const key = trafficApiKey();
-    if (!tollGuruKey && !key) return { known: false, hasTolls: false, amounts: {} };
+    if (!tollGuruKey && !key) return { known: false, hasTolls: false, amounts: {}, providerMessage: "GOOGLE_MAPS_API_KEY en TOLLGURU_API_KEY ontbreken als Worker-secrets." };
 
     const totals: Record<string, number> = {};
     let known = true;
@@ -191,7 +190,7 @@ export const fetchRouteTollEstimate = createServerFn({ method: "POST" })
           const response = await fetch("https://apis.tollguru.com/toll/v2/complete-polyline-from-mapping-service", {
             method: "POST",
             headers: { "Content-Type": "application/json", "x-api-key": tollGuruKey },
-            body: JSON.stringify({ mapProvider: "osm", polyline: encodeTollPolyline(coordinates) }),
+            body: JSON.stringify({ mapProvider: "osm", polyline: encodeTollPolyline(coordinates), vehicle: { type: "2AxlesEV" } }),
             signal: AbortSignal.timeout(15000),
           });
           if (!response.ok) {
@@ -206,7 +205,7 @@ export const fetchRouteTollEstimate = createServerFn({ method: "POST" })
               costs?: { cash?: number | false; minimumTollCost?: number | false };
             };
           };
-          if (json.status !== "ok" || !json.route || typeof json.route.hasTolls !== "boolean") {
+          if (String(json.status ?? "").toUpperCase() !== "OK" || !json.route || typeof json.route.hasTolls !== "boolean") {
             return { known: false, hasTolls: false, amounts: {} as Record<string, number> };
           }
           if (!json.route.hasTolls) {
@@ -262,7 +261,7 @@ export const fetchRouteTollEstimate = createServerFn({ method: "POST" })
           body: JSON.stringify(body),
           signal: AbortSignal.timeout(9000),
         });
-        if (!response.ok) return { known: false, hasTolls: false, amounts: {} as Record<string,number> };
+        if (!response.ok) { const details = await response.text().catch(() => ""); console.error("[TeslaNavigation] Google toll request failed:", response.status, details); return { known: false, hasTolls: false, amounts: {} as Record<string,number>, providerMessage: `Google Routes gaf HTTP ${response.status} terug bij de tolberekening.` }; }
         const json = await response.json() as {
           routes?: { travelAdvisory?: { tollInfo?: { estimatedPrice?: {currencyCode?:string;units?:string;nanos?:number}[] } } }[];
         };
@@ -271,7 +270,7 @@ export const fetchRouteTollEstimate = createServerFn({ method: "POST" })
         const toll = route.travelAdvisory?.tollInfo;
         // De Routes API levert tolgegevens slechts in geselecteerde gebieden.
         // Geen tollInfo is daarom geen bewijs dat een traject tolvrij is.
-        if (!toll) return { known: false, hasTolls: false, amounts: {} as Record<string,number> };
+        if (!toll) return { known: false, hasTolls: false, amounts: {} as Record<string,number>, providerMessage: "Google heeft voor deze route geen tolgegevens geleverd. Voor Europese dekking is TOLLGURU_API_KEY nodig." };
         const estimated = toll.estimatedPrice ?? [];
         if (!estimated.length) return { known: false, hasTolls: true, amounts: {} as Record<string,number> };
         const amounts: Record<string,number> = {};
@@ -297,5 +296,5 @@ export const fetchRouteTollEstimate = createServerFn({ method: "POST" })
         totals[currency] = (totals[currency] ?? 0) + amount;
       }
     }
-    return { known, hasTolls, amounts: totals };
+    return { known, hasTolls, amounts: totals, providerMessage: results.find((result) => result.providerMessage)?.providerMessage };
   });
