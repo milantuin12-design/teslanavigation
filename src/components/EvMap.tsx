@@ -272,6 +272,12 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
   const lastAutoPanRef = useRef(0);
   const [statusTick, setStatusTick] = useState(0);
   const [fullscreen, setFullscreen] = useState(false);
+  const [mapSearchOpen, setMapSearchOpen] = useState(false);
+  const [mapSearchQuery, setMapSearchQuery] = useState("");
+  const [mapSearchResults, setMapSearchResults] = useState<Array<{ label: string; lat: number; lng: number; kind: "charger" | "place" }>>([]);
+  const [mapSearchLoading, setMapSearchLoading] = useState(false);
+  const [mapSearchError, setMapSearchError] = useState("");
+  const priceHighlightRef = useRef<L.LayerGroup>(L.layerGroup());
   const fullscreenActive = fullscreen || !!isNavigating;
 
   useEffect(() => {
@@ -416,6 +422,7 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
     markersRef.current.addTo(map);
     routeVariantsRef.current.addTo(map);
     trafficLayerRef.current.addTo(map);
+    priceHighlightRef.current.addTo(map);
     mapRef.current = map;
 
     return () => {
@@ -816,6 +823,51 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
     }
     nextStandaloneMarkers.forEach((marker) => markersRef.current.addLayer(marker));
   }, [startCoord, destCoord, superchargers, chargingStops, departure, modelName, packKWh, carMaxKwOverride, statusTick, showDrafts, waypoints, routeChargersOnly, favoriteChargerIds, winterSportsMode, holidayPeriodMode, statusColors, markerSize, displayCurrency, convertSystemCurrency]);
+  // Markeer de goedkoopste en duurste actuele kWh-tarieven. Vergelijk altijd
+  // omgerekend naar EUR, zodat locaties met verschillende landvaluta eerlijk worden vergeleken.
+  useEffect(() => {
+    let cancelled = false;
+    const updatePriceHighlights = async () => {
+      const group = priceHighlightRef.current;
+      group.clearLayers();
+      const now = new Date();
+      const candidates = superchargers.filter((charger) => {
+        if (!isVisibleOnMap(charger) || charger.published === false || !Number.isFinite(charger.lat) || !Number.isFinite(charger.lng)) return false;
+        const status = getChargerStatus(charger);
+        if (["Gesloten", "Permanent gesloten", "Tijdelijk gesloten", "Langdurig gesloten", "Niet beschikbaar", "In aanbouw", "Vergunning aangevraagd"].includes(status)) return false;
+        return getCurrentKwhPrice(charger.priceBlocks, charger.pricePerKwh, now) !== null;
+      }).map((charger) => ({
+        charger,
+        price: getCurrentKwhPrice(charger.priceBlocks, charger.pricePerKwh, now) as number,
+        currency: /^[A-Z]{3}$/.test((charger.priceCurrency ?? "EUR").trim().toUpperCase()) ? (charger.priceCurrency ?? "EUR").trim().toUpperCase() : "EUR",
+      }));
+      if (!candidates.length) return;
+      const currencies = Array.from(new Set(candidates.map((item) => item.currency)));
+      const rates = new Map<string, number>();
+      await Promise.all(currencies.map(async (currency) => {
+        try { rates.set(currency, (await getCurrencyToEurRate(currency)).rate); } catch { /* onbekende koers niet vergelijken */ }
+      }));
+      if (cancelled) return;
+      const comparable = candidates
+        .filter((item) => rates.has(item.currency))
+        .map((item) => ({ ...item, eurPrice: item.price * rates.get(item.currency)! }));
+      if (!comparable.length) return;
+      const minPrice = Math.min(...comparable.map((item) => item.eurPrice));
+      const maxPrice = Math.max(...comparable.map((item) => item.eurPrice));
+      const cheapest = comparable.filter((item) => Math.abs(item.eurPrice - minPrice) < 0.000001);
+      const mostExpensive = comparable.filter((item) => Math.abs(item.eurPrice - maxPrice) < 0.000001);
+      cheapest.forEach(({ charger }) => {
+        L.circleMarker([charger.lat, charger.lng], { radius: 25, color: "#16a34a", weight: 5, opacity: 1, fill: false, className: "tn-price-ring-cheapest", interactive: false }).addTo(group);
+      });
+      mostExpensive.forEach(({ charger }) => {
+        L.circleMarker([charger.lat, charger.lng], { radius: cheapest.length === 1 && mostExpensive.length === 1 && cheapest[0].charger.id === charger.id ? 32 : 25, color: "#dc2626", weight: 5, opacity: 1, fill: false, className: "tn-price-ring-expensive", interactive: false }).addTo(group);
+      });
+    };
+    void updatePriceHighlights();
+    return () => { cancelled = true; };
+  }, [superchargers, statusTick]);
+
+
 
   // Draai de kaart tijdens navigatie wanneer rijrichting boven is ingeschakeld.
 
@@ -958,7 +1010,62 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
 
 
   return (
-    <div className={fullscreenActive ? "fixed inset-0 z-[5000] h-[100dvh] w-screen overflow-hidden bg-slate-950" : "relative h-full min-h-[400px] w-full overflow-hidden"} style={{ zIndex: fullscreenActive ? 5000 : 0 }}>\n      {isNavigating && (
+    <div className={fullscreenActive ? "fixed inset-0 z-[5000] h-[100dvh] w-screen overflow-hidden bg-slate-950" : "relative h-full min-h-[400px] w-full overflow-hidden"} style={{ zIndex: fullscreenActive ? 5000 : 0 }}>\n      <style>{`
+        @keyframes tn-price-ring-pulse { 0%,100% { stroke-opacity: .95; stroke-width: 4px; } 50% { stroke-opacity: .3; stroke-width: 8px; } }
+        .tn-price-ring-cheapest, .tn-price-ring-expensive { animation: tn-price-ring-pulse 1.6s ease-in-out infinite; }
+      `}</style>
+      <div className="absolute left-3 top-3 z-[1100] w-[min(360px,calc(100%-24px))]">
+        {!mapSearchOpen ? (
+          <button type="button" onClick={() => { setMapSearchOpen(true); setMapSearchError(""); }} aria-label="Zoeken op de kaart" title="Zoeken op de kaart" className="flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 bg-white/95 text-slate-800 shadow-lg backdrop-blur hover:bg-white">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg>
+          </button>
+        ) : (
+          <div className="rounded-xl border border-slate-200 bg-white/95 p-2 shadow-xl backdrop-blur">
+            <form onSubmit={async (event) => {
+              event.preventDefault();
+              const query = mapSearchQuery.trim();
+              if (!query) return;
+              setMapSearchLoading(true); setMapSearchError(""); setMapSearchResults([]);
+              try {
+                const normalized = query.toLocaleLowerCase("nl-NL");
+                const localMatches = superchargers.filter((charger) => isVisibleOnMap(charger) && [charger.name, charger.city, charger.province, charger.country].some((value) => value?.toLocaleLowerCase("nl-NL").includes(normalized))).slice(0, 8);
+                if (localMatches.length) {
+                  setMapSearchResults(localMatches.map((charger) => ({ label: [charger.name, charger.city, charger.country].filter(Boolean).join(" · "), lat: charger.lat, lng: charger.lng, kind: "charger" as const })));
+                } else {
+                  const response = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&q=${encodeURIComponent(query)}`, { headers: { "Accept": "application/json" } });
+                  if (!response.ok) throw new Error("Zoeken is momenteel niet beschikbaar.");
+                  const results = await response.json() as Array<{ display_name?: string; lat?: string; lon?: string }>;
+                  const places = results.filter((item) => item.display_name && Number.isFinite(Number(item.lat)) && Number.isFinite(Number(item.lon))).map((item) => ({ label: item.display_name!, lat: Number(item.lat), lng: Number(item.lon), kind: "place" as const }));
+                  if (!places.length) setMapSearchError("Geen locaties gevonden. Probeer een andere zoekterm.");
+                  else setMapSearchResults(places);
+                }
+              } catch (error) {
+                setMapSearchError(error instanceof Error ? error.message : "Zoeken is mislukt.");
+              } finally { setMapSearchLoading(false); }
+            }} className="flex items-center gap-2">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg>
+              <input autoFocus value={mapSearchQuery} onChange={(event) => setMapSearchQuery(event.target.value)} placeholder="Zoek een plaats of Supercharger…" aria-label="Zoek een plaats of Supercharger" className="min-w-0 flex-1 bg-transparent py-2 text-sm text-slate-900 outline-none placeholder:text-slate-500"/>
+              <button type="button" onClick={() => { setMapSearchOpen(false); setMapSearchResults([]); setMapSearchError(""); }} aria-label="Zoeken sluiten" className="rounded-lg px-2 py-1 text-lg text-slate-500 hover:bg-slate-100">×</button>
+              <button type="submit" disabled={mapSearchLoading || !mapSearchQuery.trim()} aria-label="Zoeken" className="rounded-lg bg-slate-900 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50">{mapSearchLoading ? "…" : "Zoek"}</button>
+            </form>
+            {mapSearchError && <div className="px-2 pb-1 text-xs text-red-600">{mapSearchError}</div>}
+            {mapSearchResults.length > 0 && <div className="mt-1 max-h-56 overflow-y-auto border-t border-slate-200 pt-1">
+              {mapSearchResults.map((result, index) => <button key={`${result.kind}-${index}-${result.lat}-${result.lng}`} type="button" onClick={() => {
+                mapRef.current?.flyTo([result.lat, result.lng], result.kind === "charger" ? 14 : 12, { duration: 1.1 });
+                if (result.kind === "charger") {
+                  const match = superchargers.find((charger) => charger.lat === result.lat && charger.lng === result.lng);
+                  if (match) window.setTimeout(() => {
+                    const marker = [...(clusterRef.current?.getLayers() ?? []), ...markersRef.current.getLayers()].find((layer) => layer instanceof L.Marker && (layer as L.Marker).getLatLng().lat === result.lat && (layer as L.Marker).getLatLng().lng === result.lng) as L.Marker | undefined;
+                    marker?.openPopup();
+                  }, 700);
+                }
+                setMapSearchOpen(false); setMapSearchResults([]);
+              }} className="block w-full rounded-lg px-3 py-2 text-left text-xs text-slate-800 hover:bg-slate-100">{result.label}</button>)}
+            </div>}
+          </div>
+        )}
+      </div>
+      {isNavigating && (
         <div className="pointer-events-none absolute right-3 top-3 z-[1100] flex h-11 w-11 items-center justify-center rounded-full border border-white/25 bg-slate-950/75 shadow-lg backdrop-blur-md" aria-label={headingUp ? "Kaart draait mee met rijrichting" : "Noord boven"}>
           <div className="relative flex h-8 w-8 items-center justify-center">
             <span className="absolute top-0 text-[9px] font-black text-white">N</span>
