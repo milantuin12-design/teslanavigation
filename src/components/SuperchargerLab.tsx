@@ -26,6 +26,7 @@ const readable = (value:unknown) => {
   if (typeof value==="string" || typeof value==="number" || typeof value==="boolean") return String(value);
   try { return JSON.stringify(value); } catch { return "Gewijzigd"; }
 };
+const historyFieldLabels:Record<string,string> = { name:"Naam",status:"Status",total_stalls:"Aantal laadpunten",max_speed_kw:"Laadvermogen",charger_configs:"Laadpuntconfiguratie",versions:"Supercharger-versie" };
 
 export default function SuperchargerLab({open,onOpenChange,chargers}:Props) {
   const [query,setQuery]=useState("");
@@ -138,7 +139,7 @@ export default function SuperchargerLab({open,onOpenChange,chargers}:Props) {
   const biggest=[...active].filter(c=>typeof c.totalStalls==="number").sort((a,b)=>(b.totalStalls||0)-(a.totalStalls||0)).slice(0,5);
   const fastest=[...active].filter(c=>typeof c.maxSpeedKw==="number").sort((a,b)=>(b.maxSpeedKw||0)-(a.maxSpeedKw||0)).slice(0,5);
   const alternatives=selected ? active.filter(c=>keyOf(c)!==keyOf(selected)).map(c=>({charger:c,distance:distanceKm(selected,c)})).sort((a,b)=>a.distance-b.distance).slice(0,5) : [];
-  const attention=chargers.filter(c=>["works_closed","temp_closed","long_closed","permanent_closed","unknown"].includes(c.status||"unknown")).sort((a,b)=>a.name.localeCompare(b.name,"nl"));
+  const attention=chargers.filter(c=>["works","works_closed","temp_closed","long_closed","permanent_closed","unknown"].includes(c.status||"unknown")).sort((a,b)=>a.name.localeCompare(b.name,"nl"));
   const [finderCountry,setFinderCountry]=useState("");
   const [finderMinKw,setFinderMinKw]=useState("250");
   const [costEnergy,setCostEnergy]=useState("60");
@@ -266,7 +267,7 @@ export default function SuperchargerLab({open,onOpenChange,chargers}:Props) {
         <section className="rounded-2xl border border-slate-200 p-4">
           <div className="mb-2 flex items-center gap-2"><History className="h-5 w-5 text-blue-600"/><h3 className="font-bold">Wijzigingsgeschiedenis</h3><Badge variant="secondary">{history.length}</Badge></div>
           <p className="mb-3 text-xs text-slate-500">Werkelijk geregistreerde toevoegingen, verwijderingen en wijzigingen aan status, laadpunten of laadvermogen.</p>
-          {historyLoading?<p className="text-sm text-slate-500">Geschiedenis laden…</p>:historyError?<p className="text-sm text-amber-800">{historyError}</p>:history.length?<div className="max-h-80 space-y-2 overflow-y-auto">{history.map(item=><div key={item.id} className="rounded-xl bg-slate-50 p-3"><div className="flex flex-wrap items-center justify-between gap-2"><div className="font-semibold text-sm">{item.chargerName}</div><time className="text-xs text-slate-500">{item.createdAt?new Date(item.createdAt.replace(" ","T")+(item.createdAt.endsWith("Z")?"":"Z")).toLocaleString("nl-NL"):"Datum onbekend"}</time></div><div className="mt-1 text-xs text-slate-600">{item.action==="create"?"Locatie toegevoegd":item.action==="delete"?"Locatie verwijderd":"Locatiegegevens gewijzigd"}</div>{Object.entries(item.changedFields||{}).slice(0,5).map(([field,value])=><div key={field} className="mt-1 text-xs text-slate-500"><span className="font-medium">{field}:</span> {readable(value)}</div>)}</div>)}</div>:<p className="text-sm text-slate-500">Er zijn nog geen relevante wijzigingen geregistreerd.</p>}
+          {historyLoading?<p className="text-sm text-slate-500">Geschiedenis laden…</p>:historyError?<p className="text-sm text-amber-800">{historyError}</p>:history.length?<div className="max-h-80 space-y-2 overflow-y-auto">{history.map(item=><div key={item.id} className="rounded-xl bg-slate-50 p-3"><div className="flex flex-wrap items-center justify-between gap-2"><div className="font-semibold text-sm">{item.chargerName}</div><time className="text-xs text-slate-500">{item.createdAt?new Date(item.createdAt.replace(" ","T")+(item.createdAt.endsWith("Z")?"":"Z")).toLocaleString("nl-NL"):"Datum onbekend"}</time></div><div className="mt-1 text-xs text-slate-600">{item.action==="create"?"Locatie toegevoegd":item.action==="delete"?"Locatie verwijderd":"Locatiegegevens gewijzigd"}</div>{Object.entries(item.changedFields||{}).slice(0,6).map(([field,value])=><div key={field} className="mt-1 text-xs text-slate-500"><span className="font-medium">{historyFieldLabels[field]||field}:</span> {value && typeof value==="object" && "from" in (value as Record<string,unknown>) && "to" in (value as Record<string,unknown>) ? <>{readable((value as Record<string,unknown>).from)} → {readable((value as Record<string,unknown>).to)}</> : readable(value)}</div>)}</div>)}</div>:<p className="text-sm text-slate-500">Er zijn nog geen relevante wijzigingen geregistreerd.</p>}
         </section>
         <div className="flex justify-end"><Button variant="outline" onClick={()=>onOpenChange(false)}>Sluiten</Button></div>
       </div>
