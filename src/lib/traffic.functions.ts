@@ -1,5 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import { decodeTrafficPolyline, trafficInput } from "./traffic.server";
+import { decodeTrafficPolyline, trafficInput, tollInput } from "./traffic.server";
 
 export type TrafficSegment = {
   /** Index in de polyline waar het trage stuk begint. */
@@ -121,4 +121,97 @@ export const fetchTrafficRoutes = createServerFn({ method: "POST" })
       console.error("[TeslaNavigation] Live verkeersinformatie niet opgehaald:", error);
       return null;
     }
+  });
+
+
+export type RouteTollEstimate = {
+  known: boolean;
+  hasTolls: boolean;
+  amounts: Record<string, number>;
+};
+
+/**
+ * Schat tol voor een bestaande routegeometrie. Routepunten worden als via-punten
+ * meegestuurd zodat Google zo dicht mogelijk bij het gekozen traject blijft.
+ * Zonder beschikbare prijs blijft de uitkomst onbekend; nooit stilzwijgend nul.
+ */
+export const fetchRouteTollEstimate = createServerFn({ method: "POST" })
+  .inputValidator((raw: unknown) => tollInput.parse(raw))
+  .handler(async ({ data }): Promise<RouteTollEstimate> => {
+    const key = trafficApiKey();
+    if (!key) return { known: false, hasTolls: false, amounts: {} };
+
+    const totals: Record<string, number> = {};
+    let known = true;
+    let hasTolls = false;
+
+    const estimateSegment = async (coordinates: [number, number][]) => {
+      const maxIntermediates = 8;
+      const via = Array.from({ length: Math.min(maxIntermediates, Math.max(0, coordinates.length - 2)) }, (_, index) => {
+        const fraction = (index + 1) / (Math.min(maxIntermediates, coordinates.length - 2) + 1);
+        return coordinates[Math.round(fraction * (coordinates.length - 1))];
+      });
+      const waypoint = (point: [number, number], viaPoint = false) => ({
+        location: { latLng: { latitude: point[1], longitude: point[0] } },
+        ...(viaPoint ? { via: true } : {}),
+      });
+      const body = {
+        origin: waypoint(coordinates[0]),
+        destination: waypoint(coordinates[coordinates.length - 1]),
+        intermediates: via.map((point) => waypoint(point, true)),
+        travelMode: "DRIVE",
+        extraComputations: ["TOLLS"],
+        routeModifiers: {
+          vehicleInfo: { emissionType: "ELECTRIC" },
+          avoidFerries: true,
+          avoidTolls: false,
+        },
+        languageCode: "nl-NL",
+        units: "METRIC",
+      };
+      try {
+        const response = await fetch("https://routes.googleapis.com/directions/v2:computeRoutes", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "X-Goog-Api-Key": key,
+            "X-Goog-FieldMask": "routes.travelAdvisory.tollInfo,routes.distanceMeters",
+          },
+          body: JSON.stringify(body),
+          signal: AbortSignal.timeout(9000),
+        });
+        if (!response.ok) return { known: false, hasTolls: false, amounts: {} as Record<string,number> };
+        const json = await response.json() as {
+          routes?: { travelAdvisory?: { tollInfo?: { estimatedPrice?: {currencyCode?:string;units?:string;nanos?:number}[] } } }[];
+        };
+        const route = json.routes?.[0];
+        if (!route) return { known: false, hasTolls: false, amounts: {} as Record<string,number> };
+        const toll = route.travelAdvisory?.tollInfo;
+        if (!toll) return { known: true, hasTolls: false, amounts: {} as Record<string,number> };
+        const estimated = toll.estimatedPrice ?? [];
+        if (!estimated.length) return { known: false, hasTolls: true, amounts: {} as Record<string,number> };
+        const amounts: Record<string,number> = {};
+        for (const item of estimated) {
+          const currency = String(item.currencyCode ?? "").toUpperCase();
+          const amount = Number(item.units ?? 0) + Number(item.nanos ?? 0) / 1e9;
+          if (!/^[A-Z]{3}$/.test(currency) || !Number.isFinite(amount) || amount < 0) {
+            return { known: false, hasTolls: true, amounts: {} as Record<string,number> };
+          }
+          amounts[currency] = (amounts[currency] ?? 0) + amount;
+        }
+        return { known: true, hasTolls: true, amounts };
+      } catch {
+        return { known: false, hasTolls: false, amounts: {} as Record<string,number> };
+      }
+    };
+
+    const results = await Promise.all(data.segments.map(estimateSegment));
+    for (const result of results) {
+      if (!result.known) known = false;
+      if (result.hasTolls) hasTolls = true;
+      for (const [currency, amount] of Object.entries(result.amounts)) {
+        totals[currency] = (totals[currency] ?? 0) + amount;
+      }
+    }
+    return { known, hasTolls, amounts: totals };
   });
