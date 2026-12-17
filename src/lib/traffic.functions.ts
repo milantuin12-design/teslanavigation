@@ -163,6 +163,14 @@ export type RouteTollEstimate = {
   known: boolean;
   hasTolls: boolean;
   amounts: Record<string, number>;
+  providerMessage?: string;
+};
+
+type TollSegmentEstimate = {
+  known: boolean;
+  hasTolls: boolean;
+  amounts: Record<string, number>;
+  providerMessage?: string;
 };
 
 /**
@@ -181,7 +189,7 @@ export const fetchRouteTollEstimate = createServerFn({ method: "POST" })
     let known = true;
     let hasTolls = false;
 
-    const estimateSegment = async (coordinates: [number, number][]) => {
+    const estimateSegment = async (coordinates: [number, number][]): Promise<TollSegmentEstimate> => {
       // Google Routes levert tolprijzen maar in geselecteerde regio's. Voor
       // Europese routes gebruiken we TollGuru TollTally wanneer de beheerder
       // een TOLLGURU_API_KEY heeft ingesteld.
