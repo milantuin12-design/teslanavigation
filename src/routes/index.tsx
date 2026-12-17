@@ -500,11 +500,17 @@ function Index() {
   };
   const [tripDate, setTripDate] = useState<string>("");
   const [departTime, setDepartTime] = useState<string>("");
-  // Live files are only available for "nu vertrekken": either departure field disables the option.
-  const useLiveTraffic = onlineTraffic && routeFeatures.trafficFilesEnabled && !tripDate && !departTime;
+  // Centrale admininstellingen zijn leidend voor alle accounts.
+  const trafficFeatureEnabled = siteFeatures?.traffic_files?.enabled !== false;
+  const tollFeatureEnabled = siteFeatures?.toll?.enabled !== false;
+  const useLiveTraffic = onlineTraffic && trafficFeatureEnabled && !tripDate && !departTime;
+  const useTollCalculation = calculateTolls && tollFeatureEnabled;
   useEffect(() => {
-    if (tripDate || departTime || !routeFeatures.trafficFilesEnabled) setOnlineTraffic(false);
-  }, [tripDate, departTime, routeFeatures.trafficFilesEnabled]);
+    if (tripDate || departTime || !trafficFeatureEnabled) setOnlineTraffic(false);
+  }, [tripDate, departTime, trafficFeatureEnabled]);
+  useEffect(() => {
+    if (!tollFeatureEnabled) setCalculateTolls(false);
+  }, [tollFeatureEnabled]);
   const [elevProfile, setElevProfile] = useState<number[] | null>(null);
   const departureDate = useMemo(() => {
     const now = new Date();
@@ -981,7 +987,7 @@ function Index() {
   // wordt nooit als €0 verwerkt. Bij een overtocht vragen we tol alleen voor
   // de wegdelen; het veerbootsegment zelf is geen tolweg.
   useEffect(() => {
-    if (!calculateTolls || routeOptions.length === 0) return;
+    if (!useTollCalculation || routeOptions.length === 0) return;
     const pending = routeOptions
       .map((plan, index) => ({ plan, index }))
       .filter(({ plan }) => plan.tollEstimate === undefined);
@@ -1025,7 +1031,7 @@ function Index() {
       }));
     });
     return () => { active = false; };
-  }, [calculateTolls, routeOptions, fetchRouteTollsFn]);
+  }, [useTollCalculation, routeOptions, fetchRouteTollsFn]);
   // Zoek echte afvaarten voor iedere herkende overtocht. De aankomsttijd in de haven
   // wordt afgeleid van de rijtijd tot het begin van het ferrysegment.
   useEffect(() => {
@@ -1103,9 +1109,9 @@ function Index() {
     const ferryStartingPrice = hasFerry ? ferrySchedules[index]?.priceFromEuro : 0;
     // Tol wordt alleen meegenomen wanneer de gebruiker dit aanzet én de
     // prijsbron voor deze route een bekende uitkomst heeft gegeven.
-    if (calculateTolls && (!plan.tollEstimate || !plan.tollEstimate.known)) return null;
+    if (useTollCalculation && (!plan.tollEstimate || !plan.tollEstimate.known)) return null;
     let tollEuro = 0;
-    if (calculateTolls) {
+    if (useTollCalculation) {
       for (const [currency, amount] of Object.entries(plan.tollEstimate?.amounts ?? {})) {
         const converted = convertToEuro(amount, currency, eurRates);
         if (converted === null) return null;
@@ -1122,7 +1128,7 @@ function Index() {
   });
   const selectedTollEstimate = routeOptions[selectedRouteIndex]?.tollEstimate;
   const selectedTollCostEUR = (() => {
-    if (!calculateTolls || !selectedTollEstimate?.known) return null;
+    if (!useTollCalculation || !selectedTollEstimate?.known) return null;
     let total = 0;
     for (const [currency, amount] of Object.entries(selectedTollEstimate.amounts)) {
       const converted = convertToEuro(amount, currency, eurRates);
@@ -3180,11 +3186,11 @@ function Index() {
               onDestChange={setDestCoord}
               onWaypointsChange={setWaypoints}
               selfRouteOpen={showSelfRouteMenu}
-              trafficFilesEnabled={routeFeatures.trafficFilesEnabled && siteFeatures?.traffic_files?.enabled !== false}
+              trafficFilesEnabled={trafficFeatureEnabled}
               trafficFilesReason={siteFeatures?.traffic_files?.reason}
-              tollFeatureEnabled={siteFeatures?.toll?.enabled !== false}
+              tollFeatureEnabled={tollFeatureEnabled}
               tollFeatureReason={siteFeatures?.toll?.reason}
-              calculateTolls={calculateTolls && siteFeatures?.toll?.enabled !== false}
+              calculateTolls={useTollCalculation}
               onCalculateTollsChange={setCalculateTolls}
               onSelfRouteSubmit={(start, dest, stops) => {
                 setIsSelfRoute(true);
