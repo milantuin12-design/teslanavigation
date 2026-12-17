@@ -15,7 +15,7 @@ import { LanguageSwitcher, changeLanguage } from "@/components/LanguageProvider"
 import { getMySavedRoute, saveMyRoute, getMyAccountSettings, listMyChargerFavorites, setMyChargerFavorite, createMyNotificationEvents, listMyVehicles } from "@/lib/account.functions";
 import { getCurrentUser } from "@/lib/auth.functions";
 import { listPublishedVehicleModels } from "@/lib/admin.functions";
-import { getWinterSportsMode, getHolidayPeriodMode, getRouteFeatureSettings, getSiteFeatureSettings, type RouteFeatureSettings, type SiteFeatureSettings } from "@/lib/tesla.functions";
+import { getWinterSportsMode, getHolidayPeriodMode, getSiteFeatureSettings, type SiteFeatureSettings } from "@/lib/tesla.functions";
 import { selectVehicleYearSpec, vehicleKey, type VehicleModel } from "@/lib/vehicle-types";
 
 const hasSupabaseBrowserConfig = Boolean(
@@ -397,10 +397,6 @@ function Index() {
   const listCatalogueFn = useServerFn(listPublishedVehicleModels);
   const fetchTrafficRoutesFn = useServerFn(fetchTrafficRoutes);
   const fetchRouteTollsFn = useServerFn(fetchRouteTollEstimate);
-  const routeFeatureSettingsFn = useServerFn(getRouteFeatureSettings);
-  const [routeFeatures, setRouteFeatures] = useState<RouteFeatureSettings>({
-    selfRouteEnabled: true, trafficFilesEnabled: true, cheapestRouteEnabled: false,
-  });
   const [calculateTolls, setCalculateTolls] = useState(false);
   const [siteFeatures, setSiteFeatures] = useState<SiteFeatureSettings | null>(null);
   const siteFeaturesRef = useRef<SiteFeatureSettings | null>(null);
@@ -408,30 +404,11 @@ function Index() {
   const siteFeatureSettingsFn = useServerFn(getSiteFeatureSettings);
   useEffect(() => {
     let active = true;
-    const refresh = () => { void siteFeatureSettingsFn().then(value => { if (active) { setSiteFeatures(value); setRouteFeatures(current => ({ ...current, selfRouteEnabled: current.selfRouteEnabled && value.self_route.enabled, trafficFilesEnabled: current.trafficFilesEnabled && value.traffic_files.enabled, cheapestRouteEnabled: current.cheapestRouteEnabled && value.cheapest_route.enabled })); } }).catch(() => {}); };
+    const refresh = () => { void siteFeatureSettingsFn().then(value => { if (active) { setSiteFeatures(value); } }).catch(() => {}); };
     refresh();
     window.addEventListener("focus", refresh);
     return () => { active = false; window.removeEventListener("focus", refresh); };
   }, [siteFeatureSettingsFn]);
-  useEffect(() => {
-    let active = true;
-    const refreshRouteFeatures = () => {
-      void routeFeatureSettingsFn()
-        .then((settings) => { if (active) setRouteFeatures(settings); })
-        .catch(() => {
-          if (active) setRouteFeatures({ selfRouteEnabled: true, trafficFilesEnabled: true, cheapestRouteEnabled: false });
-        });
-    };
-    refreshRouteFeatures();
-    const handleVisibility = () => { if (!document.hidden) refreshRouteFeatures(); };
-    window.addEventListener("focus", refreshRouteFeatures);
-    document.addEventListener("visibilitychange", handleVisibility);
-    return () => {
-      active = false;
-      window.removeEventListener("focus", refreshRouteFeatures);
-      document.removeEventListener("visibilitychange", handleVisibility);
-    };
-  }, [routeFeatureSettingsFn]);
   const searchFerrySailingsFn = useServerFn(searchFerrySailings);
   useEffect(() => {
     let active = true;
@@ -501,8 +478,10 @@ function Index() {
   const [tripDate, setTripDate] = useState<string>("");
   const [departTime, setDepartTime] = useState<string>("");
   // Centrale admininstellingen zijn leidend voor alle accounts.
-  const trafficFeatureEnabled = siteFeatures?.traffic_files?.enabled !== false;
-  const tollFeatureEnabled = siteFeatures?.toll?.enabled !== false;
+  const selfRouteFeatureEnabled = siteFeatures?.self_route?.enabled ?? true;
+  const trafficFeatureEnabled = siteFeatures?.traffic_files?.enabled ?? true;
+  const tollFeatureEnabled = siteFeatures?.toll?.enabled ?? true;
+  const cheapestRouteFeatureEnabled = siteFeatures?.cheapest_route?.enabled ?? false;
   const useLiveTraffic = onlineTraffic && trafficFeatureEnabled && !tripDate && !departTime;
   const useTollCalculation = calculateTolls && tollFeatureEnabled;
   useEffect(() => {
@@ -948,11 +927,11 @@ function Index() {
   const [showSelfRouteMenu, setShowSelfRouteMenu] = useState(false);
   const [isSelfRoute, setIsSelfRoute] = useState(false);
   useEffect(() => {
-    if (!routeFeatures.selfRouteEnabled && showSelfRouteMenu) {
+    if (!selfRouteFeatureEnabled && showSelfRouteMenu) {
       setShowSelfRouteMenu(false);
       setIsSelfRoute(false);
     }
-  }, [routeFeatures.selfRouteEnabled, showSelfRouteMenu]);
+  }, [selfRouteFeatureEnabled, showSelfRouteMenu]);
   const [routeOptions, setRouteOptions] = useState<RoutePlan[]>([]);
   const [selectedRouteIndex, setSelectedRouteIndex] = useState(0);
   const [ferrySearchResults, setFerrySearchResults] = useState<Record<number, FerryLookup>>({});
@@ -1138,12 +1117,12 @@ function Index() {
     return total;
   })();
   const pricedRoutes = routeCosts.map((cost, index) => ({ cost, index })).filter((item): item is { cost: number; index: number } => item.cost !== null);
-  const cheapestRouteIndex = routeFeatures.cheapestRouteEnabled && pricedRoutes.length
+  const cheapestRouteIndex = cheapestRouteFeatureEnabled && pricedRoutes.length
     ? pricedRoutes.reduce((best, item) => item.cost < best.cost ? item : best).index
     : -1;
   useEffect(() => {
     if (!routeOptions.length) return;
-    const effectivePriority = preferredRoutePriority === "cheapest" && routeFeatures.cheapestRouteEnabled ? "cheapest" : preferredRoutePriority === "cheapest" ? "fastest" : preferredRoutePriority;
+    const effectivePriority = preferredRoutePriority === "cheapest" && cheapestRouteFeatureEnabled ? "cheapest" : preferredRoutePriority === "cheapest" ? "fastest" : preferredRoutePriority;
     const standardIndex = effectivePriority === "cheapest" ? cheapestRouteIndex : effectivePriority === "fewest_stops" ? fewestStopsIndex : fastestRouteIndex;
     let preferredIndex = standardIndex >= 0 ? standardIndex : 0;
 
@@ -1167,7 +1146,7 @@ function Index() {
       }
     }
     setSelectedRouteIndex(preferredIndex);
-  }, [routeOptions, preferredRoutePriority, cheapestRouteIndex, fewestStopsIndex, fastestRouteIndex, preferTrailerFriendly, requireAccessibleStalls, routeFeatures.cheapestRouteEnabled]);
+  }, [routeOptions, preferredRoutePriority, cheapestRouteIndex, fewestStopsIndex, fastestRouteIndex, preferTrailerFriendly, requireAccessibleStalls, cheapestRouteFeatureEnabled]);
   // Vergelijk ook de verwachte drukte op de daadwerkelijke aankomsttijd bij elke laadstop.
   // Routes zonder bruikbare druktegegevens krijgen geen kunstmatig gunstige score.
   const routeCrowdLevels = routeOptions.map((plan) => {
@@ -3172,8 +3151,8 @@ function Index() {
               </div>
             )}
             {(!route || showRouteInputs) && <div className="px-4 pt-3">
-              <button type="button" disabled={!routeFeatures.selfRouteEnabled || siteFeatures?.self_route?.enabled === false} aria-disabled={!routeFeatures.selfRouteEnabled || siteFeatures?.self_route?.enabled === false} onClick={() => { if (!routeFeatures.selfRouteEnabled || siteFeatures?.self_route?.enabled === false) return; setShowRouteInputs(true); setShowSelfRouteMenu(v => { setIsSelfRoute(!v); return !v; }); }} className={`relative w-full overflow-hidden rounded-xl border px-4 py-3 text-sm font-bold tracking-wide transition-colors ${routeFeatures.selfRouteEnabled ? (showSelfRouteMenu ? "border-cyan-300 bg-cyan-400/15 text-cyan-100" : "border-cyan-500/50 bg-cyan-500/10 text-cyan-200 hover:bg-cyan-500/20") : "border-slate-700 bg-slate-900/80 text-slate-400 cursor-not-allowed"}`}>
-                {routeFeatures.selfRouteEnabled && siteFeatures?.self_route?.enabled !== false
+              <button type="button" disabled={!selfRouteFeatureEnabled || siteFeatures?.self_route?.enabled === false} aria-disabled={!selfRouteFeatureEnabled || siteFeatures?.self_route?.enabled === false} onClick={() => { if (!selfRouteFeatureEnabled || siteFeatures?.self_route?.enabled === false) return; setShowRouteInputs(true); setShowSelfRouteMenu(v => { setIsSelfRoute(!v); return !v; }); }} className={`relative w-full overflow-hidden rounded-xl border px-4 py-3 text-sm font-bold tracking-wide transition-colors ${selfRouteFeatureEnabled ? (showSelfRouteMenu ? "border-cyan-300 bg-cyan-400/15 text-cyan-100" : "border-cyan-500/50 bg-cyan-500/10 text-cyan-200 hover:bg-cyan-500/20") : "border-slate-700 bg-slate-900/80 text-slate-400 cursor-not-allowed"}`}>
+                {selfRouteFeatureEnabled && siteFeatures?.self_route?.enabled !== false
                   ? (showSelfRouteMenu ? "← TERUG NAAR ROUTEPLANNER" : "＋ ZELF ROUTE MAKEN")
                   : <span className="block text-left">＋ ZELF ROUTE MAKEN<span className="mt-1 block text-xs font-semibold text-amber-300">Functie Niet Beschikbaar</span>{siteFeatures?.self_route?.reason?.trim() && <span className="mt-1 block text-xs font-normal text-slate-300">{siteFeatures.self_route.reason}</span>}</span>}
               </button>
@@ -3364,7 +3343,7 @@ function Index() {
                 )}
               </div>
             )}
-            {calculateTolls && (
+            {useTollCalculation && (
               <div className="mx-3 mb-2 flex items-center justify-between rounded-lg border border-amber-500/25 bg-amber-950/20 px-3 py-2 text-xs">
                 <span className="text-slate-300">Tolgeld (raming)</span>
                 <strong className="text-amber-200">
@@ -3378,12 +3357,12 @@ function Index() {
                 </strong>
               </div>
             )}
-            {routeFeatures.cheapestRouteEnabled && routeCosts[selectedRouteIndex] !== null && routeCosts[selectedRouteIndex] !== undefined ? (
+            {cheapestRouteFeatureEnabled && routeCosts[selectedRouteIndex] !== null && routeCosts[selectedRouteIndex] !== undefined ? (
               <div className="mx-3 mb-3 flex items-center justify-between rounded-xl border border-slate-600 bg-slate-900/70 px-3 py-2 text-sm">
                 <span className="font-medium text-slate-200">Totale indicatieve routekosten</span>
                 <strong className="text-base text-white">{formatMoney(routeCosts[selectedRouteIndex]!)}</strong>
               </div>
-            ) : calculateTolls && routeFeatures.cheapestRouteEnabled ? (
+            ) : calculateTolls && cheapestRouteFeatureEnabled ? (
               <div className="mx-3 mb-3 rounded-xl border border-amber-500/25 bg-amber-950/20 px-3 py-2 text-xs text-amber-200">
                 Totale routekosten niet compleet: laad-, parkeer-, veerboot- of tolprijs ontbreekt.
               </div>
@@ -3460,11 +3439,11 @@ function Index() {
             )}
             {routeOptions.length > 0 && (
               <div className="glass-panel flex flex-wrap items-center gap-1.5 rounded-xl px-2 py-1.5">
-                {routeFeatures.cheapestRouteEnabled && cheapestRouteIndex >= 0 ? (
+                {cheapestRouteFeatureEnabled && cheapestRouteIndex >= 0 ? (
                   <button onClick={() => handleSelectRoute(cheapestRouteIndex)} className="rounded-lg bg-amber-500/15 px-2.5 py-1 text-xs font-semibold text-amber-200 hover:bg-amber-500/25">
                     Goedkoopst mogelijke route · {(() => { const totalMin = Math.round(routeTotalMinutes(routeOptions[cheapestRouteIndex], cheapestRouteIndex)); const h = Math.floor(totalMin / 60); const m = totalMin % 60; return h > 0 ? `${h} uur ${m} min` : `${m} min`; })()} · {routeCosts[cheapestRouteIndex] === 0 ? "GRATIS" : routeCosts[cheapestRouteIndex] == null ? "Kosten onbekend" : formatMoney(routeCosts[cheapestRouteIndex]!)}
                   </button>
-                ) : routeFeatures.cheapestRouteEnabled ? (
+                ) : cheapestRouteFeatureEnabled ? (
                   <div className="rounded-lg border border-amber-500/25 bg-amber-950/20 px-2.5 py-1 text-xs text-amber-200">
                     Kostenvergelijking niet beschikbaar: niet alle routeprijzen zijn bekend.
                   </div>
@@ -3485,10 +3464,10 @@ function Index() {
                     {plan.routeLabel ?? `Route ${i + 1}`} · {plan.route.totalDistanceKm.toLocaleString('nl-NL', { maximumFractionDigits: 1 })} km · {plan.stops.length} stop{plan.stops.length === 1 ? "" : "s"} · {(() => { const totalMin = Math.round(routeTotalMinutes(plan, i)); const hours = Math.floor(totalMin / 60); const minutes = totalMin % 60; return hours > 0 ? `${hours} uur ${minutes} min totaal` : `${minutes} min totaal`; })()}
                     {i === fastestRouteIndex && <span className="ml-1 rounded bg-emerald-500/20 px-1 text-emerald-300">Snelst</span>}
                     {i === fewestStopsIndex && <span className="ml-1 rounded bg-blue-500/20 px-1 text-blue-300">Minste stops</span>}
-                    {routeFeatures.cheapestRouteEnabled && i === cheapestRouteIndex && <span className="ml-1 rounded bg-amber-500/20 px-1 text-amber-300">Goedkoopst · {routeCosts[i] === 0 ? "GRATIS" : routeCosts[i] == null ? "Kosten onbekend" : formatMoney(routeCosts[i]!)}</span>}
+                    {cheapestRouteFeatureEnabled && i === cheapestRouteIndex && <span className="ml-1 rounded bg-amber-500/20 px-1 text-amber-300">Goedkoopst · {routeCosts[i] === 0 ? "GRATIS" : routeCosts[i] == null ? "Kosten onbekend" : formatMoney(routeCosts[i]!)}</span>}
                     {i === quietestRouteIndex && routeCrowdLevels[i] !== null && <span className="ml-1 rounded bg-emerald-500/20 px-1 text-emerald-300">Rustigst · {Math.round(routeCrowdLevels[i]!)}% drukte</span>}
                     {routeCrowdLevels[i] !== null && i !== quietestRouteIndex && <span className="ml-1 text-slate-400">± {Math.round(routeCrowdLevels[i]!)}% drukte</span>}
-                    {routeFeatures.cheapestRouteEnabled && routeCosts[i] !== null && i !== cheapestRouteIndex && <span className="ml-1 text-slate-400">± {routeCosts[i] === 0 ? "GRATIS" : formatMoney(routeCosts[i]!)}</span>}
+                    {cheapestRouteFeatureEnabled && routeCosts[i] !== null && i !== cheapestRouteIndex && <span className="ml-1 text-slate-400">± {routeCosts[i] === 0 ? "GRATIS" : formatMoney(routeCosts[i]!)}</span>}
                     {(plan.route.trafficDelayMin ?? 0) > 0 && (
                       <span className={plan.route.trafficDelayMin! >= 20 ? "text-red-400" : "text-amber-400"}>
                         {" "}· +{plan.route.trafficDelayMin} min file
