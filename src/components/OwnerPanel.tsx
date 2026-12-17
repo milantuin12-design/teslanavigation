@@ -48,8 +48,9 @@ export default function OwnerPanel({ ownerId, chargers, onClose, onSelectCharger
           </button>
         </div>
 
-        {(description || website || contact || notes) && (
+        {(description || website || contact || notes || first?.construction?.operatorName) && (
           <div className="mt-4 space-y-2 border-y border-slate-700/70 py-3 text-sm text-slate-300">
+            <p><span className="text-slate-500">Exploitant:</span> {first?.construction?.ownerIsOperator ? name : first?.construction?.operatorName || "Tesla"}</p>
             {description && <p>{description}</p>}
             {website && (
               <a href={website} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 text-blue-300 hover:text-blue-200">

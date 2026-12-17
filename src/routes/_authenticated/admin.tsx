@@ -355,6 +355,7 @@ function AdminPage() {
   const [owners, setOwners] = useState<Owner[]>([]);
   const [newOwnerName, setNewOwnerName] = useState("");
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [groupToSelect, setGroupToSelect] = useState("");
   const [bulkOpen, setBulkOpen] = useState(false);
   const [bulkPriceOpen, setBulkPriceOpen] = useState(false);
   const [bulkPrice, setBulkPrice] = useState({ parkingFeeAmount: "", parkingFreeMinutes: "", parkingPerMinutes: "", parkingPerEuro: "" });
@@ -632,6 +633,10 @@ function AdminPage() {
         trafficForecast: editing.traffic_forecast || createEmptyTrafficForecast(),
         trailerFriendlyStalls: Math.max(0, Math.min(100, Math.floor(Number(editing.construction?.trailerFriendlyStalls ?? (editing.trailer_friendly ? 1 : 0)) || 0))),
         trailerStallsPerSpace: Math.max(1, Math.min(20, Math.floor(Number(editing.construction?.trailerStallsPerSpace ?? 1) || 1))),
+        ownerIsOperator: !!editing.construction?.ownerIsOperator,
+        operatorName: editing.construction?.ownerIsOperator
+          ? (editing.owner_name?.trim() || owners.find((owner) => owner.id === editing.owner_id)?.name || "Tesla")
+          : (editing.construction?.operatorName?.trim() || "Tesla"),
       } as unknown as Json,
       works: (editing.works || {}) as Json,
       closure: (editing.closure || {}) as Json,
@@ -989,6 +994,21 @@ function AdminPage() {
             <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700" onClick={applyBulkPrice}>Toepassen op selectie</Button>
           </div>
         )}
+        <div className="mb-3 flex flex-wrap items-center gap-2 rounded-lg border border-slate-700 bg-slate-800/60 p-3">
+          <span className="text-xs font-semibold text-slate-300">Supercharger-groep selecteren:</span>
+          <select aria-label="Selecteer eigenaar-groep" value={groupToSelect} onChange={(event) => setGroupToSelect(event.target.value)} className="min-w-52 rounded-md border border-slate-700 bg-slate-900 px-2 py-2 text-xs text-white">
+            <option value="">Kies een eigenaar-groep…</option>
+            {owners.map((owner) => {
+              const count = chargers.filter((charger) => charger.owner_id === owner.id).length;
+              return <option key={owner.id} value={owner.id}>{owner.name} ({count})</option>;
+            })}
+          </select>
+          <Button size="sm" variant="outline" disabled={!groupToSelect} onClick={() => {
+            const groupIds = chargers.filter((charger) => charger.owner_id === groupToSelect).map((charger) => charger.id);
+            setSelectedIds((current) => new Set([...current, ...groupIds]));
+            toast.success(`${groupIds.length} Superchargers uit deze groep geselecteerd`);
+          }}>Selecteer hele groep</Button>
+        </div>
         <Input placeholder="Zoek op naam, land, stad of provincie…" value={search} onChange={(e) => setSearch(e.target.value)} className="bg-slate-800 border-slate-700 mb-2" />
         <div className="mb-4 grid grid-cols-2 md:grid-cols-4 xl:grid-cols-9 gap-2">
           <select aria-label="Filter land" value={countryFilter} onChange={(e) => setCountryFilter(e.target.value)} className="rounded-md bg-slate-800 border border-slate-700 px-2 py-2 text-xs"><option value="all">Alle landen</option>{countries.map((country) => <option key={country} value={country}>{country}</option>)}</select>
@@ -1298,6 +1318,39 @@ function AdminPage() {
                   <Input placeholder="Bijv. Van der Valk Hotel" value={editing.owner_name ?? ""} onChange={(e) => setEditing({ ...editing, owner_name: e.target.value })} className="mt-1 bg-slate-800 border-slate-700" />
                   {editing.owner_name?.trim() && <p className="mt-1 text-[11px] text-slate-400">Deze tekst wordt als eigenaar getoond bij deze lader.</p>}
                 </div>
+              </div>
+              <div className="rounded-lg border border-slate-700 bg-slate-900/70 p-3 space-y-3">
+                <div className="text-sm font-semibold text-white">Exploitant</div>
+                <label className="flex items-start gap-2 text-sm text-slate-200">
+                  <Checkbox
+                    checked={!!editing.construction?.ownerIsOperator}
+                    onCheckedChange={(checked) => setEditing({
+                      ...editing,
+                      construction: {
+                        ...(editing.construction || {}),
+                        ownerIsOperator: !!checked,
+                        operatorName: checked
+                          ? (editing.owner_name?.trim() || owners.find((owner) => owner.id === editing.owner_id)?.name || "Tesla")
+                          : (editing.construction?.operatorName?.trim() || "Tesla"),
+                      },
+                    })}
+                  />
+                  Eigenaar is ook exploitant
+                </label>
+                {editing.construction?.ownerIsOperator ? (
+                  <p className="text-xs text-slate-400">De exploitant wordt automatisch overgenomen van de eigenaar.</p>
+                ) : (
+                  <div>
+                    <Label className="text-xs">Naam exploitant</Label>
+                    <Input
+                      value={editing.construction?.operatorName ?? "Tesla"}
+                      onChange={(e) => setEditing({ ...editing, construction: { ...(editing.construction || {}), operatorName: e.target.value } })}
+                      placeholder="Tesla"
+                      className="mt-1 bg-slate-800 border-slate-700"
+                    />
+                  </div>
+                )}
+                <p className="text-[11px] text-slate-500">Standaard exploitant: Tesla. De exploitant wordt ook bij de Supercharger op de kaart getoond.</p>
               </div>
 
               <div>

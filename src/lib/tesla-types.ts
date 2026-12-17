@@ -142,6 +142,10 @@ export interface ConstructionInfo {
   wheelchairAccessible?: boolean;
   /** Vrij eigen label voor deze Supercharger; opgeslagen in construction JSON. */
   customLabel?: string;
+  /** Exploitant van deze Supercharger; standaard Tesla. */
+  operatorName?: string;
+  /** Als dit aan staat, is de exploitant gelijk aan de eigenaar. */
+  ownerIsOperator?: boolean;
   /** Tijdelijk bewaarde tarieven zodat gratis laden aan/uit kan zonder bestaande tarieven te verliezen. */
   savedPriceBlocksWhenFree?: PriceBlock[];
 }

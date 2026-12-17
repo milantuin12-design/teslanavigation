@@ -516,8 +516,12 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
           if (charger.ownerLogoUrl) {
             popup += `<img src="${escapeHtml(charger.ownerLogoUrl)}" alt="${escapeHtml(charger.ownerName)}" style="width:16px;height:16px;object-fit:contain;border-radius:3px;" />`;
           }
-          popup += `<span>${escapeHtml(charger.ownerName)}</span></button>`;
+          popup += `<span>Eigenaar: ${escapeHtml(charger.ownerName)}</span></button>`;
         }
+        const operatorName = charger.construction?.ownerIsOperator
+          ? (charger.ownerName || charger.construction?.operatorName || "Tesla")
+          : (charger.construction?.operatorName || "Tesla");
+        popup += `<div style="margin-top:3px;color:#475569;font-size:11px;">Exploitant: ${escapeHtml(operatorName)}</div>`;
 
         const statusLines = describeChargerStatus(charger);
         if (statusLines.length > 1) {

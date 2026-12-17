@@ -145,6 +145,12 @@ function toSupercharger(row: LocalRow, owners: Map<string, Owner>, network: Netw
     siteAmenities: Array.isArray(construction.siteAmenities) ? construction.siteAmenities.filter((v: unknown): v is string => typeof v === "string") : [],
     works: row.works ?? {}, closure: row.closure ?? {}, ownerId: row.owner_id ?? null,
     ownerName: row.owner_name ?? owner?.name ?? null, ownerLogoUrl: row.owner_name ? null : owner?.logo_url ?? null,
+    construction: {
+      ...construction,
+      operatorName: construction.ownerIsOperator
+        ? (row.owner_name ?? owner?.name ?? "Tesla")
+        : (typeof construction.operatorName === "string" && construction.operatorName.trim() ? construction.operatorName.trim() : "Tesla"),
+    },
     ownerDescription: owner?.description ?? null, ownerWebsite: owner?.website ?? null,
     ownerContact: owner?.contact ?? null, ownerNotes: owner?.notes ?? null,
     lowSpeed: !!row.low_speed, published: row.published !== false, notes: row.notes ?? null,
