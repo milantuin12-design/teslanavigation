@@ -377,7 +377,7 @@ export const fetchRouteTollEstimate = createServerFn({ method: "POST" })
         const response = await fetch("https://apis.tollguru.com/toll/v2/complete-polyline-from-mapping-service/", {
           method: "POST",
           headers: { "Content-Type": "application/json", "x-api-key": tollGuruKey, Accept: "application/json" },
-          body: JSON.stringify({ mapProvider: "osm", path, vehicle: { type: "2AxlesAuto" } }),
+          body: JSON.stringify({ mapProvider: "osm", path }),
           signal: AbortSignal.timeout(25000),
         });
         if (!response.ok) {
