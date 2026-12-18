@@ -2786,8 +2786,10 @@ function Index() {
       setRiskCharger(riskyStops[0]?.charger ?? null);
       setRiskChargerQueue(riskyStops.slice(1).map((st) => st.charger));
       if (!res.ok) setError(res.error || "Er ging iets mis.");
-    } catch {
-      setError("Er ging iets mis. Probeer opnieuw.");
+    } catch (error) {
+      console.error("[TeslaNavigation] Routeberekening mislukt:", error);
+      const detail = error instanceof Error ? error.message : String(error);
+      setError(detail ? `Routeberekening mislukt: ${detail}` : "Routeberekening mislukt door een onbekende fout. Probeer opnieuw.");
     } finally {
       strictUnknownExclusionRef.current = false;
       setIsCalculating(false);
