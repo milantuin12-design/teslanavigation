@@ -86,21 +86,48 @@ export async function findThirdPartyCcsChargersAlongRoute(
   }
   samples.push(coordinates[coordinates.length - 1]);
   const bounded = samples.filter((_, i) => i % Math.max(1, Math.ceil(samples.length / 45)) === 0).slice(0, 45);
-  const clauses = bounded.map(([lng, lat]) =>
-    `node(around:18000,${lat.toFixed(5)},${lng.toFixed(5)})[amenity=charging_station];`
-  ).join("");
-  const query = `[out:json][timeout:12];(${clauses});out body;`;
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 13000);
+
+  // Lange Europese routes mogen niet afhangen van één zware Overpass-aanvraag.
+  // Verdeel de route in kleine stukken en probeer bij een time-out een publieke mirror.
+  const batches: [number, number][][] = [];
+  for (let i = 0; i < bounded.length; i += 15) batches.push(bounded.slice(i, i + 15));
+  const endpoints = [
+    "https://overpass-api.de/api/interpreter",
+    "https://overpass.kumi.systems/api/interpreter",
+    "https://overpass.private.coffee/api/interpreter",
+  ];
+  const fetchBatch = async (batch: [number, number][]) => {
+    const clauses = batch.map(([lng, lat]) =>
+      `node(around:18000,${lat.toFixed(5)},${lng.toFixed(5)})[amenity=charging_station];`
+    ).join("");
+    const query = `[out:json][timeout:10];(${clauses});out body;`;
+    for (const endpoint of endpoints) {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 11000);
+      try {
+        const response = await fetch(`${endpoint}?data=${encodeURIComponent(query)}`, {
+          signal: controller.signal,
+          cache: "no-store",
+        });
+        if (!response.ok) continue;
+        const data = await response.json();
+        if (Array.isArray(data?.elements)) return data.elements;
+      } catch {
+        // Probeer de volgende openbare Overpass-mirror.
+      } finally {
+        clearTimeout(timeout);
+      }
+    }
+    return null;
+  };
+
   try {
-    const response = await fetch(`https://overpass-api.de/api/interpreter?data=${encodeURIComponent(query)}`, {
-      signal: controller.signal,
-      cache: "no-store",
-    });
-    if (!response.ok) return [];
-    const data = await response.json();
+    const batchResults = await Promise.all(batches.map(fetchBatch));
+    const successfulBatches = batchResults.filter((items): items is any[] => items !== null);
+    if (successfulBatches.length === 0) return [];
+    const elements = successfulBatches.flat();
     const seen = new Set<string>();
-    const chargers: Supercharger[] = (data?.elements ?? []).flatMap((element: {
+    const chargers: Supercharger[] = elements.flatMap((element: {
       type?: string; id?: number; lat?: number; lon?: number; tags?: Record<string, string>;
     }) => {
       if (typeof element.lat !== "number" || typeof element.lon !== "number") return [];
@@ -115,7 +142,7 @@ export async function findThirdPartyCcsChargersAlongRoute(
       if (seen.has(identity)) return [];
       seen.add(identity);
       const output = Object.entries(tags).find(([key]) => /socket:.*:output|charging_station:output/i.test(key))?.[1] ?? "";
-      const powerMatch = output.match(/(\d+(?:\.\d+)?)\s*kW/i);
+      const powerMatch = output.match(/(\\d+(?:\\.\\d+)?)\\s*kW/i);
       const maxSpeedKw = powerMatch ? Math.round(Number(powerMatch[1])) : 50;
       const operator = tags.operator || tags.network || tags.brand || "Publieke aanbieder";
       return [{
@@ -132,6 +159,8 @@ export async function findThirdPartyCcsChargersAlongRoute(
         dataSource: "automatic" as const,
       }];
     });
+    // Cache alleen een echte respons; een complete providerstoring mag een volgende
+    // routepoging niet vastzetten op een lege laadpuntenlijst.
     routeCache.set(cacheKey, chargers);
     return chargers;
   } catch {
