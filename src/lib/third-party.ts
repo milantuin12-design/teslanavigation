@@ -142,7 +142,7 @@ export async function findThirdPartyCcsChargersAlongRoute(
       if (seen.has(identity)) return [];
       seen.add(identity);
       const output = Object.entries(tags).find(([key]) => /socket:.*:output|charging_station:output/i.test(key))?.[1] ?? "";
-      const powerMatch = output.match(/(\\d+(?:\\.\\d+)?)\\s*kW/i);
+      const powerMatch = output.match(/(\d+(?:\.\d+)?)\s*kW/i);
       const maxSpeedKw = powerMatch ? Math.round(Number(powerMatch[1])) : 50;
       const operator = tags.operator || tags.network || tags.brand || "Publieke aanbieder";
       return [{
