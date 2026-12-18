@@ -3454,13 +3454,17 @@ function Index() {
                 <div className="flex items-center justify-between gap-3">
                   <span className="text-slate-300">Tolgeld (raming)</span>
                   <strong className="text-right text-amber-200">
-                    {!selectedTollEstimate?.known
-                      ? "Informatie is niet beschikbaar"
-                      : !selectedTollEstimate.hasTolls
-                        ? "Geen tol gevonden"
-                        : selectedTollCostEUR === null
-                          ? "Valutakoers niet beschikbaar"
-                          : formatMoney(selectedTollCostEUR)}
+                    {!selectedTollEstimate
+                      ? "Berekenen…"
+                      : selectedTollEstimate.partial && selectedTollEstimate.rangeEUR
+                        ? `Gedeeltelijk: ${formatMoney(selectedTollEstimate.rangeEUR.min)}–${formatMoney(selectedTollEstimate.rangeEUR.max)}`
+                        : !selectedTollEstimate.known
+                          ? "Informatie is niet beschikbaar"
+                          : !selectedTollEstimate.hasTolls
+                            ? "Geen tol gevonden"
+                            : selectedTollCostEUR === null
+                              ? "Valutakoers niet beschikbaar"
+                              : formatMoney(selectedTollCostEUR)}
                   </strong>
                 </div>
                 {selectedTollEstimate?.providerMessage && (
