@@ -275,18 +275,19 @@ async function fetchValhallaRoutes(
           Number.isFinite(point[0]) && Number.isFinite(point[1]) &&
           Math.abs(point[0]) <= 180 && Math.abs(point[1]) <= 90
         ) &&
-        Number.isFinite(route.distance) && route.distance > 0 && route.distance <= 50000 &&
+        // Valhalla's OSRM-compatibiliteitsformaat volgt OSRM: afstand is altijd meters,
+        // ook wanneer units="km" in het verzoek staat. Lange internationale routes
+        // (zoals Tallinn) werden hierdoor ten onrechte als >50.000 km afgekeurd.
+        Number.isFinite(route.distance) && route.distance > 0 && route.distance <= 50_000_000 &&
         Number.isFinite(route.duration) && route.duration >= 0 && route.duration <= 30 * 24 * 60 * 60
       )
       .map((route) => {
-        // Valhalla wordt met units="km" aangeroepen: de afstand is dus al
-        // kilometer. Alleen de OSRM-endpoints hierboven leveren meters.
         const rawSteps = (route.legs ?? []).flatMap((leg) => leg.steps ?? []);
         const steps = normalizeRouteSteps(rawSteps, route.geometry.coordinates);
         return {
           route: detectFerrySegments({
             coordinates: route.geometry.coordinates,
-            totalDistanceKm: route.distance,
+            totalDistanceKm: route.distance / 1000,
             totalTimeMin: route.duration / 60,
           }, steps),
           steps,
