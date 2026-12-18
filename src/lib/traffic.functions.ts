@@ -327,6 +327,9 @@ export type RouteTollEstimate = {
   known: boolean;
   hasTolls: boolean;
   amounts: Record<string, number>;
+  /** OpenVan range, also available when coverage is partial. */
+  rangeEUR?: { min: number; max: number };
+  partial?: boolean;
   tolls?: RouteTollPoint[];
   providerMessage?: string;
 };
@@ -428,7 +431,11 @@ export const fetchRouteTollEstimate = createServerFn({ method: "POST" })
         ? ` Niet alle landen/trajecten zijn gedekt: ${[...(result.unknown_countries ?? []), ...(result.unchecked_countries ?? [])].join(", ") || "gedeeltelijke dekking"}.`
         : "";
       return {
+        // Een gedeeltelijke raming blijft zichtbaar als bedrag, maar wordt niet
+        // als volledig bekende tolprijs meegerekend in de totale routekosten.
         known: !partial,
+        partial,
+        ...(hasRange ? { rangeEUR: { min, max } } : {}),
         hasTolls: amount > 0 || (result.items?.length ?? 0) > 0,
         amounts: { EUR: amount },
         providerMessage: `${rangeText} Dit is een routecorridor-schatting op basis van herkende plaatsen, geen exacte tolpoortberekening.${coverageText} Data: OpenVan.camp (CC BY 4.0).`,
