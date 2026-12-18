@@ -387,8 +387,8 @@ export const fetchRouteTollEstimate = createServerFn({ method: "POST" })
         const payload = await response.json() as {
           status?: string;
           summary?: { currency?: string };
-          routes?: Array<{
-            summary?: { hasTolls?: boolean };
+          route?: {
+            hasTolls?: boolean;
             costs?: { cash?: number | null; tag?: number | null; minimumTollCost?: number | null; maximumTollCost?: number | null };
             tolls?: Array<{
               name?: string; road?: string; country?: string; lat?: number; lng?: number;
@@ -403,15 +403,12 @@ export const fetchRouteTollEstimate = createServerFn({ method: "POST" })
         if (payload.status && !["OK", "ok"].includes(payload.status)) {
           return { known: false, hasTolls: false, amounts: {}, providerMessage: "TollGuru kon de tolpunten voor deze route niet berekenen." };
         }
-        // TollGuru geeft bij deze endpoint een routes-array terug; niet payload.route.
-        const route = payload.routes?.[0];
-        if (!route) return { known: false, hasTolls: false, amounts: {}, providerMessage: "TollGuru gaf geen route-resultaat terug." };
-        const costs = route.costs;
-        const routeHasTolls = route.summary?.hasTolls === true || (route.tolls?.length ?? 0) > 0;
-        const segmentAmount = [costs?.minimumTollCost, costs?.cash, costs?.tag].find((value) => typeof value === "number" && Number.isFinite(value) && value >= 0);
-        if (routeHasTolls) anyTolls = true;
+        const route = payload.route;
+        const costs = route?.costs;
+        const segmentAmount = [costs?.cash, costs?.minimumTollCost, costs?.tag].find((value) => typeof value === "number" && Number.isFinite(value) && value >= 0);
+        if (route?.hasTolls || (route?.tolls?.length ?? 0) > 0) anyTolls = true;
         if (typeof segmentAmount === "number") totalEur += segmentAmount;
-        else if (routeHasTolls) totalKnown = false;
+        else if (route?.hasTolls || (route?.tolls?.length ?? 0) > 0) totalKnown = false;
         for (const toll of route?.tolls ?? []) {
           const isTicket = /^ticketSystem/i.test(toll.type ?? "");
           const lat = Number(isTicket ? toll.end?.lat ?? toll.start?.lat : toll.lat);
