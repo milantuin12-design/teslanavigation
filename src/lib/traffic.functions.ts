@@ -398,7 +398,7 @@ export const fetchRouteTollEstimate = createServerFn({ method: "POST" })
               start?: { name?: string; lat?: number; lng?: number; arrival?: { time?: string } };
               end?: { name?: string; lat?: number; lng?: number; arrival?: { time?: string } };
             }>;
-          }>;
+          };
         };
         if (payload.status && !["OK", "ok"].includes(payload.status)) {
           return { known: false, hasTolls: false, amounts: {}, providerMessage: "TollGuru kon de tolpunten voor deze route niet berekenen." };
