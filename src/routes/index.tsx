@@ -2647,6 +2647,13 @@ function Index() {
       // is van de route; die segmenten worden later als aparte zeelijn behandeld.
       bases = await fetchRouteAlternatives(startPoint, endPoint, normalVia);
     }
+    // De alternatieven-endpoint kan bij lange internationale trajecten (zoals Tallinn)
+    // zonder resultaten terugkomen. Probeer dan dezelfde route via de normale
+    // instructierouter, die ook de wereldwijde Valhalla-fallback gebruikt.
+    if (bases.length === 0 && !specialCandidates) {
+      const internationalFallback = await fetchRouteWithInstructions(startPoint, endPoint, normalVia, 0);
+      if (internationalFallback) bases = [internationalFallback];
+    }
     if (corridors.length > 0) {
       // "Langs punt" betekent: de wegroute moet binnen de ingestelde
       // maximale afstand van ieder punt blijven. Vraag zo nodig één route
