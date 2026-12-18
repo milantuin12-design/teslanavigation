@@ -421,11 +421,15 @@ export const fetchRouteTollEstimate = createServerFn({ method: "POST" })
       const max = Number(result.range_eur?.max);
       const total = Number(result.total_eur);
       const hasRange = Number.isFinite(min) && Number.isFinite(max) && min >= 0 && max >= min;
-      const amount = Number.isFinite(total) && total >= 0 ? total : hasRange ? (min + max) / 2 : null;
-      if (amount === null) {
+      const partial = result.partial === true || (result.unknown_countries?.length ?? 0) > 0 || (result.unchecked_countries?.length ?? 0) > 0;
+      // A partial route is never a complete payable total. Keep its range for
+      // display, but do not feed a midpoint/partial total into route-cost sums.
+      const amount = partial
+        ? null
+        : Number.isFinite(total) && total >= 0 ? total : hasRange ? (min + max) / 2 : null;
+      if (amount === null && !hasRange) {
         return { known: false, hasTolls: false, amounts: {}, providerMessage: "OpenVan.camp heeft voor deze route geen bruikbare tolraming teruggegeven." };
       }
-      const partial = result.partial === true || (result.unknown_countries?.length ?? 0) > 0 || (result.unchecked_countries?.length ?? 0) > 0;
       const rangeText = hasRange ? `OpenVan-raming: €${min.toFixed(2)}–€${max.toFixed(2)}.` : "OpenVan-raming.";
       const coverageText = partial
         ? ` Niet alle landen/trajecten zijn gedekt: ${[...(result.unknown_countries ?? []), ...(result.unchecked_countries ?? [])].join(", ") || "gedeeltelijke dekking"}.`
@@ -437,7 +441,7 @@ export const fetchRouteTollEstimate = createServerFn({ method: "POST" })
         partial,
         ...(hasRange ? { rangeEUR: { min, max } } : {}),
         hasTolls: amount > 0 || (result.items?.length ?? 0) > 0,
-        amounts: { EUR: amount },
+        amounts: amount === null ? {} : { EUR: amount },
         providerMessage: `${rangeText} Dit is een routecorridor-schatting op basis van herkende plaatsen, geen exacte tolpoortberekening.${coverageText} Data: OpenVan.camp (CC BY 4.0).`,
       };
     } catch (error) {
