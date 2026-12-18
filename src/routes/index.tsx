@@ -239,11 +239,11 @@ async function fetchValhallaRoutes(
   points: [number, number][],
   alternatives = 0,
   avoidMotorway = false,
-  timeoutMs = 9000,
+  timeoutMs = 15000,
 ): Promise<{ route: RouteResult; steps: RouteStep[] }[]> {
   if (points.length < 2) return [];
   const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+  const timeoutId = globalThis.setTimeout(() => controller.abort(), timeoutMs);
   try {
     const response = await fetch("https://valhalla1.openstreetmap.de/route", {
       method: "POST",
@@ -296,7 +296,7 @@ async function fetchValhallaRoutes(
   } catch {
     return [];
   } finally {
-    clearTimeout(timeoutId);
+    globalThis.clearTimeout(timeoutId);
   }
 }
 
@@ -1692,7 +1692,7 @@ function Index() {
     const parseResponse = async (osrmUrl: string): Promise<{ route: RouteResult; steps: RouteStep[] } | null> => {
       const controller = new AbortController();
       // Keep route calculation responsive when a public OSRM endpoint stalls.
-      const timeoutId = setTimeout(() => controller.abort(), 8000);
+      const timeoutId = globalThis.setTimeout(() => controller.abort(), 12000);
       try {
         const response = await fetch(osrmUrl, { signal: controller.signal });
         if (!response.ok) return null;
@@ -1719,7 +1719,7 @@ function Index() {
       } catch {
         return null;
       } finally {
-        clearTimeout(timeoutId);
+        globalThis.clearTimeout(timeoutId);
       }
     };
 
@@ -1784,7 +1784,7 @@ function Index() {
       `https://routing.openstreetmap.de/routed-car/route/v1/driving/${coordString}?${baseQuery}`,
     ];
 
-    const parse = async (url: string, timeoutMs = 4500): Promise<{ route: RouteResult; steps: RouteStep[] }[]> => {
+    const parse = async (url: string, timeoutMs = 10000): Promise<{ route: RouteResult; steps: RouteStep[] }[]> => {
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
       try {
@@ -1817,7 +1817,7 @@ function Index() {
       } catch {
         return [];
       } finally {
-        clearTimeout(timeoutId);
+        globalThis.clearTimeout(timeoutId);
       }
     };
 
@@ -1829,8 +1829,8 @@ function Index() {
     if (results.length === 0) {
       const fallbackQuery = "overview=full&geometries=geojson&steps=true&alternatives=false";
       const [osrmFallback, valhallaFallback] = await Promise.all([
-        Promise.all(providers.map((url) => parse(url.replace(baseQuery, fallbackQuery), 4000))).then((groups) => groups.flat()),
-        fetchValhallaRoutes([start, ...via, end], via.length === 0 ? 2 : 0),
+        Promise.all(providers.map((url) => parse(url.replace(baseQuery, fallbackQuery), 8000))).then((groups) => groups.flat()),
+        fetchValhallaRoutes([start, ...via, end], via.length === 0 ? 2 : 0, false, 15000),
       ]);
       results = [...osrmFallback, ...valhallaFallback];
     }
@@ -1840,7 +1840,7 @@ function Index() {
     // alternatieven toe waarin de router expliciet een ferry-manoeuvre herkent.
     if (!results.some((candidate) => (candidate.route.ferrySegments?.length ?? 0) > 0) &&
         haversineDistance(start[1], start[0], end[1], end[0]) > 150) {
-      const valhallaFerries = await fetchValhallaRoutes([start, ...via, end], 0, false, 4500);
+      const valhallaFerries = await fetchValhallaRoutes([start, ...via, end], 0, false, 7000);
       results.push(...valhallaFerries.filter((candidate) => (candidate.route.ferrySegments?.length ?? 0) > 0));
     }
 
@@ -2789,7 +2789,11 @@ function Index() {
     } catch (error) {
       console.error("[TeslaNavigation] Routeberekening mislukt:", error);
       const detail = error instanceof Error ? error.message : String(error);
-      setError(detail ? `Routeberekening mislukt: ${detail}` : "Routeberekening mislukt door een onbekende fout. Probeer opnieuw.");
+      const referenceFrame = error instanceof ReferenceError
+        ? error.stack?.split("\n").find((line) => line.trim().startsWith("at "))
+        : undefined;
+      const diagnostic = referenceFrame ? ` (${referenceFrame.trim()})` : "";
+      setError(detail ? `Routeberekening mislukt: ${detail}${diagnostic}` : "Routeberekening mislukt door een onbekende fout. Probeer opnieuw.");
     } finally {
       strictUnknownExclusionRef.current = false;
       setIsCalculating(false);
@@ -3458,8 +3462,8 @@ function Index() {
                   <strong className="text-right text-amber-200">
                     {!selectedTollEstimate
                       ? "Berekenen…"
-                      : selectedTollEstimate.partial && selectedTollEstimate.rangeEUR
-                        ? `Gedeeltelijk: ${formatMoney(selectedTollEstimate.rangeEUR.min)}–${formatMoney(selectedTollEstimate.rangeEUR.max)}`
+                      : selectedTollEstimate.rangeEUR
+                        ? `${selectedTollEstimate.partial ? "Gedeeltelijk: " : "Raming: "}${formatMoney(selectedTollEstimate.rangeEUR.min)}–${formatMoney(selectedTollEstimate.rangeEUR.max)}`
                         : !selectedTollEstimate.known
                           ? "Informatie is niet beschikbaar"
                           : !selectedTollEstimate.hasTolls
@@ -3471,6 +3475,11 @@ function Index() {
                 </div>
                 {selectedTollEstimate?.providerMessage && (
                   <p className="mt-1 text-[10px] leading-relaxed text-amber-100/80">{selectedTollEstimate.providerMessage}</p>
+                )}
+                {selectedTollEstimate && (
+                  <p className="mt-1 text-[10px] text-slate-400">
+                    Data: <a href="https://openvan.camp/" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">OpenVan.camp</a> (CC BY 4.0)
+                  </p>
                 )}
                 {!!selectedTollEstimate?.tolls?.length && (
                   <div className="mt-2 space-y-2 border-t border-amber-500/20 pt-2">
