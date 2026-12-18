@@ -368,7 +368,7 @@ export const fetchRouteTollEstimate = createServerFn({ method: "POST" })
     const tollGuruKey = tollGuruApiKey();
     if (tollGuruKey) {
       const tollPoints: RouteTollPoint[] = [];
-      let totalEur = 0;
+      const amounts: Record<string, number> = {};
       let totalKnown = true;
       let anyTolls = false;
       for (const segment of data.segments) {
@@ -377,7 +377,7 @@ export const fetchRouteTollEstimate = createServerFn({ method: "POST" })
         const response = await fetch("https://apis.tollguru.com/toll/v2/complete-polyline-from-mapping-service/", {
           method: "POST",
           headers: { "Content-Type": "application/json", "x-api-key": tollGuruKey, Accept: "application/json" },
-          body: JSON.stringify({ mapProvider: "osm", path, vehicle: { type: "2AxlesAuto" }, units: { currency: "EUR" } }),
+          body: JSON.stringify({ mapProvider: "osm", path, vehicle: { type: "2AxlesAuto" } }),
           signal: AbortSignal.timeout(25000),
         });
         if (!response.ok) {
@@ -407,7 +407,8 @@ export const fetchRouteTollEstimate = createServerFn({ method: "POST" })
         const costs = route?.costs;
         const segmentAmount = [costs?.cash, costs?.minimumTollCost, costs?.tag].find((value) => typeof value === "number" && Number.isFinite(value) && value >= 0);
         if (route?.hasTolls || (route?.tolls?.length ?? 0) > 0) anyTolls = true;
-        if (typeof segmentAmount === "number") totalEur += segmentAmount;
+        const segmentCurrency = payload.summary?.currency || route?.tolls?.find((toll) => toll.currency)?.currency || "EUR";
+        if (typeof segmentAmount === "number") amounts[segmentCurrency] = (amounts[segmentCurrency] ?? 0) + segmentAmount;
         else if (route?.hasTolls || (route?.tolls?.length ?? 0) > 0) totalKnown = false;
         for (const toll of route?.tolls ?? []) {
           const isTicket = /^ticketSystem/i.test(toll.type ?? "");
@@ -434,7 +435,7 @@ export const fetchRouteTollEstimate = createServerFn({ method: "POST" })
         return {
           known: totalKnown,
           hasTolls: anyTolls,
-          amounts: totalKnown ? { EUR: totalEur } : {},
+          amounts: totalKnown ? amounts : {},
           tolls: tollPoints,
           providerMessage: "Tolpunten en prijzen afkomstig van TollGuru voor de aangeleverde routegeometrie. Bedragen zijn ramingen en kunnen per betaalmethode verschillen.",
         };
