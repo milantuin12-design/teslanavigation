@@ -165,7 +165,5 @@ export async function findThirdPartyCcsChargersAlongRoute(
     return chargers;
   } catch {
     return [];
-  } finally {
-    clearTimeout(timeout);
   }
 }
