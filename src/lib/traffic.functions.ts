@@ -346,105 +346,173 @@ type TollSegmentEstimate = {
  * meegestuurd zodat Google zo dicht mogelijk bij het gekozen traject blijft.
  * Zonder beschikbare prijs blijft de uitkomst onbekend; nooit stilzwijgend nul.
  */
+async function fetchTollWithTimeout(url: string | URL, timeoutMs: number): Promise<Response> {
+  const controller = new AbortController();
+  const timer = globalThis.setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { headers: { Accept: "application/json" }, signal: controller.signal });
+  } finally {
+    globalThis.clearTimeout(timer);
+  }
+}
+
 export const fetchRouteTollEstimate = createServerFn({ method: "POST" })
   .inputValidator((raw: unknown) => tollInput.parse(raw))
   .handler(async ({ data }): Promise<RouteTollEstimate> => {
-    // OpenVan.camp is a no-key public source. Its route endpoint accepts named
-    // places, not raw polylines, so reverse-geocode a small set of points along
-    // the supplied route and request the passenger-car estimate for those places.
-    // The returned route is therefore an indicative corridor estimate, not a
-    // toll-gate-exact price for the selected polyline.
-    const allCoordinates = data.segments.flat();
-    if (allCoordinates.length < 2) {
+    // Houd autoritten aan weerszijden van een veerboot gescheiden. Het
+    // samenvoegen van de punten zou een fictieve tolroute over zee opleveren.
+    const roadSegments = data.segments.filter((segment) => Array.isArray(segment) && segment.length >= 2);
+    if (!roadSegments.length) {
       return { known: false, hasTolls: false, amounts: {}, providerMessage: "Onvoldoende routepunten voor de tolschatting." };
     }
 
-    // Gebruik uitsluitend OpenVan.camp: gratis, geen account of API-sleutel.
-    // De bron levert een indicatieve routecorridor-raming, geen exacte tolpoortprijzen.
-    const cumulative = [0];
-    for (let i = 1; i < allCoordinates.length; i++) {
-      cumulative.push(cumulative[i - 1] + trafficDistanceKm(allCoordinates[i - 1], allCoordinates[i]));
-    }
-    const totalKm = cumulative[cumulative.length - 1];
-    const sampleCount = Math.max(2, Math.min(10, Math.ceil(totalKm / 180) + 1));
-    const selected: [number, number][] = [];
-    for (let n = 0; n < sampleCount; n++) {
-      const target = totalKm * n / (sampleCount - 1);
-      let index = cumulative.findIndex((value) => value >= target);
-      if (index < 1) index = 1;
-      const before = cumulative[index - 1];
-      const span = cumulative[index] - before;
-      const fraction = span > 0 ? (target - before) / span : 0;
-      const a = allCoordinates[index - 1];
-      const b = allCoordinates[index];
-      const point: [number, number] = [a[0] + (b[0] - a[0]) * fraction, a[1] + (b[1] - a[1]) * fraction];
-      if (!selected.length || trafficDistanceKm(selected[selected.length - 1], point) > 25) selected.push(point);
-    }
-    const geocode = async (point: [number, number]): Promise<string | null> => {
-      const url = new URL("https://api.bigdatacloud.net/data/reverse-geocode-client");
-      url.searchParams.set("latitude", String(point[1]));
-      url.searchParams.set("longitude", String(point[0]));
-      url.searchParams.set("localityLanguage", "en");
+    const estimateRoadSegment = async (coordinates: [number, number][]): Promise<RouteTollEstimate> => {
+      const cumulative = [0];
+      for (let i = 1; i < coordinates.length; i++) {
+        cumulative.push(cumulative[i - 1] + trafficDistanceKm(coordinates[i - 1], coordinates[i]));
+      }
+      const totalKm = cumulative[cumulative.length - 1];
+      if (!Number.isFinite(totalKm) || totalKm <= 0) {
+        return { known: false, hasTolls: false, amounts: {}, providerMessage: "Dit wegdeel heeft geen geldige afstand." };
+      }
+
+      // OpenVan accepteert 2–10 plaatsnamen. Kies genoeg herkenbare punten om
+      // de routecorridor te volgen, zonder één plaats per polylinepunt te sturen.
+      const sampleCount = Math.max(2, Math.min(8, Math.ceil(totalKm / 220) + 1));
+      const selected: [number, number][] = [];
+      for (let n = 0; n < sampleCount; n++) {
+        const target = totalKm * n / (sampleCount - 1);
+        let index = cumulative.findIndex((value) => value >= target);
+        if (index < 1) index = 1;
+        if (index < 0) index = cumulative.length - 1;
+        const before = cumulative[index - 1];
+        const span = cumulative[index] - before;
+        const fraction = span > 0 ? (target - before) / span : 0;
+        const a = coordinates[index - 1];
+        const b = coordinates[index];
+        const point: [number, number] = [
+          a[0] + (b[0] - a[0]) * fraction,
+          a[1] + (b[1] - a[1]) * fraction,
+        ];
+        if (!selected.length || trafficDistanceKm(selected[selected.length - 1], point) > 25) selected.push(point);
+      }
+
+      const geocode = async (point: [number, number]): Promise<string | null> => {
+        const url = new URL("https://api.bigdatacloud.net/data/reverse-geocode-client");
+        url.searchParams.set("latitude", String(point[1]));
+        url.searchParams.set("longitude", String(point[0]));
+        url.searchParams.set("localityLanguage", "en");
+        try {
+          const response = await fetchTollWithTimeout(url, 7000);
+          if (!response.ok) return null;
+          const place = await response.json() as {
+            city?: string; locality?: string; principalSubdivision?: string; countryName?: string;
+          };
+          const town = place.city || place.locality || place.principalSubdivision;
+          return town && place.countryName ? `${town}, ${place.countryName}` : null;
+        } catch {
+          return null;
+        }
+      };
+
+      const places = (await Promise.all(selected.map(geocode))).filter((place): place is string => !!place);
+      const waypoints = places.filter((place, index) => places.indexOf(place) === index).slice(0, 10);
+      if (waypoints.length < 2) {
+        return { known: false, hasTolls: false, amounts: {}, providerMessage: "OpenVan kon onvoldoende routeplaatsen herkennen om de tolprijs betrouwbaar te ramen." };
+      }
+
+      const url = new URL("https://openvan.camp/api/tolls/route");
+      url.searchParams.set("waypoints", waypoints.join("|"));
+      url.searchParams.set("vehicle_class", "car");
+      url.searchParams.set("locale", "en");
+      url.searchParams.set("source", "teslanavigation.milantuin12.workers.dev");
       try {
-        const response = await fetch(url.toString(), { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(7000) });
-        if (!response.ok) return null;
-        const place = await response.json() as { city?: string; locality?: string; principalSubdivision?: string; countryName?: string };
-        const town = place.city || place.locality || place.principalSubdivision;
-        return town && place.countryName ? `${town}, ${place.countryName}` : null;
-      } catch { return null; }
+        const response = await fetchTollWithTimeout(url, 18000);
+        if (!response.ok) {
+          const detail = await response.text().catch(() => "");
+          return {
+            known: false, hasTolls: false, amounts: {},
+            providerMessage: `OpenVan.camp gaf HTTP ${response.status} terug.${detail ? " " + detail.slice(0, 180) : ""}`,
+          };
+        }
+
+        const result = await response.json() as {
+          total_eur?: number | null;
+          range_eur?: { min?: number | null; max?: number | null } | null;
+          partial?: boolean;
+          unknown_countries?: string[];
+          unchecked_countries?: string[];
+          items?: { amount_eur?: number | null; type?: string }[];
+        };
+        const min = typeof result.range_eur?.min === "number" ? result.range_eur.min : NaN;
+        const max = typeof result.range_eur?.max === "number" ? result.range_eur.max : NaN;
+        const total = typeof result.total_eur === "number" ? result.total_eur : NaN;
+        const hasRange = Number.isFinite(min) && Number.isFinite(max) && min >= 0 && max >= min;
+        const partial = result.partial === true ||
+          (result.unknown_countries?.length ?? 0) > 0 ||
+          (result.unchecked_countries?.length ?? 0) > 0;
+        const amount = partial
+          ? null
+          : Number.isFinite(total) && total >= 0
+            ? total
+            : hasRange ? (min + max) / 2 : null;
+
+        if (amount === null && !hasRange) {
+          return { known: false, hasTolls: false, amounts: {}, providerMessage: "OpenVan.camp heeft voor dit wegdeel geen bruikbare tolraming teruggegeven." };
+        }
+
+        const hasTolls = (amount ?? (hasRange ? max : 0)) > 0 || (result.items?.length ?? 0) > 0;
+        const coverageText = partial
+          ? `Niet alle landen/trajecten zijn gedekt: ${[...(result.unknown_countries ?? []), ...(result.unchecked_countries ?? [])].join(", ") || "gedeeltelijke dekking"}.`
+          : "";
+        return {
+          known: !partial && amount !== null,
+          hasTolls,
+          partial,
+          ...(hasRange ? { rangeEUR: { min, max } } : {}),
+          amounts: amount === null ? {} : { EUR: amount },
+          providerMessage: `OpenVan-raming voor dit wegdeel.${coverageText} Dit is een routecorridor-schatting, geen exacte tolpoortberekening.`,
+        };
+      } catch (error) {
+        return {
+          known: false, hasTolls: false, amounts: {},
+          providerMessage: error instanceof Error ? error.message : "OpenVan.camp is tijdelijk niet bereikbaar.",
+        };
+      }
     };
-    const places = (await Promise.all(selected.map(geocode))).filter((place): place is string => !!place);
-    const waypoints = places.filter((place, index) => places.indexOf(place) === index).slice(0, 10);
-    if (waypoints.length < 2) {
-      return { known: false, hasTolls: false, amounts: {}, providerMessage: "OpenVan kon onvoldoende routeplaatsen herkennen om de tolprijs betrouwbaar te ramen." };
-    }
-    const url = new URL("https://openvan.camp/api/tolls/route");
-    url.searchParams.set("waypoints", waypoints.join("|"));
-    url.searchParams.set("vehicle_class", "car");
-    url.searchParams.set("locale", "en");
-    url.searchParams.set("source", "teslanavigation.milantuin12.workers.dev");
-    try {
-      const response = await fetch(url.toString(), { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(18000) });
-      if (!response.ok) {
-        const detail = await response.text().catch(() => "");
-        return { known: false, hasTolls: false, amounts: {}, providerMessage: `OpenVan.camp gaf HTTP ${response.status} terug.${detail ? " " + detail.slice(0, 180) : ""}` };
-      }
-      const result = await response.json() as {
-        total_eur?: number | null;
-        range_eur?: { min?: number; max?: number } | null;
-        partial?: boolean;
-        unknown_countries?: string[];
-        unchecked_countries?: string[];
-        items?: { amount_eur?: number | null; type?: string }[];
-      };
-      const min = Number(result.range_eur?.min);
-      const max = Number(result.range_eur?.max);
-      const total = Number(result.total_eur);
-      const hasRange = Number.isFinite(min) && Number.isFinite(max) && min >= 0 && max >= min;
-      const partial = result.partial === true || (result.unknown_countries?.length ?? 0) > 0 || (result.unchecked_countries?.length ?? 0) > 0;
-      // A partial route is never a complete payable total. Keep its range for
-      // display, but do not feed a midpoint/partial total into route-cost sums.
-      const amount = partial
-        ? null
-        : Number.isFinite(total) && total >= 0 ? total : hasRange ? (min + max) / 2 : null;
-      if (amount === null && !hasRange) {
-        return { known: false, hasTolls: false, amounts: {}, providerMessage: "OpenVan.camp heeft voor deze route geen bruikbare tolraming teruggegeven." };
-      }
-      const rangeText = hasRange ? `OpenVan-raming: €${min.toFixed(2)}–€${max.toFixed(2)}.` : "OpenVan-raming.";
-      const coverageText = partial
-        ? ` Niet alle landen/trajecten zijn gedekt: ${[...(result.unknown_countries ?? []), ...(result.unchecked_countries ?? [])].join(", ") || "gedeeltelijke dekking"}.`
-        : "";
-      return {
-        // Een gedeeltelijke raming blijft zichtbaar als bedrag, maar wordt niet
-        // als volledig bekende tolprijs meegerekend in de totale routekosten.
-        known: !partial,
-        partial,
-        ...(hasRange ? { rangeEUR: { min, max } } : {}),
-        hasTolls: amount > 0 || (result.items?.length ?? 0) > 0,
-        amounts: amount === null ? {} : { EUR: amount },
-        providerMessage: `${rangeText} Dit is een routecorridor-schatting op basis van herkende plaatsen, geen exacte tolpoortberekening.${coverageText} Data: OpenVan.camp (CC BY 4.0).`,
-      };
-    } catch (error) {
-      return { known: false, hasTolls: false, amounts: {}, providerMessage: error instanceof Error ? error.message : "OpenVan.camp is tijdelijk niet bereikbaar." };
-    }
+
+    // Elk afzonderlijk autoritdeel krijgt een eigen OpenVan-aanvraag.
+    const estimates = await Promise.all(roadSegments.map(estimateRoadSegment));
+    const complete = estimates.every((estimate) => estimate.known && !estimate.partial);
+    const partial = estimates.some((estimate) => estimate.partial || !estimate.known);
+    const hasTolls = estimates.some((estimate) => estimate.hasTolls);
+    const amounts = complete
+      ? { EUR: estimates.reduce((sum, estimate) => sum + (estimate.amounts.EUR ?? 0), 0) }
+      : {};
+
+    // Tel de onder- en bovengrenzen van de afzonderlijke wegdelen op. Als één
+    // wegdeel geen prijs heeft, blijft de zichtbare range uitdrukkelijk partieel.
+    const availableRanges = estimates.map((estimate) =>
+      estimate.rangeEUR ??
+      (estimate.known && typeof estimate.amounts.EUR === "number"
+        ? { min: estimate.amounts.EUR, max: estimate.amounts.EUR }
+        : null),
+    ).filter((range): range is { min: number; max: number } => range !== null);
+    const rangeEUR = availableRanges.length
+      ? {
+          min: availableRanges.reduce((sum, range) => sum + range.min, 0),
+          max: availableRanges.reduce((sum, range) => sum + range.max, 0),
+        }
+      : undefined;
+
+    return {
+      known: complete,
+      hasTolls,
+      partial,
+      amounts,
+      ...(rangeEUR ? { rangeEUR } : {}),
+      providerMessage: estimates.map((estimate, index) =>
+        `Wegdeel ${index + 1}: ${estimate.providerMessage ?? "geen prijsinformatie"}`
+      ).join(" "),
+    };
   });
