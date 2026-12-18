@@ -1728,7 +1728,7 @@ function Index() {
     if (direct) return direct;
 
     // Reserve: probeer dezelfde punten via de wereldwijde Valhalla-router.
-    const valhallaDirect = await fetchValhallaRoutes(allPoints, 0, avoidMotorway, 7000);
+    const valhallaDirect = await fetchValhallaRoutes(allPoints, 0, avoidMotorway, 25000);
     const valhallaRoute = valhallaDirect[Math.min(alternativeIndex, Math.max(0, valhallaDirect.length - 1))];
     if (valhallaRoute) return valhallaRoute;
 
@@ -2651,7 +2651,7 @@ function Index() {
     // zonder resultaten terugkomen. Probeer dan dezelfde route via de normale
     // instructierouter, die ook de wereldwijde Valhalla-fallback gebruikt.
     if (bases.length === 0 && !specialCandidates) {
-      const internationalFallback = await fetchRouteWithInstructions(startPoint, endPoint, normalVia, 0);
+      const internationalFallback = await fetchRouteWithInstructions(startPoint, endPoint, normalVia, 0, false);
       if (internationalFallback) bases = [internationalFallback];
     }
     if (corridors.length > 0) {
