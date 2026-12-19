@@ -2445,7 +2445,33 @@ function Index() {
     // opnieuw op totdat dezelfde laadstations ook op die route haalbaar zijn.
     // Veerbootroutes worden hieronder apart behandeld; hun twee rijsegmenten
     // mogen niet als één doorlopende autoroute worden gerouteerd.
-    if (!finalResult.route.ferrySegments?.length) {
+    const initialRouteNeedsCorrection = (() => {
+      let travelledKm = 0;
+      let batteryAtPreviousStop = fromBattery;
+      const projectedStops = result.stops
+        .map((stop) => ({
+          ...stop,
+          distanceFromStart: projectOntoRoute(
+            stop.charger.lat,
+            stop.charger.lng,
+            finalResult!.route.coordinates,
+            finalResult!.route.ferrySegments,
+          ).km,
+        }))
+        .sort((a, b) => a.distanceFromStart - b.distanceFromStart);
+      for (const stop of projectedStops) {
+        const legKm = Math.max(0, stop.distanceFromStart - travelledKm);
+        const arrival = Math.max(0, Math.round(batteryAtPreviousStop - (legKm / practicalRangeKm) * 100));
+        if (arrival < chargerArrivalTarget) return true;
+        batteryAtPreviousStop = stop.forced ? Math.max(arrival, stop.batteryAfter) : stop.batteryAfter;
+        travelledKm = stop.distanceFromStart;
+      }
+      const finalLegKm = Math.max(0, finalResult!.route.totalDistanceKm - travelledKm);
+      const destinationArrival = Math.max(0, Math.round(batteryAtPreviousStop - (finalLegKm / practicalRangeKm) * 100));
+      return destinationArrival < targetArrivalPercent;
+    })();
+
+    if (initialRouteNeedsCorrection && !finalResult.route.ferrySegments?.length) {
       const chargerKey = (stops: ChargingStop[]) => stops
         .map((stop) => stop.charger.id ?? `${stop.charger.name}:${stop.charger.lat.toFixed(4)},${stop.charger.lng.toFixed(4)}`)
         .join("|");
@@ -3321,16 +3347,6 @@ function Index() {
     const requiredPercent = navInfo.nextCharging
       ? (navInfo.nextCharging.kmFromHere / fullRange) * 100 + chargerArrivalTarget
       : (navInfo.destination.kmFromHere / fullRange) * 100 + targetArrivalPercent;
-    const nextStop = navInfo.nextCharging?.stop ?? null;
-
-    // Vind de laadstop ná de huidige volgende stop, ook wanneer we er al vlakbij zijn.
-    const proj = positionProj;
-    const currentStopIndex = nextStop ? chargingStops.indexOf(nextStop) : -1;
-    const stopAfter = currentStopIndex >= 0 ? chargingStops[currentStopIndex + 1] ?? null : null;
-    const canSkip = stopAfter && proj
-      ? batteryNow >= ((stopAfter.distanceFromStart - proj.km) / fullRange) * 100 * remainingSpeedFactor + 8
-      : false;
-
     // Herbereken zodra de voorspelde aankomst bij de volgende lader onder
     // de ingestelde veiligheidsreserve zakt — dus ruim vóór 0%.
     const batteryRisk = batteryNow < requiredPercent ||
@@ -3341,7 +3357,7 @@ function Index() {
     const navigationSettled = navigationStartedAtRef.current !== null &&
       Date.now() - navigationStartedAtRef.current > 45_000;
     const cooldownReady = navigationSettled && Date.now() - batteryRerouteCooldownRef.current > 15_000;
-    const shouldReroute = cooldownReady && (canSkip || batteryRisk);
+    const shouldReroute = cooldownReady && batteryRisk;
     if (shouldReroute) {
       isReroutingRef.current = true;
       batteryRerouteCooldownRef.current = Date.now();
