@@ -1221,6 +1221,8 @@ function Index() {
   const [trafficIncidents, setTrafficIncidents] = useState<RouteIncident[]>([]);
   const lastTrafficSnapshotRef = useRef<string | null>(null);
   const [currentPosition, setCurrentPosition] = useState<{ lat: number; lng: number } | null>(null);
+  const currentPositionRef = useRef(currentPosition);
+  useEffect(() => { currentPositionRef.current = currentPosition; }, [currentPosition]);
   const [gpsError, setGpsError] = useState(false);
   const [currentSpeedKmh, setCurrentSpeedKmh] = useState<number | null>(null);
   const [currentHeading, setCurrentHeading] = useState<number | null>(null);
@@ -3031,7 +3033,7 @@ function Index() {
       busy = true;
       try {
         const result = await fetchTrafficRoutesFn({ data: {
-          origin: currentPosition ?? startCoord,
+          origin: currentPositionRef.current ?? startCoord,
           destination: destCoord,
           waypoints: [],
           routeCoordinates: route.coordinates,
@@ -3117,7 +3119,7 @@ function Index() {
     void refreshIncidents();
     const timer = window.setInterval(() => { void refreshIncidents(); }, 180000);
     return () => { active = false; window.clearInterval(timer); };
-  }, [isNavigating, useLiveTraffic, route?.coordinates, route?.totalDistanceKm, currentPosition, startCoord, destCoord, fetchRouteIncidentsFn]);
+  }, [isNavigating, useLiveTraffic, route?.coordinates, route?.totalDistanceKm, startCoord, destCoord, fetchRouteIncidentsFn]);
 
   // Auto-reroute when off-route
   const offRouteSinceRef = useRef<number | null>(null);
