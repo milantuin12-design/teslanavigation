@@ -2751,8 +2751,29 @@ function Index() {
   ): Promise<{ ok: boolean; error?: string; plan?: RoutePlan }> => {
     const calculationId = ++calculationIdRef.current;
     routePlanFailureReasonsRef.current = [];
-    const via = extraWaypoints.filter((w) => !w.corridor);
-    const corridors = extraWaypoints.filter((w) => w.corridor);
+    // Oude opgeslagen routes kunnen geen corridorafstand bevatten. Herstel dan
+    // de expliciete standaard van 20 km en begrens waarden op dezelfde limiet
+    // die in het invoerveld wordt getoond.
+    const routeWaypoints = extraWaypoints.map((waypoint) => {
+      if (!waypoint.corridor) return waypoint;
+      const radius = Number(waypoint.radiusKm);
+      return {
+        ...waypoint,
+        radiusKm: Number.isFinite(radius) && radius > 0
+          ? Math.min(200, Math.max(1, radius))
+          : 20,
+      };
+    });
+    const invalidCorridor = routeWaypoints.find((waypoint) =>
+      waypoint.corridor &&
+      (!Number.isFinite(waypoint.lat) || waypoint.lat < -90 || waypoint.lat > 90 ||
+       !Number.isFinite(waypoint.lng) || waypoint.lng < -180 || waypoint.lng > 180),
+    );
+    if (invalidCorridor) {
+      return { ok: false, error: "Een Langs-punt heeft ongeldige GPS-coördinaten. Kies het punt opnieuw uit de zoekresultaten." };
+    }
+    const via = routeWaypoints.filter((w) => !w.corridor);
+    const corridors = routeWaypoints.filter((w) => w.corridor);
     setCalculationProgress(8);
 
     const startPoint: [number, number] = [fromCoord.lng, fromCoord.lat];
@@ -2858,8 +2879,8 @@ function Index() {
         return { ok: false, error: "De routeproviders konden geen route via Italië/veerboot of over land opbouwen." };
       }
       specialCandidates = [
-        ...(ferryRoute ? [{ base: ferryRoute, label: "Via Italië + veerboot", waypoints: extraWaypoints }] : []),
-        ...(serbiaRoutes[0] ? [{ base: serbiaRoutes[0], label: "Via Servië + Bulgarije", waypoints: [...extraWaypoints, ...serbiaWaypoints] }] : []),
+        ...(ferryRoute ? [{ base: ferryRoute, label: "Via Italië + veerboot", waypoints: routeWaypoints }] : []),
+        ...(serbiaRoutes[0] ? [{ base: serbiaRoutes[0], label: "Via Servië + Bulgarije", waypoints: [...routeWaypoints, ...serbiaWaypoints] }] : []),
       ];
       bases = specialCandidates.map((candidate) => candidate.base);
     } else if (isMoroccoTrip) {
@@ -2915,7 +2936,7 @@ function Index() {
       };
       const steps = [...toPort.steps, ferryStep, ...fromPort.steps];
       const moroccoRoute = { route, steps };
-      specialCandidates = [{ base: moroccoRoute, label: "Via Spanje + veerboot", waypoints: extraWaypoints }];
+      specialCandidates = [{ base: moroccoRoute, label: "Via Spanje + veerboot", waypoints: routeWaypoints }];
       bases = [moroccoRoute];
     } else {
       // De router levert ook ferry-manoeuvres terug als de overtocht onderdeel
