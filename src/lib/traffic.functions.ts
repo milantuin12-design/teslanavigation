@@ -305,7 +305,7 @@ export const fetchRouteIncidents = createServerFn({ method: "POST" })
           }
           const onRouteAhead = points.some((point) => {
             const nearest = nearestRouteProgress(point);
-            return nearest.distanceKm <= 0.8 &&
+            return nearest.distanceKm <= 0.35 &&
               nearest.routeKm >= currentProgress.routeKm - 1 &&
               nearest.routeKm <= currentProgress.routeKm + maxKmAhead;
           });
