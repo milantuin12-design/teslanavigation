@@ -235,24 +235,44 @@ function installMapBaseTiles(
   baseRef: { current: L.TileLayer | null },
   labelRef: { current: L.TileLayer | null },
 ) {
+  const installRoadTiles = (useCartoFallback = false) => {
+    const layer = useCartoFallback
+      ? L.tileLayer("https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
+          attribution: "&copy; OpenStreetMap contributors &copy; CARTO",
+          maxZoom: 19,
+        })
+      : L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+          attribution: "&copy; OpenStreetMap contributors",
+          maxZoom: 19,
+        });
+    if (!useCartoFallback) {
+      let tileErrors = 0;
+      layer.on("tileerror", () => {
+        tileErrors += 1;
+        if (tileErrors < 3 || baseRef.current !== layer) return;
+        console.warn("[TeslaNavigation] OpenStreetMap-tegels laden niet; schakel over op de gratis CARTO-kaart.");
+        map.removeLayer(layer);
+        const fallback = installRoadTiles(true);
+        baseRef.current = fallback;
+      });
+    }
+    return layer.addTo(map);
+  };
+
   if (mapType === "satellite") {
     const satellite = L.tileLayer(
       "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
       { attribution: "Tiles &copy; Esri, Maxar, Earthstar Geographics", maxZoom: 18 },
     );
+    let tileErrors = 0;
     satellite.on("tileerror", () => {
-      // Als de satellietserver geen tegels levert, schakel automatisch over
-      // op OpenStreetMap zodat navigatie nooit op een lege kaart blijft staan.
-      if (baseRef.current !== satellite) return;
-      console.warn("[TeslaNavigation] Satellietkaart niet bereikbaar; schakel over op OpenStreetMap.");
+      tileErrors += 1;
+      if (tileErrors < 3 || baseRef.current !== satellite) return;
+      console.warn("[TeslaNavigation] Satelliettegels laden niet; schakel over op de gratis wegenkaart.");
       map.removeLayer(satellite);
       if (labelRef.current) map.removeLayer(labelRef.current);
-      const fallback = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-        attribution: "&copy; OpenStreetMap contributors",
-        maxZoom: 19,
-      }).addTo(map);
-      baseRef.current = fallback;
       labelRef.current = null;
+      baseRef.current = installRoadTiles();
     });
     baseRef.current = satellite.addTo(map);
     labelRef.current = L.tileLayer(
@@ -260,10 +280,7 @@ function installMapBaseTiles(
       { attribution: "&copy; Esri Boundaries", maxZoom: 18, pane: "overlayPane", opacity: 0.9 },
     ).addTo(map);
   } else {
-    baseRef.current = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      attribution: "&copy; OpenStreetMap contributors",
-      maxZoom: 19,
-    }).addTo(map);
+    baseRef.current = installRoadTiles();
     labelRef.current = null;
   }
 }
