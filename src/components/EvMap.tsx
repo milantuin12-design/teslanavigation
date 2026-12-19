@@ -228,6 +228,46 @@ function currentPositionIcon(heading?: number | null) {
   return L.divIcon({ className: "tesla-gps-marker", html, iconSize: [42, 42], iconAnchor: [21, 21] });
 }
 
+
+function installMapBaseTiles(
+  map: L.Map,
+  mapType: "road" | "satellite",
+  baseRef: { current: L.TileLayer | null },
+  labelRef: { current: L.TileLayer | null },
+) {
+  if (mapType === "satellite") {
+    const satellite = L.tileLayer(
+      "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+      { attribution: "Tiles &copy; Esri, Maxar, Earthstar Geographics", maxZoom: 18 },
+    );
+    satellite.on("tileerror", () => {
+      // Als de satellietserver geen tegels levert, schakel automatisch over
+      // op OpenStreetMap zodat navigatie nooit op een lege kaart blijft staan.
+      if (baseRef.current !== satellite) return;
+      console.warn("[TeslaNavigation] Satellietkaart niet bereikbaar; schakel over op OpenStreetMap.");
+      map.removeLayer(satellite);
+      if (labelRef.current) map.removeLayer(labelRef.current);
+      const fallback = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        attribution: "&copy; OpenStreetMap contributors",
+        maxZoom: 19,
+      }).addTo(map);
+      baseRef.current = fallback;
+      labelRef.current = null;
+    });
+    baseRef.current = satellite.addTo(map);
+    labelRef.current = L.tileLayer(
+      "https://services.arcgisonline.com/arcgis/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}",
+      { attribution: "&copy; Esri Boundaries", maxZoom: 18, pane: "overlayPane", opacity: 0.9 },
+    ).addTo(map);
+  } else {
+    baseRef.current = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      attribution: "&copy; OpenStreetMap contributors",
+      maxZoom: 19,
+    }).addTo(map);
+    labelRef.current = null;
+  }
+}
+
 function escapeHtml(value: string): string {
   return value.replace(/[&<>"]/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[char] || char);
 }
@@ -298,14 +338,11 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
     if (!map) return;
     if (baseTileRef.current) map.removeLayer(baseTileRef.current);
     if (labelTileRef.current) map.removeLayer(labelTileRef.current);
+    baseTileRef.current = null;
     labelTileRef.current = null;
-    if (mapType === "satellite") {
-      baseTileRef.current = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { attribution: 'Tiles &copy; Esri, Maxar, Earthstar Geographics', maxZoom: 18 }).addTo(map);
-      labelTileRef.current = L.tileLayer('https://services.arcgisonline.com/arcgis/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', { attribution: '&copy; Esri Boundaries', maxZoom: 18, pane: 'overlayPane', opacity: 0.9 }).addTo(map);
-    } else {
-      baseTileRef.current = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap contributors', maxZoom: 19 }).addTo(map);
-    }
+    installMapBaseTiles(map, mapType, baseTileRef, labelTileRef);
     if (map.getZoom() !== mapZoom) map.setZoom(mapZoom);
+    window.requestAnimationFrame(() => map.invalidateSize({ animate: false }));
   }, [mapType, mapZoom]);
 
   // Refresh charger colours every 60s zodat openingstijden/beschikbaarheid live is.
@@ -330,12 +367,7 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
       markerZoomAnimation: true,
     });
 
-    if (mapType === "satellite") {
-      baseTileRef.current = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { attribution: 'Tiles &copy; Esri, Maxar, Earthstar Geographics', maxZoom: 18 }).addTo(map);
-      labelTileRef.current = L.tileLayer('https://services.arcgisonline.com/arcgis/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', { attribution: '&copy; Esri Boundaries', maxZoom: 18, pane: 'overlayPane', opacity: 0.9 }).addTo(map);
-    } else {
-      baseTileRef.current = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap contributors', maxZoom: 19 }).addTo(map);
-    }
+    installMapBaseTiles(map, mapType, baseTileRef, labelTileRef);
 
 
     const pauseFollow = () => {
@@ -424,6 +456,7 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
     trafficLayerRef.current.addTo(map);
     priceHighlightRef.current.addTo(map);
     mapRef.current = map;
+    window.requestAnimationFrame(() => map.invalidateSize({ animate: false }));
 
     return () => {
       try { map.remove(); } catch { /* ignore */ }
@@ -1018,6 +1051,31 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
       }
     } catch { /* ignore route rendering errors */ }
   }, [route, routeVariants, selectedRouteType, isNavigating]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    if (!isNavigating || !currentPosition) {
+      if (currentMarkerRef.current) {
+        map.removeLayer(currentMarkerRef.current);
+        currentMarkerRef.current = null;
+      }
+      return;
+    }
+    const position: L.LatLngExpression = [currentPosition.lat, currentPosition.lng];
+    const icon = currentPositionIcon(heading);
+    if (!currentMarkerRef.current) {
+      currentMarkerRef.current = L.marker(position, {
+        icon,
+        interactive: false,
+        keyboard: false,
+        zIndexOffset: 10000,
+      }).addTo(map);
+    } else {
+      currentMarkerRef.current.setLatLng(position);
+      currentMarkerRef.current.setIcon(icon);
+    }
+  }, [currentPosition, heading, isNavigating]);
 
   useEffect(() => {
     const map = mapRef.current;
