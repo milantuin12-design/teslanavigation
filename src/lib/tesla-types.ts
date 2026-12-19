@@ -380,12 +380,12 @@ export interface ChargerFilterState {
   noGarage: boolean;
   noParkingFee: boolean;
   openNow: boolean;
-  country: string;
+  countries: string[];
   search: string;
   minStalls: number;
   maxStalls: number;
   exactStalls: number | null;
-  ownerId: string;
+  ownerIds: string[];
   lowSpeedOnly: boolean;
 }
 
@@ -397,12 +397,12 @@ export const defaultChargerFilters: ChargerFilterState = {
   noGarage: false,
   noParkingFee: false,
   openNow: false,
-  country: '',
+  countries: [],
   search: '',
   minStalls: 0,
   maxStalls: 0,
   exactStalls: null,
-  ownerId: '',
+  ownerIds: [],
   lowSpeedOnly: false,
 };
 
