@@ -750,13 +750,13 @@ function Index() {
     try {
       const saved = typeof window !== "undefined" ? localStorage.getItem("teslanavigation:charger-filters") : null;
       if (!saved) return { ...defaultChargerFilters };
-      const parsed = JSON.parse(saved) as Partial<ChargerFilterState>;
+      const parsed = JSON.parse(saved) as Partial<ChargerFilterState> & { country?: string; ownerId?: string };
       return {
         ...defaultChargerFilters,
         ...parsed,
         // Oude opgeslagen filters en nieuwe meervoudige selecties compatibel houden.
         statuses: (parsed.statuses ?? defaultChargerFilters.statuses).filter((status) => status !== "plan" && status !== "voting"),
-        countries: Array.isArray(parsed.countries) ? parsed.countries : parsed.country ? [parsed.country as unknown as string] : [],
+        countries: Array.isArray(parsed.countries) ? parsed.countries : parsed.country ? [parsed.country] : [],
         ownerIds: Array.isArray(parsed.ownerIds) ? parsed.ownerIds : parsed.ownerId ? [String(parsed.ownerId).normalize("NFKC").trim().replace(/\\s+/g, " ").toLocaleLowerCase("nl-NL")] : [],
       };
     } catch { return { ...defaultChargerFilters }; }
