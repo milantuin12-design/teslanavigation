@@ -978,7 +978,7 @@ export default function InputPanel({
                     min={1}
                     max={200}
                     value={wp.radiusKm}
-                    onChange={e => updateWaypoint(wp.id, { radiusKm: Math.max(1, Number(e.target.value) || 20) })}
+                    onChange={e => updateWaypoint(wp.id, { radiusKm: Math.min(200, Math.max(1, Number(e.target.value) || 20)) })}
                     className="w-16 bg-slate-700 border border-slate-600 rounded px-2 py-1 text-xs text-white"
                   />
                   km van de route
