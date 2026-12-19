@@ -1327,9 +1327,10 @@ function Index() {
   const effectiveKWh100 = autoConsumptionKWh100State ?? (wheelAdjustedBaseConsumption * fallbackTrailerFactor);
   // Zonder route is de door de beheerder ingevulde seizoenspraktijkrange leidend.
   // Na een routeberekening nemen we het volledig gecorrigeerde verbruik over.
-  const fullEnergyRangeKm = Math.max(50, autoRangeKmState != null
-    ? autoRangeKmState
-    : modelRange * fallbackTrailerFactor);
+  // Als er een routeplan is gekozen, is exact diens gevalideerde praktijkrange leidend.
+  // De losse preview mag de navigatie- en route-etappeberekening niet overschrijven.
+  const fullEnergyRangeKm = Math.max(50, plannedPracticalRangeKm
+    ?? (autoRangeKmState != null ? autoRangeKmState : modelRange * fallbackTrailerFactor));
   const availableRange = fullEnergyRangeKm * batteryPercent / 100;
 
   // De kaart leest live uit dezelfde Cloudflare D1-database als het Admin-paneel.
