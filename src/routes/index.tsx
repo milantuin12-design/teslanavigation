@@ -1012,8 +1012,16 @@ function Index() {
       try {
         const estimate = await fetchRouteTollsFn({ data: { segments } }) as RouteTollEstimate;
         return { index, estimate };
-      } catch {
-        return { index, estimate: { known: false, hasTolls: false, amounts: {} } as RouteTollEstimate };
+      } catch (error) {
+        return {
+          index,
+          estimate: {
+            known: false,
+            hasTolls: false,
+            amounts: {},
+            providerMessage: error instanceof Error ? error.message : "Tolraming is tijdelijk niet beschikbaar.",
+          } as RouteTollEstimate,
+        };
       }
     })).then((results) => {
       if (!active) return;
@@ -2976,16 +2984,7 @@ function Index() {
         bases = withinDistance;
       } else {
         const bestDistance = Math.min(...bases.map((base) =>
-          Math.max(...corridors.map((point) => {
-            const routeCoords = base.route.coordinates;
-            if (!routeCoords.length) return Number.POSITIVE_INFINITY;
-            let nearest = Number.POSITIVE_INFINITY;
-            for (let index = 0; index < routeCoords.length; index += 1) {
-              const pointDistance = distanceToRoute(point.lat, point.lng, [routeCoords[Math.max(0, index - 1)], routeCoords[index]]);
-              if (pointDistance < nearest) nearest = pointDistance;
-            }
-            return nearest;
-          })),
+          Math.max(...corridors.map((point) => distanceToRoute(point.lat, point.lng, base.route.coordinates))),
         ));
         const limit = Math.min(...corridors.map((c) => c.radiusKm));
         return {
