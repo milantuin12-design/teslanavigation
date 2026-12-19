@@ -1389,7 +1389,7 @@ export function matchesChargerFilters(charger: Supercharger, filters: ChargerFil
   if (filters.noGarage && charger.inParkingGarage) return false;
   if (filters.noParkingFee && charger.parkingFee) return false;
   if (filters.openNow && !isChargerUsable(charger)) return false;
-  if (filters.country && (charger.country || "").trim().toLocaleLowerCase("nl-NL") !== filters.country.trim().toLocaleLowerCase("nl-NL")) return false;
+  if (filters.countries.length > 0 && !filters.countries.some((country) => (charger.country || "").trim().toLocaleLowerCase("nl-NL") === country.trim().toLocaleLowerCase("nl-NL"))) return false;
   if (filters.search) {
     const normalize = (value: string) => value.normalize("NFKC").trim().toLocaleLowerCase("nl-NL");
     const needle = normalize(filters.search);
