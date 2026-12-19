@@ -152,7 +152,7 @@ jobs:
           import fs from "node:fs";
           const { chargers = [] } = JSON.parse(fs.readFileSync("/tmp/live-superchargers.json", "utf8"));
           const { tariffs = [] } = JSON.parse(fs.readFileSync("src/data/supercharger-tariffs.json", "utf8"));
-          const norm = (v) => String(v ?? "").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+          const norm = (v) => String(v ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
           const isNorway = (v) => ["norway", "noorwegen", "norge"].includes(norm(v));
           const matchesWholePlace = (name, term) => {
             const place = norm(name);
