@@ -137,7 +137,7 @@ function normalizeRouteSteps(rawSteps: unknown, coordinates: [number, number][])
       name: typeof step.name === "string" ? step.name : "",
       ...(typeof step.mode === "string" ? { mode: step.mode } : {}),
       maneuver: {
-        type: typeof step.maneuver?.type === "string" ? step.maneuver.type : "continue",
+        type: step.maneuver?.type === "rotary" ? "roundabout" : typeof step.maneuver?.type === "string" ? step.maneuver.type : "continue",
         ...(typeof step.maneuver?.modifier === "string" ? { modifier: step.maneuver.modifier } : {}),
         ...(Number.isInteger(step.maneuver?.exit) && step.maneuver.exit > 0 ? { exit: step.maneuver.exit } : {}),
         location,
@@ -1555,7 +1555,12 @@ function Index() {
   const watchIdRef = useRef<number | null>(null);
 
   useEffect(() => {
-    if (isNavigating && navigator.geolocation) {
+    if (isNavigating) {
+      if (!navigator.geolocation) {
+        setGpsError(true);
+        console.warn("[TeslaNavigation] Deze browser biedt geen GPS-locatie aan.");
+        return;
+      }
       watchIdRef.current = navigator.geolocation.watchPosition(
         (pos) => {
           setGpsError(false);
@@ -1640,7 +1645,7 @@ function Index() {
       );
     } else {
       if (watchIdRef.current !== null) {
-        navigator.geolocation.clearWatch(watchIdRef.current);
+        navigator.geolocation?.clearWatch(watchIdRef.current);
         watchIdRef.current = null;
       }
       setCurrentPosition(null);
@@ -1657,7 +1662,7 @@ function Index() {
     }
     return () => {
       if (watchIdRef.current !== null) {
-        navigator.geolocation.clearWatch(watchIdRef.current);
+        navigator.geolocation?.clearWatch(watchIdRef.current);
       }
       if (gpsAnimationFrameRef.current !== null) {
         cancelAnimationFrame(gpsAnimationFrameRef.current);
