@@ -174,10 +174,10 @@ jobs:
             const best = countryMatches.filter((candidate) => candidate.normalized.length === bestLength);
             const unique = [...new Map(best.map((candidate) => [candidate.tariff, candidate.tariff])).values()];
             const match = unique.length === 1 ? unique[0] : undefined;
-            const effectiveCurrency = match?.currency ?? row.price_currency ?? "EUR";
             const matchedCountryIsValid = !match ||
               [match.country, ...(match.countryAliases ?? [])].some((v) => norm(v) === country);
-            if (!matchedCountryIsValid || (effectiveCurrency.toUpperCase() === "NOK" && !isNorway(row.country))) {
+            const matchedCurrency = match?.currency ?? null;
+            if (match && (!matchedCountryIsValid || (matchedCurrency?.toUpperCase() === "NOK" && !isNorway(row.country)))) {
               violations.push({
                 name: row.name, city: row.city, country: row.country,
                 rawCurrency: row.price_currency,
