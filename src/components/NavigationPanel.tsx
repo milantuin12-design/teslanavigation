@@ -1,5 +1,5 @@
 import { ArrowUp, ArrowLeft, ArrowRight, RotateCcw, Merge, Flag, Zap, MapPin, X, Compass, Navigation as NavIcon, Clock, ChevronRight, LocateFixed, AlertTriangle } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ChargingStop } from '@/lib/tesla-types';
 import { formatNavigationDistance } from '@/lib/navigation-utils';
 
@@ -8,7 +8,7 @@ interface RouteStep {
   duration: number;
   instruction: string;
   name: string;
-  maneuver: { type: string; modifier?: string; location: [number, number] };
+  maneuver: { type: string; modifier?: string; exit?: number; location: [number, number] };
 }
 interface NavigationPanelProps {
   steps: RouteStep[];
@@ -63,17 +63,20 @@ function getManeuverIcon(type: string, modifier?: string, size = 48): React.Reac
     default: return <ArrowUp size={size} strokeWidth={2.8} className={cls} />;
   }
 }
-function getManeuverText(type: string, modifier?: string, name?: string): string {
+function getManeuverText(type: string, modifier?: string, name?: string, exit?: number, instruction?: string): string {
+  // Gebruik de volledige routerinstructie waar die beschikbaar is. Bij rotondes
+  // tonen we altijd het expliciete afslagnummer uit de manoeuvredata.
+  if (type !== 'roundabout' && instruction?.trim()) return instruction.trim();
   switch (type) {
     case 'turn': return `Sla ${modifier?.includes('left') ? 'linksaf' : modifier?.includes('right') ? 'rechtsaf' : modifier === 'uturn' ? 'om' : 'rechtdoor'}${name ? ` op ${name}` : ''}`;
-    case 'new name': return `Ga verder${name ? ` op ${name}` : ''}`;
-    case 'continue': return `Blijf volgen${name ? ` ${name}` : ''}`;
+    case 'new name': return name ? `Volg de weg ${name}` : 'Blijf op de huidige weg';
+    case 'continue': return name ? `Blijf op ${name}` : 'Rijd rechtdoor';
     case 'merge': return `Voeg in${name ? ` op ${name}` : ''}`;
-    case 'roundabout': return `Neem de rotonde${name ? ` ${name}` : ''}`;
+    case 'roundabout': return `${Number.isInteger(exit) && (exit ?? 0) > 0 ? `Neem de ${exit}e afslag` : 'Neem de afslag'} op de rotonde${name ? ` richting ${name}` : ''}`;
     case 'arrive': return 'Bestemming bereikt';
     case 'depart': return `Vertrek${name ? ` via ${name}` : ''}`;
     case 'fork': return `Houd ${modifier === 'left' ? 'links' : modifier === 'right' ? 'rechts' : 'rechtdoor'} aan${name ? ` richting ${name}` : ''}`;
-    default: return name ? `Volg ${name}` : 'Volg de route';
+    default: return name ? `Volg ${name}` : 'Rijd rechtdoor';
   }
 }
 
@@ -84,6 +87,17 @@ export default function NavigationPanel({
 }: NavigationPanelProps) {
   const [editingBattery, setEditingBattery] = useState(false);
   const [batteryDraft, setBatteryDraft] = useState(currentBattery);
+  const [trafficItemIndex, setTrafficItemIndex] = useState(0);
+  const incidentKey = (trafficIncidents ?? []).map((incident) => incident.id).join("|");
+  const trafficItemCount = (trafficNotice ? 1 : 0) + (trafficIncidents?.length ?? 0);
+  useEffect(() => {
+    setTrafficItemIndex(0);
+    if (trafficItemCount === 0) return;
+    const timer = window.setInterval(() => {
+      setTrafficItemIndex((current) => current + 1 >= trafficItemCount ? -1 : current + 1);
+    }, 8000);
+    return () => window.clearInterval(timer);
+  }, [trafficItemCount, incidentKey, trafficNotice]);
   const currentStep = steps[currentStepIndex];
   const nextStep = steps[currentStepIndex + 1];
   const liveDistance = distanceToNextManeuver ?? currentStep?.distance ?? 0;
@@ -112,8 +126,8 @@ export default function NavigationPanel({
             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-cyan-200/20 bg-cyan-300/10 shadow-inner sm:h-10 sm:w-10">{currentStep ? getManeuverIcon(currentStep.maneuver.type, currentStep.maneuver.modifier, 25) : <LocateFixed size={25} />}</div>
             <div className="min-w-0 flex-1">
               <div className="text-[22px] font-black leading-none tracking-[-.04em] sm:text-[24px]">{formatNavigationDistance(liveDistance)}</div>
-              <div className="mt-1 text-sm font-bold leading-tight sm:text-base">{currentStep ? getManeuverText(currentStep.maneuver.type, currentStep.maneuver.modifier, currentStep.name) : 'Volg de route'}</div>
-              {nextStep && <div className="mt-1 flex items-center gap-1 text-[10px] text-slate-300"><ChevronRight size={13} className="text-cyan-300" /> Daarna: {getManeuverText(nextStep.maneuver.type, nextStep.maneuver.modifier, nextStep.name)}</div>}
+              <div className="mt-1 text-sm font-bold leading-tight sm:text-base">{currentStep ? getManeuverText(currentStep.maneuver.type, currentStep.maneuver.modifier, currentStep.name, currentStep.maneuver.exit, currentStep.instruction) : 'Volg de route'}</div>
+              {nextStep && <div className="mt-1 flex items-center gap-1 text-[10px] text-slate-300"><ChevronRight size={13} className="text-cyan-300" /> Daarna: {getManeuverText(nextStep.maneuver.type, nextStep.maneuver.modifier, nextStep.name, nextStep.maneuver.exit, nextStep.instruction)}</div>}
             </div>
           </div>
         </div>
@@ -148,6 +162,7 @@ export default function NavigationPanel({
             <span><Clock size={11} className="mr-1 inline" />{arrivalClock(destination.etaMin)}</span>
             <span>{formatMin(destination.etaMin)}</span>
             <span><MapPin size={11} className="mr-1 inline" />{formatKm(destination.kmFromHere)}</span>
+            {!nextChargingStop && <span className="font-bold text-emerald-300">Batterij bij aankomst ~{Math.round(destination.arrivalPercent)}%</span>}
           </div>
         </div>}
         {nextChargingStop && <div className="rounded-xl border border-amber-300/25 bg-gradient-to-br from-[#182a3b]/95 via-[#0b1b2b]/95 to-[#07111f]/95 px-2.5 py-2 text-white shadow-[0_10px_30px_rgba(0,0,0,.38)] backdrop-blur-2xl">
