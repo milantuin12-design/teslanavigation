@@ -2406,12 +2406,8 @@ function Index() {
       // Als de router daardoor buiten een corridor komt, dwing de corridorpunten
       // als extra tussenpunten af en controleer daarna opnieuw de echte geometrie.
       const corridorWaypoints = extraWaypoints.filter((point) => point.corridor);
-      const chargingAndViaWaypoints = [
-        ...extraWaypoints
-          .filter((point) => !point.corridor && point.chargeMode !== "forced" && !point.charge)
-          .map((point) => [point.lng, point.lat] as [number, number]),
-        ...result.stops.map((stop) => [stop.charger.lng, stop.charger.lat] as [number, number]),
-      ];
+      // finalWaypoints is already sorted in travel order along the original route.
+      const chargingAndViaWaypoints = finalWaypoints;
       const satisfiesAllCorridors = (candidate: { route: RouteResult; steps: RouteStep[] } | null) =>
         !!candidate && corridorWaypoints.every((point) => passesCorridor(candidate.route.coordinates, {
           lat: point.lat, lng: point.lng, radiusKm: point.radiusKm,
