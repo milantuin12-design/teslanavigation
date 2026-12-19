@@ -2150,7 +2150,7 @@ function Index() {
     // Dezelfde correctie als de zichtbare bereik-preview: admin-praktijkrange
     // gedeeld door alle routegebonden verbruiksfactoren (weer, snelheid, hoogte,
     // aanhanger en voertuigextra's). Deze waarde stuurt ook de laadstopplanner.
-    const practicalRangeKm = Math.max(50, modelRange / Math.max(0.5, consumptionKWh100 / selectedBaseConsumption));
+    const practicalRangeKm = Math.max(50, modelRange / Math.max(0.5, consumptionKWh100 / selectedBaseConsumption)); // gedeeld met de getoonde praktijkrange
     setAutoConsumption(auto.kWh100);
     setAutoConsumptionState(consumptionKWh100);
     setRouteWeather(weather);
