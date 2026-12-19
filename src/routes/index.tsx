@@ -304,6 +304,8 @@ async function fetchValhallaRoutes(
 
 interface RoutePlan {
   routeLabel?: string;
+  /** Exacte 100%-praktijkrange waarmee alle laad-etappes zijn gevalideerd. */
+  practicalRangeKm?: number;
   route: RouteResult;
   steps: RouteStep[];
   stops: ChargingStop[];
@@ -1213,6 +1215,7 @@ function Index() {
   const [focusCoord, setFocusCoord] = useState<{ lat: number; lng: number } | null>(null);
 
   const [chargingStops, setChargingStops] = useState<ChargingStop[]>([]);
+  const [plannedPracticalRangeKm, setPlannedPracticalRangeKm] = useState<number | null>(null);
   const [arrivalPercent, setArrivalPercent] = useState<number | null>(null);
   const [routeSteps, setRouteSteps] = useState<RouteStep[]>([]);
   const [isCalculating, setIsCalculating] = useState(false);
@@ -2650,6 +2653,7 @@ function Index() {
     }
     return {
       route: { ...finalResult.route, trafficDelayMin: finalResult.route.trafficDelayMin ?? base.route.trafficDelayMin, trafficSegments: finalResult.route.trafficSegments ?? base.route.trafficSegments },
+      practicalRangeKm,
       steps: finalResult.steps,
       stops: fixedStops,
       arrivalPercent: calculatedArrivalPercent,
@@ -2659,6 +2663,10 @@ function Index() {
 
   const applyPlan = useCallback((index: number, plan: RoutePlan) => {
     setSelectedRouteIndex(index);
+    const planRange = Number(plan.practicalRangeKm);
+    const validatedRange = Number.isFinite(planRange) && planRange > 0 ? planRange : null;
+    setPlannedPracticalRangeKm(validatedRange);
+    if (validatedRange !== null) setAutoRangeKmState(Math.round(validatedRange));
     setRoute(plan.route);
     setRouteSteps(plan.steps);
     setChargingStops(plan.stops);
@@ -3011,7 +3019,7 @@ function Index() {
     if (!route) return;
     setLiveBattery(batteryPercent);
     setNavStartBattery(batteryPercent);
-    navFullRangeKmRef.current = fullEnergyRangeKm;
+    navFullRangeKmRef.current = plannedPracticalRangeKm ?? fullEnergyRangeKm;
     setNavConsumedPercent(0);
     setNavConsumptionKWh100(null);
     navLastProjectedKmRef.current = null;
@@ -3023,7 +3031,7 @@ function Index() {
     setRouteChangedAt(null);
     setActiveChargingStop(null);
     chargedStopKeysRef.current = new Set();
-  }, [route, batteryPercent, fullEnergyRangeKm]);
+  }, [route, batteryPercent, fullEnergyRangeKm, plannedPracticalRangeKm]);
 
   const handleStopNavigation = useCallback(() => {
     navigationStartedAtRef.current = null;
