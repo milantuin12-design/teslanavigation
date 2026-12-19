@@ -54,6 +54,7 @@ import {
   effectiveChargeSpeedKw,
   distanceToRoute,
   distanceToRouteNear,
+  passesCorridor,
   projectOntoRoute,
   projectOntoRouteNear,
   haversineDistance,
@@ -2386,8 +2387,56 @@ function Index() {
         finalResult = base;
       }
     } else if (hasCorridors) {
-      // Bij 'langs punt' behouden we de gekozen corridor-route exact.
-      finalResult = base;
+      // Ook bij "Langs punt" moet de definitieve autoroute alle laadstops bevatten.
+      // Vraag eerst een route via de normale via-punten en gekozen Superchargers.
+      // Als de router daardoor buiten een corridor komt, dwing de corridorpunten
+      // als extra tussenpunten af en controleer daarna opnieuw de echte geometrie.
+      const corridorWaypoints = extraWaypoints.filter((point) => point.corridor);
+      const chargingAndViaWaypoints = [
+        ...extraWaypoints
+          .filter((point) => !point.corridor && point.chargeMode !== "forced" && !point.charge)
+          .map((point) => [point.lng, point.lat] as [number, number]),
+        ...result.stops.map((stop) => [stop.charger.lng, stop.charger.lat] as [number, number]),
+      ];
+      const satisfiesAllCorridors = (candidate: { route: RouteResult; steps: RouteStep[] } | null) =>
+        !!candidate && corridorWaypoints.every((point) => passesCorridor(candidate.route.coordinates, {
+          lat: point.lat, lng: point.lng, radiusKm: point.radiusKm,
+        }));
+
+      let directions = await fetchRouteWithInstructions(
+        [fromCoord.lng, fromCoord.lat],
+        [toCoord.lng, toCoord.lat],
+        chargingAndViaWaypoints,
+        0,
+      );
+
+      if (!satisfiesAllCorridors(directions)) {
+        const orderedForcedWaypoints = [
+          ...chargingAndViaWaypoints.map((point) => ({
+            point,
+            km: projectOntoRoute(point[1], point[0], base.route.coordinates, base.route.ferrySegments).km,
+          })),
+          ...corridorWaypoints.map((point) => ({
+            point: [point.lng, point.lat] as [number, number],
+            km: projectOntoRoute(point.lat, point.lng, base.route.coordinates, base.route.ferrySegments).km,
+          })),
+        ].sort((a, b) => a.km - b.km).map((entry) => entry.point);
+
+        directions = await fetchRouteWithInstructions(
+          [fromCoord.lng, fromCoord.lat],
+          [toCoord.lng, toCoord.lat],
+          orderedForcedWaypoints,
+          0,
+        );
+      }
+
+      if (!satisfiesAllCorridors(directions)) {
+        routePlanFailureReasonsRef.current.push(
+          "De definitieve route kon niet tegelijk langs alle ingestelde punten én de gekozen laadstops worden geleid. De route is daarom niet getoond.",
+        );
+        return null;
+      }
+      finalResult = directions;
     } else {
       const finalWaypoints = [
         ...extraWaypoints.filter((point) => !point.corridor && point.chargeMode !== "forced" && !point.charge).map((point) => [point.lng, point.lat] as [number, number]),
@@ -2440,6 +2489,17 @@ function Index() {
         !Number.isFinite(finalResult.route.totalTimeMin) || finalResult.route.totalTimeMin <= 0) {
       // Een ontbrekende of onmogelijke providerafstand mag nooit als route worden getoond.
       routePlanFailureReasonsRef.current.push("De routeprovider gaf geen geldige, realistische routeafstand terug.");
+      return null;
+    }
+    const missedCorridors = extraWaypoints.filter((point) =>
+      point.corridor && !passesCorridor(finalResult!.route.coordinates, {
+        lat: point.lat, lng: point.lng, radiusKm: point.radiusKm,
+      }),
+    );
+    if (missedCorridors.length > 0) {
+      routePlanFailureReasonsRef.current.push(
+        `De definitieve route komt niet binnen de ingestelde afstand van ${missedCorridors.map((point) => point.label || "een Langs-punt").join(", ")}.`,
+      );
       return null;
     }
 
@@ -2867,14 +2927,32 @@ function Index() {
       // via de punten zelf aan; maak geen kunstmatige routes die er juist
       // bewust ver vandaan lopen.
       const normalRoutesWithinDistance = bases.filter((base) =>
-        corridors.every((c) => distanceToRoute(c.lat, c.lng, base.route.coordinates) <= c.radiusKm),
+        corridors.every((point) => passesCorridor(base.route.coordinates, {
+          lat: point.lat, lng: point.lng, radiusKm: point.radiusKm,
+        })),
       );
       if (normalRoutesWithinDistance.length > 0) {
         bases = normalRoutesWithinDistance;
       } else {
         const corridorVia = corridors.map((point) => [point.lng, point.lat] as [number, number]);
         const viaRoutes = await fetchRouteAlternatives(startPoint, endPoint, [...normalVia, ...corridorVia]);
-        bases = [...bases, ...viaRoutes];
+        const validViaRoutes = viaRoutes.filter((base) =>
+          corridors.every((point) => passesCorridor(base.route.coordinates, {
+            lat: point.lat, lng: point.lng, radiusKm: point.radiusKm,
+          })),
+        );
+        if (validViaRoutes.length > 0) {
+          bases = [...bases, ...validViaRoutes];
+        } else {
+          const forcedRoute = await fetchRouteWithInstructions(startPoint, endPoint, [...normalVia, ...corridorVia]);
+          if (forcedRoute && corridors.every((point) => passesCorridor(forcedRoute.route.coordinates, {
+            lat: point.lat, lng: point.lng, radiusKm: point.radiusKm,
+          }))) {
+            bases = [forcedRoute];
+          } else {
+            bases = [...bases, ...viaRoutes];
+          }
+        }
       }
       // Een corridorroute is een eigen samengestelde route en mag niet
       // worden overschreven door een vooraf samengestelde speciale kandidaat.
@@ -2890,13 +2968,24 @@ function Index() {
     // Routes die ook maar één ingestelde minimale afstand onderschrijden vallen af.
     if (corridors.length > 0) {
       const withinDistance = bases.filter((base) =>
-        corridors.every((c) => distanceToRoute(c.lat, c.lng, base.route.coordinates) <= c.radiusKm),
+        corridors.every((point) => passesCorridor(base.route.coordinates, {
+          lat: point.lat, lng: point.lng, radiusKm: point.radiusKm,
+        })),
       );
       if (withinDistance.length > 0) {
         bases = withinDistance;
       } else {
         const bestDistance = Math.min(...bases.map((base) =>
-          Math.max(...corridors.map((c) => distanceToRoute(c.lat, c.lng, base.route.coordinates))),
+          Math.max(...corridors.map((point) => {
+            const routeCoords = base.route.coordinates;
+            if (!routeCoords.length) return Number.POSITIVE_INFINITY;
+            let nearest = Number.POSITIVE_INFINITY;
+            for (let index = 0; index < routeCoords.length; index += 1) {
+              const pointDistance = distanceToRoute(point.lat, point.lng, [routeCoords[Math.max(0, index - 1)], routeCoords[index]]);
+              if (pointDistance < nearest) nearest = pointDistance;
+            }
+            return nearest;
+          })),
         ));
         const limit = Math.min(...corridors.map((c) => c.radiusKm));
         return {
