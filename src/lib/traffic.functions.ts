@@ -394,6 +394,25 @@ let photonRequestQueue: Promise<void> = Promise.resolve();
 let nextPhotonRequestAt = 0;
 const photonPlaceCache = new Map<string, string | null | Promise<string | null>>();
 
+// OpenVan documents a 20-requests-per-minute public limit. Keep a little
+// headroom between route estimates, even when several route options finish
+// geocoding at the same time.
+let openVanRequestQueue: Promise<void> = Promise.resolve();
+let nextOpenVanRequestAt = 0;
+
+function queueOpenVanRequest<T>(request: () => Promise<T>): Promise<T> {
+  const queued = openVanRequestQueue.then(async () => {
+    const waitMs = Math.max(0, nextOpenVanRequestAt - Date.now());
+    if (waitMs > 0) {
+      await new Promise<void>((resolve) => globalThis.setTimeout(resolve, waitMs));
+    }
+    nextOpenVanRequestAt = Date.now() + 3200;
+    return request();
+  });
+  openVanRequestQueue = queued.then(() => undefined, () => undefined);
+  return queued;
+}
+
 function queuePhotonRequest<T>(request: () => Promise<T>): Promise<T> {
   const queued = photonRequestQueue.then(async () => {
     const waitMs = Math.max(0, nextPhotonRequestAt - Date.now());
@@ -434,8 +453,9 @@ async function reverseGeocodeTollPoint(point: [number, number]): Promise<string 
       const locality = properties.city || properties.town || properties.village ||
         properties.municipality || properties.county || properties.name || properties.state;
       const country = properties.country;
-      if (locality && country) return `${locality}, ${country}`;
-      return locality || country || null;
+      // Do not turn a country-only reverse lookup into an invented capital-city
+      // waypoint; that would estimate toll for a different route.
+      return locality && country ? `${locality}, ${country}` : null;
     } catch {
       return null;
     }
@@ -507,7 +527,7 @@ export const fetchRouteTollEstimate = createServerFn({ method: "POST" })
       url.searchParams.set("locale", "en");
       url.searchParams.set("source", "teslanavigation.milantuin12.workers.dev");
       try {
-        const response = await fetchTollWithTimeout(url, 18000);
+        const response = await queueOpenVanRequest(() => fetchTollWithTimeout(url, 18000));
         if (!response.ok) {
           const detail = await response.text().catch(() => "");
           return {
