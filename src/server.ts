@@ -473,7 +473,7 @@ export default {
           || !input.changes || typeof input.changes !== "object" || Array.isArray(input.changes)) {
           return jsonResponse({ error: "Ongeldige bulk-wijziging." }, 400);
         }
-        const allowed = new Set(["country","province","max_speed_kw","versions","trailer_friendly","is_available","parking_fee","in_parking_garage","low_speed","published","notes","reopen_at","status","owner_id","owner_name","price_blocks","price_currency","parking_fee_amount","parking_free_minutes","parking_per_minutes","parking_per_euro"]);
+        const allowed = new Set(["country","province","max_speed_kw","versions","trailer_friendly","is_available","parking_fee","in_parking_garage","low_speed","published","notes","reopen_at","status","owner_id","owner_name","price_blocks","price_currency","price_per_kwh","price_per_kwh_peak","peak_hours","parking_fee_amount","parking_free_minutes","parking_per_minutes","parking_per_euro"]);
         const jsonFields = new Set(["versions","price_blocks"]);
         const boolFields = new Set(["trailer_friendly","is_available","parking_fee","in_parking_garage","low_speed","published"]);
         const rawChanges = input.changes as Record<string, unknown>;
