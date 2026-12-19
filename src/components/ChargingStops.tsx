@@ -329,7 +329,7 @@ export default function ChargingStops({ stops, allChargers = [], holidayMode = f
       const midpoint = (fromKm + toKm) / 2;
       return <LegRow key={key} fromLabel={fromLabel} toLabel={toLabel} km={km}
         kWh={k100 ? (km / 100) * k100 : null}
-        rangeKm={fullRange ? Math.round((fromPct / 100) * fullRange) : null}
+        rangeKm={fullRange ? Math.max(0, Math.round(((fromPct - toPct) / 100) * fullRange)) : null}
         from={Math.round(fromPct)} to={Math.round(toPct)} climbInfo={climb(elevation, total, fromKm, toKm)}
         temperatureC={weather?.temperatureSegments?.length ? weather.temperatureSegments.reduce((best, point) => Math.abs(point.km - midpoint) < Math.abs(best.km - midpoint) ? point : best).tempC : weather?.tempC ?? null}
         segmentWeather={weather?.weatherSegments?.length ? weather.weatherSegments.reduce((best, point) => Math.abs(point.km - midpoint) < Math.abs(best.km - midpoint) ? point : best) : null} />;
