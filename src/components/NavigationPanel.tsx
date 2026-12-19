@@ -85,7 +85,7 @@ function getManeuverText(type: string, modifier?: string, name?: string, exit?: 
 export default function NavigationPanel({
   steps, currentStepIndex, distanceToNextManeuver, nextChargingStop, destination,
   currentBattery, currentConsumptionKWh100, onConsumptionSubmit, estimatedBattery, onBatteryChange, onStop, headingUp, rangeWarning,
-  onToggleHeadingUp, routeChangedStops, currentSpeedKmh, hasGps, gpsError, trafficDelayMin, trafficIncidents,
+  onToggleHeadingUp, routeChangedStops, currentSpeedKmh, hasGps, gpsError, trafficIncidents,
 }: NavigationPanelProps) {
   const [editingBattery, setEditingBattery] = useState(false);
   const [batteryDraft, setBatteryDraft] = useState(currentBattery);
@@ -115,7 +115,7 @@ export default function NavigationPanel({
       setTrafficItemIndex((current) => (current + 1) % trafficItemCount);
     }, 8000);
     return () => window.clearInterval(timer);
-  }, [trafficItemCount, incidentKey, trafficNotice]);
+  }, [trafficItemCount, incidentKey]);
   const currentStep = steps[currentStepIndex];
   const nextStep = steps[currentStepIndex + 1];
   const liveDistance = distanceToNextManeuver ?? currentStep?.distance ?? 0;
