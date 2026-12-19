@@ -2688,6 +2688,20 @@ function Index() {
       };
     }
 
+    // Controleer na iedere correctie én eventuele Files-herroutering opnieuw
+    // of de allerlaatste route binnen alle Langs-punt-corridors blijft.
+    const corridorsMissedAfterCorrection = extraWaypoints.filter((point) =>
+      point.corridor && !passesCorridor(finalResult!.route.coordinates, {
+        lat: point.lat, lng: point.lng, radiusKm: point.radiusKm,
+      }),
+    );
+    if (corridorsMissedAfterCorrection.length > 0) {
+      routePlanFailureReasonsRef.current.push(
+        "De laatste routeaanpassing kwam buiten een of meer Langs-punt-afstanden. Deze route is niet als haalbaar getoond.",
+      );
+      return null;
+    }
+
     // Uitsluitend op verbruik: bereik = bruikbare kWh / kWh per km.
     const fullRange = practicalRangeKm;
     const batteryKWh = batteryCapacityOverride ?? packKWh;
