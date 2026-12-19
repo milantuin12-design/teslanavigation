@@ -754,8 +754,10 @@ function Index() {
       return {
         ...defaultChargerFilters,
         ...parsed,
-        // Oude opgeslagen filters mogen verwijderde Plan- en Voting-statussen niet terugzetten.
+        // Oude opgeslagen filters en nieuwe meervoudige selecties compatibel houden.
         statuses: (parsed.statuses ?? defaultChargerFilters.statuses).filter((status) => status !== "plan" && status !== "voting"),
+        countries: Array.isArray(parsed.countries) ? parsed.countries : parsed.country ? [parsed.country as unknown as string] : [],
+        ownerIds: Array.isArray(parsed.ownerIds) ? parsed.ownerIds : parsed.ownerId ? [String(parsed.ownerId).normalize("NFKC").trim().replace(/\\s+/g, " ").toLocaleLowerCase("nl-NL")] : [],
       };
     } catch { return { ...defaultChargerFilters }; }
   });
