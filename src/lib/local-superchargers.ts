@@ -55,7 +55,11 @@ function withBundledTariff(row: LocalRow, tariffs: any[]): LocalRow {
   const countryMatches = candidates.filter(({ tariff }) =>
     [tariff.country, ...(tariff.countryAliases ?? [])]
       .some((value: string) => normalizeTariffMatch(value) === country));
-  const preferred = countryMatches.length ? countryMatches : candidates;
+  // Een locatienaam alleen is nooit genoeg: korte termen zoals "Ål" kunnen
+  // toevallig in plaatsnamen in andere landen voorkomen. Zonder expliciete
+  // landmatch blijft de originele D1-prijs leidend.
+  if (countryMatches.length === 0) return row;
+  const preferred = countryMatches;
   const bestLength = Math.max(0, ...preferred.map((candidate) => candidate.normalized.length));
   const best = preferred.filter((candidate) => candidate.normalized.length === bestLength);
   const unique = [...new Map(best.map((candidate) => [JSON.stringify(candidate.tariff), candidate.tariff])).values()];
