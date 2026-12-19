@@ -1238,6 +1238,7 @@ function Index() {
   const navLastProjectedKmRef = useRef<number | null>(null);
   const navLastRouteIndexRef = useRef<number | null>(null);
   const batteryRerouteCooldownRef = useRef(0);
+  const navigationStartedAtRef = useRef<number | null>(null);
   const [routeChangedAt, setRouteChangedAt] = useState<number | null>(null);
   const [routeChangedStops, setRouteChangedStops] = useState<ChargingStop[] | null>(null);
   const [activeChargingStop, setActiveChargingStop] = useState<ChargingStop | null>(null);
@@ -2265,7 +2266,7 @@ function Index() {
     }
     const minus5Result = calculateChargingStopsWithAccessibilityPreference(base.route, { ...calcOpts, batteryPercent: Math.max(0, fromBattery - 5) });
     const plus5Result = calculateChargingStopsWithAccessibilityPreference(base.route, { ...calcOpts, batteryPercent: Math.min(100, fromBattery + 5) });
-    const whatIf = {
+    let whatIf = {
       minus5: { reachable: !minus5Result.unreachable, arrivalPercent: minus5Result.arrivalPercent, stops: minus5Result.stops.length },
       plus5: { reachable: !plus5Result.unreachable, arrivalPercent: plus5Result.arrivalPercent, stops: plus5Result.stops.length },
     };
@@ -2436,6 +2437,141 @@ function Index() {
       // Een ontbrekende of onmogelijke providerafstand mag nooit als route worden getoond.
       routePlanFailureReasonsRef.current.push("De routeprovider gaf geen geldige, realistische routeafstand terug.");
       return null;
+    }
+
+    // De definitieve route kan langer worden dan de eerste route doordat alle
+    // laadstations en tussenpunten als echte routeringspunten worden toegevoegd.
+    // Herbereken laadstops daarom op de definitieve geometrie en bouw de route
+    // opnieuw op totdat dezelfde laadstations ook op die route haalbaar zijn.
+    // Veerbootroutes worden hieronder apart behandeld; hun twee rijsegmenten
+    // mogen niet als één doorlopende autoroute worden gerouteerd.
+    if (!finalResult.route.ferrySegments?.length) {
+      const chargerKey = (stops: ChargingStop[]) => stops
+        .map((stop) => stop.charger.id ?? `${stop.charger.name}:${stop.charger.lat.toFixed(4)},${stop.charger.lng.toFixed(4)}`)
+        .join("|");
+      let plannedStopKey = chargerKey(result.stops);
+      let converged = false;
+
+      for (let correction = 0; correction < 4; correction += 1) {
+        const forcedStopsOnRoute = (calcOpts.forcedStops ?? []).map((stop) => ({
+          ...stop,
+          routeKm: projectOntoRoute(
+            stop.charger.lat,
+            stop.charger.lng,
+            finalResult!.route.coordinates,
+            finalResult!.route.ferrySegments,
+          ).km,
+        }));
+        const validated = calculateChargingStopsWithAccessibilityPreference(finalResult.route, {
+          ...calcOpts,
+          forcedStops: forcedStopsOnRoute,
+        });
+        if (validated.unreachable) {
+          routePlanFailureReasonsRef.current.push(
+            validated.reason || "De definitieve route heeft geen volledig haalbare laadstopvolgorde.",
+          );
+          return null;
+        }
+
+        result = validated;
+        const validatedKey = chargerKey(validated.stops);
+        if (validatedKey === plannedStopKey) {
+          converged = true;
+          break;
+        }
+        // Na drie route-aanpassingen nog één keer controleren; geen route tonen
+        // waarvan de laadstopvolgorde niet aantoonbaar stabiel en haalbaar is.
+        if (correction === 3) break;
+
+        const rerouteWaypoints = [
+          ...extraWaypoints
+            .filter((point) => point.chargeMode !== "forced" && !point.charge)
+            .map((point) => ({
+              point: [point.lng, point.lat] as [number, number],
+              km: projectOntoRoute(point.lat, point.lng, finalResult!.route.coordinates, finalResult!.route.ferrySegments).km,
+            })),
+          ...validated.stops.map((stop) => ({
+            point: [stop.charger.lng, stop.charger.lat] as [number, number],
+            km: projectOntoRoute(stop.charger.lat, stop.charger.lng, finalResult!.route.coordinates, finalResult!.route.ferrySegments).km,
+          })),
+        ].sort((a, b) => a.km - b.km).map((entry) => entry.point);
+
+        const directions = await fetchRouteWithInstructions(
+          [fromCoord.lng, fromCoord.lat],
+          [toCoord.lng, toCoord.lat],
+          rerouteWaypoints,
+          0,
+        );
+        if (!directions) {
+          routePlanFailureReasonsRef.current.push(
+            "De route kon niet opnieuw worden opgebouwd via de automatisch gekozen haalbare laadstops.",
+          );
+          return null;
+        }
+
+        let correctedRoute = directions;
+        if (useLiveTraffic) {
+          const trafficReroute = await fetchTrafficRoutesFn({ data: {
+            origin: fromCoord,
+            destination: toCoord,
+            waypoints: rerouteWaypoints.slice(0, 20).map(([lng, lat]) => ({ lat, lng })),
+            routeCoordinates: directions.route.coordinates,
+            baseDistanceKm: directions.route.totalDistanceKm,
+            baseTimeMin: Math.max(1, directions.route.totalTimeMin),
+            avoidHighways: false,
+            alternatives: false,
+          }}).then((routes) => routes?.[0] ?? null).catch((error: unknown) => {
+            setTrafficProviderError(error instanceof Error ? error.message : "Files konden niet opnieuw worden gecontroleerd.");
+            return null;
+          });
+          if (trafficReroute) {
+            setTrafficProviderError(null);
+            correctedRoute = {
+              route: {
+                coordinates: trafficReroute.coordinates,
+                totalDistanceKm: trafficReroute.totalDistanceKm,
+                totalTimeMin: trafficReroute.totalTimeMin,
+                trafficDelayMin: trafficReroute.delayMin,
+                trafficSegments: trafficReroute.slowSegments,
+              },
+              steps: directions.steps,
+            };
+          }
+        }
+
+        finalResult = correctedRoute;
+        plannedStopKey = validatedKey;
+      }
+
+      if (!converged) {
+        routePlanFailureReasonsRef.current.push(
+          "De laadstoproute bleef veranderen nadat extra Superchargers waren ingevoegd. De onzekere route is niet getoond; probeer een andere routevariant.",
+        );
+        return null;
+      }
+
+      const finalForcedStops = (calcOpts.forcedStops ?? []).map((stop) => ({
+        ...stop,
+        routeKm: projectOntoRoute(
+          stop.charger.lat,
+          stop.charger.lng,
+          finalResult!.route.coordinates,
+          finalResult!.route.ferrySegments,
+        ).km,
+      }));
+      const finalCalcOpts = { ...calcOpts, forcedStops: finalForcedStops };
+      const finalMinus5 = calculateChargingStopsWithAccessibilityPreference(finalResult.route, {
+        ...finalCalcOpts,
+        batteryPercent: Math.max(0, fromBattery - 5),
+      });
+      const finalPlus5 = calculateChargingStopsWithAccessibilityPreference(finalResult.route, {
+        ...finalCalcOpts,
+        batteryPercent: Math.min(100, fromBattery + 5),
+      });
+      whatIf = {
+        minus5: { reachable: !finalMinus5.unreachable, arrivalPercent: finalMinus5.arrivalPercent, stops: finalMinus5.stops.length },
+        plus5: { reachable: !finalPlus5.unreachable, arrivalPercent: finalPlus5.arrivalPercent, stops: finalPlus5.stops.length },
+      };
     }
 
     // Uitsluitend op verbruik: bereik = bruikbare kWh / kWh per km.
@@ -2855,6 +2991,7 @@ function Index() {
     navLastProjectedKmRef.current = null;
     navLastRouteIndexRef.current = null;
     setHeadingUp(true);
+    navigationStartedAtRef.current = Date.now();
     setIsNavigating(true);
     setRouteChangedStops(null);
     setRouteChangedAt(null);
@@ -2863,6 +3000,7 @@ function Index() {
   }, [route, batteryPercent, fullEnergyRangeKm]);
 
   const handleStopNavigation = useCallback(() => {
+    navigationStartedAtRef.current = null;
     setIsNavigating(false);
     navFullRangeKmRef.current = null;
     setHeadingUp(false);
@@ -3197,7 +3335,12 @@ function Index() {
     // de ingestelde veiligheidsreserve zakt — dus ruim vóór 0%.
     const batteryRisk = batteryNow < requiredPercent ||
       Boolean(navInfo.nextCharging && navInfo.nextCharging.arrivalPercent < chargerArrivalTarget);
-    const cooldownReady = Date.now() - batteryRerouteCooldownRef.current > 15_000;
+    // De complete route is vóór Start al op alle laad-etappes gevalideerd.
+    // Geef de GPS-/batterijschatting na het starten even tijd om te stabiliseren;
+    // echte omleidingen door een routeafwijking of gesloten lader blijven actief.
+    const navigationSettled = navigationStartedAtRef.current !== null &&
+      Date.now() - navigationStartedAtRef.current > 45_000;
+    const cooldownReady = navigationSettled && Date.now() - batteryRerouteCooldownRef.current > 15_000;
     const shouldReroute = cooldownReady && (canSkip || batteryRisk);
     if (shouldReroute) {
       isReroutingRef.current = true;
