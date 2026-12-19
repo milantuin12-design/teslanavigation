@@ -1230,6 +1230,7 @@ function Index() {
   const [chargerRevision, setChargerRevision] = useState(0);
   const [navStartBattery, setNavStartBattery] = useState<number>(80);
   const [navConsumedPercent, setNavConsumedPercent] = useState(0);
+  const [navConsumptionKWh100, setNavConsumptionKWh100] = useState<number | null>(null);
   const navLastProjectedKmRef = useRef<number | null>(null);
   const navLastRouteIndexRef = useRef<number | null>(null);
   const batteryRerouteCooldownRef = useRef(0);
@@ -2823,6 +2824,7 @@ function Index() {
     setNavStartBattery(batteryPercent);
     navFullRangeKmRef.current = fullEnergyRangeKm;
     setNavConsumedPercent(0);
+    setNavConsumptionKWh100(null);
     navLastProjectedKmRef.current = null;
     navLastRouteIndexRef.current = null;
     setHeadingUp(true);
@@ -2864,7 +2866,11 @@ function Index() {
   // Een preview-/weersupdate tijdens het rijden mag het actuele aankomstpercentage
   // niet plotseling omhoog of omlaag laten springen.
   const navFullRangeKmRef = useRef<number | null>(null);
-  const fullRangeKmActive = navFullRangeKmRef.current ?? fullEnergyRangeKm;
+  // Een tijdens het rijden opgegeven werkelijk verbruik geldt vanaf dat moment
+  // voor alle resterende kilometers; reeds verbruikte accu blijft behouden.
+  const fullRangeKmActive = navConsumptionKWh100 && navConsumptionKWh100 > 0
+    ? Math.max(50, (packKWh / navConsumptionKWh100) * 100)
+    : navFullRangeKmRef.current ?? fullEnergyRangeKm;
   useEffect(() => {
     if (!isNavigating || !positionProj || !route) {
       navLastProjectedKmRef.current = null;
@@ -3774,6 +3780,11 @@ function Index() {
             destination={navInfo?.destination ?? null}
             rangeWarning={navInfo?.rangeWarning ?? null}
             currentBattery={liveBattery}
+            currentConsumptionKWh100={navConsumptionKWh100 ?? effectiveKWh100}
+            onConsumptionSubmit={(value) => {
+              setNavConsumptionKWh100(value);
+              toast.success(`Verbruik bijgewerkt naar ${value.toFixed(1).replace(".", ",")} kWh/100 km. Aankomstpercentage wordt aangepast.`);
+            }}
             estimatedBattery={estimatedBattery}
             onBatteryChange={setLiveBattery}
             onStop={handleStopNavigation}
