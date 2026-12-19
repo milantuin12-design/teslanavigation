@@ -2468,10 +2468,10 @@ function Index() {
     // route met alle laadstops kan langer zijn. Valideer daarom opnieuw de
     // werkelijke afstanden op de definitieve route; anders kan een onhaalbaar
     // traject (bijv. 319 km bij 80% -> 5%) toch als haalbaar worden getoond.
-    const unsafeStop = fixedStops.find((stop) => stop.batteryBefore < minSafetyPercent);
+    const unsafeStop = fixedStops.find((stop) => stop.batteryBefore < chargerArrivalTarget);
     if (unsafeStop) {
       routePlanFailureReasonsRef.current.push(
-        `De definitieve route naar ${unsafeStop.charger.name} vereist meer dan de beschikbare accu: aankomst ${unsafeStop.batteryBefore}% (minimum ${minSafetyPercent}%).`,
+        `De definitieve route naar ${unsafeStop.charger.name} vereist meer dan de beschikbare accu: aankomst ${unsafeStop.batteryBefore}% (minimum ${chargerArrivalTarget}%).`,
       );
       return null;
     }
