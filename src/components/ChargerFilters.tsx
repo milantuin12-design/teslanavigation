@@ -245,7 +245,7 @@ export default function ChargerFilters({ filters, onChange, chargers, visibleCou
             <MultiSelectFilter
               label="Eigenaar"
               allLabel={`Alle eigenaren (${ownerGroups.length})`}
-              options={ownerGroups}
+              options={ownerGroups.map((owner) => ({ value: owner.id, label: owner.name }))}
               value={filters.ownerIds}
               onChange={(ownerIds) => onChange({ ...filters, ownerIds })}
               className="w-full"
