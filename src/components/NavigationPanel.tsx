@@ -18,6 +18,8 @@ interface NavigationPanelProps {
   destination: { kmFromHere: number; etaMin: number; arrivalPercent: number } | null;
   rangeWarning: string | null;
   currentBattery: number;
+  currentConsumptionKWh100: number;
+  onConsumptionSubmit: (value: number) => void;
   estimatedBattery: number | null;
   onBatteryChange: (pct: number) => void;
   onStop: () => void;
@@ -82,12 +84,28 @@ function getManeuverText(type: string, modifier?: string, name?: string, exit?: 
 
 export default function NavigationPanel({
   steps, currentStepIndex, distanceToNextManeuver, nextChargingStop, destination,
-  currentBattery, estimatedBattery, onBatteryChange, onStop, headingUp, rangeWarning,
+  currentBattery, currentConsumptionKWh100, onConsumptionSubmit, estimatedBattery, onBatteryChange, onStop, headingUp, rangeWarning,
   onToggleHeadingUp, routeChangedStops, currentSpeedKmh, hasGps, gpsError, trafficNotice, trafficDelayMin, trafficIncidents,
 }: NavigationPanelProps) {
   const [editingBattery, setEditingBattery] = useState(false);
   const [batteryDraft, setBatteryDraft] = useState(currentBattery);
+  const [consumptionPromptOpen, setConsumptionPromptOpen] = useState(false);
+  const [consumptionDraft, setConsumptionDraft] = useState(String(Math.round(currentConsumptionKWh100 * 10) / 10));
+  const [consumptionPromptCycle, setConsumptionPromptCycle] = useState(0);
   const [trafficItemIndex, setTrafficItemIndex] = useState(0);
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setConsumptionDraft(String(Math.round(currentConsumptionKWh100 * 10) / 10));
+      setConsumptionPromptOpen(true);
+    }, 45 * 60 * 1000);
+    return () => window.clearTimeout(timer);
+  }, [consumptionPromptCycle]);
+  const finishConsumptionPrompt = (save: boolean) => {
+    const value = Number(consumptionDraft.replace(",", "."));
+    if (save && Number.isFinite(value) && value >= 5 && value <= 80) onConsumptionSubmit(value);
+    setConsumptionPromptOpen(false);
+    setConsumptionPromptCycle((cycle) => cycle + 1);
+  };
   const incidentKey = (trafficIncidents ?? []).map((incident) => incident.id).join("|");
   const trafficItemCount = (trafficNotice ? 1 : 0) + (trafficIncidents?.length ?? 0);
   useEffect(() => {
@@ -197,6 +215,18 @@ export default function NavigationPanel({
           </div>
         </div>}
       </div>
+      {consumptionPromptOpen && (
+        <div role="dialog" aria-modal="false" aria-label="Actueel verbruik bijwerken" className="pointer-events-auto absolute bottom-[max(112px,calc(env(safe-area-inset-bottom)+108px))] left-3 right-3 mx-auto max-w-[390px] rounded-2xl border border-cyan-300/35 bg-[#071827]/95 p-3 text-white shadow-2xl backdrop-blur-xl">
+          <div className="text-sm font-black">Hoeveel verbruik je momenteel?</div>
+          <p className="mt-1 text-[11px] leading-snug text-slate-300">Vul je actuele gemiddelde verbruik in kWh/100 km in. Ik pas de resterende accuverwachting hierop aan.</p>
+          <div className="mt-2 flex items-center gap-2">
+            <input aria-label="Verbruik in kWh per 100 kilometer" type="number" min="5" max="80" step="0.1" inputMode="decimal" value={consumptionDraft} onChange={(event) => setConsumptionDraft(event.target.value)} className="min-w-0 flex-1 rounded-lg border border-white/15 bg-slate-900 px-3 py-2 text-base font-bold text-white outline-none focus:border-cyan-300" />
+            <span className="shrink-0 text-xs text-slate-300">kWh/100 km</span>
+            <button type="button" onClick={() => finishConsumptionPrompt(true)} disabled={!Number.isFinite(Number(consumptionDraft.replace(",", "."))) || Number(consumptionDraft.replace(",", ".")) < 5 || Number(consumptionDraft.replace(",", ".")) > 80} className="rounded-lg bg-cyan-400 px-3 py-2 text-xs font-black text-slate-950 disabled:opacity-40">Opslaan</button>
+          </div>
+          <button type="button" onClick={() => finishConsumptionPrompt(false)} className="mt-2 w-full rounded-lg border border-white/10 bg-white/[.06] px-3 py-2 text-xs font-semibold text-slate-200">Overslaan · vraag over 45 minuten opnieuw</button>
+        </div>
+      )}
     </div>
   );
 }
