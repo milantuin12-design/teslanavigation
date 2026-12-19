@@ -525,14 +525,21 @@ export const fetchRouteTollEstimate = createServerFn({ method: "POST" })
             ? total
             : hasRange ? (min + max) / 2 : null;
 
-        if (amount === null && !hasRange) {
-          return { known: false, hasTolls: false, amounts: {}, providerMessage: "OpenVan.camp heeft voor dit wegdeel geen bruikbare tolraming teruggegeven." };
-        }
-
         const hasTolls = (amount ?? (hasRange ? max : 0)) > 0 || (result.items?.length ?? 0) > 0;
         const coverageText = partial
           ? `Niet alle landen/trajecten zijn gedekt: ${[...(result.unknown_countries ?? []), ...(result.unchecked_countries ?? [])].join(", ") || "gedeeltelijke dekking"}.`
           : "";
+        if (amount === null && !hasRange) {
+          return {
+            known: false,
+            hasTolls,
+            partial,
+            amounts: {},
+            providerMessage: partial
+              ? `OpenVan heeft alleen gedeeltelijke tolgegevens teruggegeven. ${coverageText}`
+              : "OpenVan.camp heeft voor dit wegdeel geen bruikbare tolraming teruggegeven.",
+          };
+        }
         return {
           known: !partial && amount !== null,
           hasTolls,
