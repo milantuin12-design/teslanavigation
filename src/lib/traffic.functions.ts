@@ -23,38 +23,6 @@ export type TrafficRoute = {
 };
 
 
-/** Encodeer [longitude, latitude]-punten volgens Google's polylineformaat. */
-function encodeTollPolyline(coordinates: [number, number][]): string {
-  let previousLat = 0;
-  let previousLng = 0;
-  let encoded = "";
-  const encodeValue = (value: number) => {
-    let current = value < 0 ? ~(value << 1) : value << 1;
-    let output = "";
-    while (current >= 0x20) {
-      output += String.fromCharCode((0x20 | (current & 0x1f)) + 63);
-      current >>= 5;
-    }
-    return output + String.fromCharCode(current + 63);
-  };
-  for (const [longitude, latitude] of coordinates) {
-    const lat = Math.round(latitude * 1e5);
-    const lng = Math.round(longitude * 1e5);
-    encoded += encodeValue(lat - previousLat);
-    encoded += encodeValue(lng - previousLng);
-    previousLat = lat;
-    previousLng = lng;
-  }
-  return encoded;
-}
-
-function trafficApiKey(): string | undefined {
-  const workerSecret = getCloudflareEnv().GOOGLE_MAPS_API_KEY;
-  if (typeof workerSecret === "string" && workerSecret.trim()) return workerSecret.trim();
-  const processSecret = typeof process !== "undefined" ? process.env?.["GOOGLE_MAPS_API_KEY"] : undefined;
-  return processSecret?.trim() || undefined;
-}
-
 function tomtomApiKey(): string | undefined {
   const workerSecret = getCloudflareEnv().TOMTOM_API_KEY;
   if (typeof workerSecret === "string" && workerSecret.trim()) return workerSecret.trim();
