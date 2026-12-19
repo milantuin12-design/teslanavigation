@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Checkbox } from "@/components/ui/checkbox";
+import MultiSelectFilter from "@/components/MultiSelectFilter";
 import { toast } from "sonner";
 import { Trash2, Pencil, Plus, Truck, X, ChevronDown, EyeOff } from "lucide-react";
 import { CONSTRUCTION_STEPS, constructionStepLabels, type OpeningDayKey, type ChargerConfig, type ChargerLifecycleStatus, type ClosureInfo, type ConstructionInfo, type OpeningHours, type PlannedUpgrade, type StallState, type StallCondition, type WorksInfo } from "@/lib/tesla-types";
@@ -337,14 +338,14 @@ function AdminPage() {
   const [isAdmin, setIsAdmin] = useState<boolean | null>(null);
   const [chargers, setChargers] = useState<Charger[]>([]);
   const [search, setSearch] = useState("");
-  const [countryFilter, setCountryFilter] = useState("all");
-  const [currencyFilter, setCurrencyFilter] = useState("all");
-  const [statusFilter, setStatusFilter] = useState("all");
-  const [priceFilter, setPriceFilter] = useState("all");
-  const [versionFilter, setVersionFilter] = useState("all");
-  const [ownerFilter, setOwnerFilter] = useState("all");
-  const [accessibilityFilter, setAccessibilityFilter] = useState("all");
-  const [trailerFilter, setTrailerFilter] = useState("all");
+  const [countryFilters, setCountryFilters] = useState<string[]>([]);
+  const [currencyFilters, setCurrencyFilters] = useState<string[]>([]);
+  const [statusFilters, setStatusFilters] = useState<string[]>([]);
+  const [priceFilters, setPriceFilters] = useState<string[]>([]);
+  const [versionFilters, setVersionFilters] = useState<string[]>([]);
+  const [ownerFilters, setOwnerFilters] = useState<string[]>([]);
+  const [accessibilityFilters, setAccessibilityFilters] = useState<string[]>([]);
+  const [trailerFilters, setTrailerFilters] = useState<string[]>([]);
   const [sortBy, setSortBy] = useState("name-asc");
   const [editing, setEditing] = useState<Partial<Charger> | null>(null);
   const [coordsInput, setCoordsInput] = useState("");
@@ -810,17 +811,18 @@ function AdminPage() {
   const currencies = Array.from(new Set(chargers.flatMap(currenciesForCharger))).sort();
   const filtered = chargers.filter((c) => {
     const matchesSearch = c.name.toLowerCase().includes(search.toLowerCase()) || (c.country || "").toLowerCase().includes(search.toLowerCase()) || (c.city || "").toLowerCase().includes(search.toLowerCase()) || (c.province || "").toLowerCase().includes(search.toLowerCase());
-    const matchesCountry = countryFilter === "all" || c.country === countryFilter;
-    const matchesCurrency = currencyFilter === "all" || currenciesForCharger(c).includes(currencyFilter);
-    const matchesStatus = statusFilter === "all" || (statusFilter === "operational" ? (!c.status || c.status === "operational") : c.status === statusFilter);
+    const matchesCountry = countryFilters.length === 0 || countryFilters.includes(c.country || "");
+    const matchesCurrency = currencyFilters.length === 0 || currenciesForCharger(c).some((currency) => currencyFilters.includes(currency));
+    const actualStatus = !c.status || c.status === "operational" ? "operational" : c.status;
+    const matchesStatus = statusFilters.length === 0 || statusFilters.includes(actualStatus);
     const hasKwhPrice = (c.price_blocks?.length ?? 0) > 0;
-    const matchesPrice = priceFilter === "all" || (priceFilter === "missing" ? !hasKwhPrice : hasKwhPrice);
+    const matchesPrice = priceFilters.length === 0 || priceFilters.some((filter) => filter === (hasKwhPrice ? "has" : "missing"));
     const configs = configsForCharger(c);
-    const matchesVersion = versionFilter === "all" || configs.some((config) => config.version === versionFilter);
-    const matchesOwner = ownerFilter === "all" || (ownerFilter === "none" ? !c.owner_id && !c.owner_name : c.owner_id === ownerFilter);
+    const matchesVersion = versionFilters.length === 0 || configs.some((config) => versionFilters.includes(config.version));
+    const matchesOwner = ownerFilters.length === 0 || ownerFilters.some((owner) => owner === "none" ? !c.owner_id && !c.owner_name : c.owner_id === owner);
     const accessible = c.construction?.wheelchairAccessible === true;
-    const matchesAccessibility = accessibilityFilter === "all" || (accessibilityFilter === "yes" ? accessible : !accessible);
-    const matchesTrailer = trailerFilter === "all" || (trailerFilter === "yes" ? !!c.trailer_friendly : !c.trailer_friendly);
+    const matchesAccessibility = accessibilityFilters.length === 0 || accessibilityFilters.includes(accessible ? "yes" : "no");
+    const matchesTrailer = trailerFilters.length === 0 || trailerFilters.includes(c.trailer_friendly ? "yes" : "no");
     return matchesSearch && matchesCountry && matchesCurrency && matchesStatus && matchesPrice && matchesVersion && matchesOwner && matchesAccessibility && matchesTrailer;
   }).sort((a, b) => {
     if (sortBy === "name-desc") return b.name.localeCompare(a.name, "nl");
@@ -987,18 +989,18 @@ function AdminPage() {
           }}>Selecteer hele groep</Button>
         </div>
         <Input placeholder="Zoek op naam, land, stad of provincie…" value={search} onChange={(e) => setSearch(e.target.value)} className="bg-slate-800 border-slate-700 mb-2" />
-        <div className="mb-4 grid grid-cols-2 md:grid-cols-4 xl:grid-cols-9 gap-2">
-          <select aria-label="Filter land" value={countryFilter} onChange={(e) => setCountryFilter(e.target.value)} className="rounded-md bg-slate-800 border border-slate-700 px-2 py-2 text-xs"><option value="all">Alle landen</option>{countries.map((country) => <option key={country} value={country}>{country}</option>)}</select>
-          <select aria-label="Filter status" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="rounded-md bg-slate-800 border border-slate-700 px-2 py-2 text-xs"><option value="all">Alle statussen</option>{STATUS_OPTIONS.map((status) => <option key={status} value={status}>{lifecycleLabels[status] ?? status}</option>)}</select>
-          <select aria-label="Filter kWh-prijs" value={priceFilter} onChange={(e) => setPriceFilter(e.target.value)} className="rounded-md bg-slate-800 border border-slate-700 px-2 py-2 text-xs"><option value="all">Alle laadprijzen</option><option value="missing">Geen kWh-prijs</option><option value="has">Wel kWh-prijs</option></select>
-          <select aria-label="Filter betaalvaluta" value={currencyFilter} onChange={(e) => setCurrencyFilter(e.target.value)} className="rounded-md bg-slate-800 border border-slate-700 px-2 py-2 text-xs"><option value="all">Alle valuta</option>{currencies.map((currency) => <option key={currency} value={currency}>{currency}</option>)}</select>
-          <select aria-label="Filter laadversie" value={versionFilter} onChange={(e) => setVersionFilter(e.target.value)} className="rounded-md bg-slate-800 border border-slate-700 px-2 py-2 text-xs"><option value="all">Alle versies</option>{versionOpts.map((version) => <option key={version} value={version}>{version}</option>)}</select>
-          <select aria-label="Filter eigenaar" value={ownerFilter} onChange={(e) => setOwnerFilter(e.target.value)} className="rounded-md bg-slate-800 border border-slate-700 px-2 py-2 text-xs"><option value="all">Alle eigenaren</option><option value="none">Geen eigenaar</option>{owners.map((owner) => <option key={owner.id} value={owner.id}>{owner.name}</option>)}</select>
-          <select aria-label="Filter invalidenplek" value={accessibilityFilter} onChange={(e) => setAccessibilityFilter(e.target.value)} className="rounded-md bg-slate-800 border border-slate-700 px-2 py-2 text-xs"><option value="all">Alle rolstoelplekken</option><option value="yes">Wel invalidenplek</option><option value="no">Geen invalidenplek</option></select>
-          <select aria-label="Filter aanhanger" value={trailerFilter} onChange={(e) => setTrailerFilter(e.target.value)} className="rounded-md bg-slate-800 border border-slate-700 px-2 py-2 text-xs"><option value="all">Alle aanhangerstatussen</option><option value="yes">Aanhangervriendelijk</option><option value="no">Niet gemarkeerd</option></select>
+        <div className="mb-4 grid grid-cols-2 md:grid-cols-4 xl:grid-cols-5 gap-2">
+          <MultiSelectFilter label="Land" options={countries.map((value) => ({ value, label: value }))} value={countryFilters} onChange={setCountryFilters} allLabel="Alle landen" className="w-full" />
+          <MultiSelectFilter label="Status" options={STATUS_OPTIONS.map((value) => ({ value, label: lifecycleLabels[value] ?? value }))} value={statusFilters} onChange={setStatusFilters} allLabel="Alle statussen" className="w-full" />
+          <MultiSelectFilter label="kWh-prijs" options={[{ value: "missing", label: "Geen kWh-prijs" }, { value: "has", label: "Wel kWh-prijs" }]} value={priceFilters} onChange={setPriceFilters} allLabel="Alle laadprijzen" className="w-full" />
+          <MultiSelectFilter label="Valuta" options={currencies.map((value) => ({ value, label: value }))} value={currencyFilters} onChange={setCurrencyFilters} allLabel="Alle valuta" className="w-full" />
+          <MultiSelectFilter label="Versie" options={versionOpts.map((value) => ({ value, label: value }))} value={versionFilters} onChange={setVersionFilters} allLabel="Alle versies" className="w-full" />
+          <MultiSelectFilter label="Eigenaar" options={[{ value: "none", label: "Geen eigenaar" }, ...owners.map((owner) => ({ value: owner.id, label: owner.name }))]} value={ownerFilters} onChange={setOwnerFilters} allLabel="Alle eigenaren" className="w-full" />
+          <MultiSelectFilter label="Rolstoelplekken" options={[{ value: "yes", label: "Wel invalidenplek" }, { value: "no", label: "Geen invalidenplek" }]} value={accessibilityFilters} onChange={setAccessibilityFilters} allLabel="Alle rolstoelplekken" className="w-full" />
+          <MultiSelectFilter label="Aanhanger" options={[{ value: "yes", label: "Aanhangervriendelijk" }, { value: "no", label: "Niet gemarkeerd" }]} value={trailerFilters} onChange={setTrailerFilters} allLabel="Alle aanhangerstatussen" className="w-full" />
           <select aria-label="Sorteren" value={sortBy} onChange={(e) => setSortBy(e.target.value)} className="rounded-md bg-slate-800 border border-slate-700 px-2 py-2 text-xs"><option value="name-asc">Naam A–Z</option><option value="name-desc">Naam Z–A</option><option value="country-asc">Land A–Z</option><option value="country-desc">Land Z–A</option><option value="price-missing">Geen prijs eerst</option><option value="stalls-desc">Meeste laders</option><option value="speed-desc">Hoogste kW</option></select>
         </div>
-        <div className="mb-3 flex items-center justify-between text-xs text-slate-400"><span>{filtered.length} van {chargers.length} locaties</span><button type="button" className="text-cyan-300 hover:text-white" onClick={() => { setSearch(""); setCountryFilter("all"); setStatusFilter("all"); setPriceFilter("all"); setCurrencyFilter("all"); setVersionFilter("all"); setOwnerFilter("all"); setAccessibilityFilter("all"); setTrailerFilter("all"); setSortBy("name-asc"); }}>Filters wissen</button></div>
+        <div className="mb-3 flex items-center justify-between text-xs text-slate-400"><span>{filtered.length} van {chargers.length} locaties</span><button type="button" className="text-cyan-300 hover:text-white" onClick={() => { setSearch(""); setCountryFilters([]); setStatusFilters([]); setPriceFilters([]); setCurrencyFilters([]); setVersionFilters([]); setOwnerFilters([]); setAccessibilityFilters([]); setTrailerFilters([]); setSortBy("name-asc"); }}>Filters wissen</button></div>
         <section className="mb-4 rounded-xl border border-cyan-700/50 bg-slate-800/60 p-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
