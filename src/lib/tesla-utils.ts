@@ -502,7 +502,7 @@ export function isChargerOpenAtLegacy(charger: Supercharger, atDate: Date): bool
 
 export interface CalcChargingOptions {
   modelRangeKm: number;
-  /** Praktijkbereik bij 100% dat exact overeenkomt met de routeplanner-preview. */
+  /** Praktijkbereik bij 100%; voorkomt dat de laadstopplanner een grotere range gebruikt dan de UI toont. */
   practicalRangeKm?: number;
   batteryPercent: number;
   trailerReductionPercent: number;
