@@ -794,6 +794,25 @@ function AdminPage() {
     bulkUpdate(changes);
   };
 
+  const clearSelectedKwhPrices = () => {
+    const count = selectedIds.size;
+    if (!count) return;
+    if (!cloudConnected) {
+      toast.error("Cloudflare D1 is niet verbonden. De kWh-prijzen zijn niet gewijzigd.");
+      return;
+    }
+    const confirmed = window.confirm(
+      `Alle kWh-prijzen, piekprijzen en tijdsblokken verwijderen van ${count} geselecteerde Superchargers?`,
+    );
+    if (!confirmed) return;
+    void bulkUpdate({
+      price_per_kwh: null,
+      price_per_kwh_peak: null,
+      peak_hours: null,
+      price_blocks: null,
+    });
+  };
+
   if (isAdmin === null) return <div className="min-h-screen bg-slate-900 text-white p-8">Laden…</div>;
   if (!isAdmin) return (
     <div className="min-h-screen bg-slate-900 text-white p-8">
@@ -949,6 +968,9 @@ function AdminPage() {
               </div>}
             </div>
             <Button size="sm" variant="outline" onClick={() => setBulkPriceOpen((value) => !value)}>💶 Prijzen</Button>
+            <Button size="sm" variant="outline" className="border-red-500/50 text-red-200 hover:bg-red-950/40" onClick={clearSelectedKwhPrices} disabled={!cloudConnected}>
+              <Trash2 className="mr-1 h-3.5 w-3.5" /> kWh-prijzen verwijderen
+            </Button>
             <Button size="sm" variant="ghost" onClick={() => setSelectedIds(new Set())}>Selectie wissen</Button>
           </div>
         )}
