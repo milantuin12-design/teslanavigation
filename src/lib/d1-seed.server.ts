@@ -1,5 +1,6 @@
 import { getD1, jsonColumn } from "./d1.server";
 import tariffDataset from "@/data/supercharger-tariffs.json";
+import { matchesTariffTerm, normalizeTariffMatch } from "./tariff-matching";
 
 const JSON_FIELDS = new Set(["construction","works","closure","versions","opening_hours","charger_configs","planned_upgrade","stall_states","voting","photos","price_blocks","parking_blocks","traffic_forecast"]);
 const BOOL_FIELDS = new Set(["trailer_friendly","is_available","parking_fee","in_parking_garage","low_speed","published","hidden"]);
@@ -12,10 +13,6 @@ const CHARGER_FIELDS = [
   "price_blocks","parking_fee_amount","parking_free_minutes","parking_per_minutes","parking_per_euro","parking_blocks","traffic_forecast"
 ];
 
-function normalizeMatch(value: string) {
-  return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
-}
-
 function getBundledPrice(row: Record<string, unknown>) {
   if (row.status !== "operational") return null;
   const tariffs = (tariffDataset as unknown as { tariffs: Array<{
@@ -23,13 +20,12 @@ function getBundledPrice(row: Record<string, unknown>) {
     currency?: string; pricePerKwh?: number;
     priceBlocks?: Array<{from:string;to:string;pricePerKwh:number;timezone?:string}>;
   }> }).tariffs ?? [];
-  const country = normalizeMatch(String(row.country ?? ""));
-  const name = normalizeMatch([row.name,row.city,row.province].filter(Boolean).join(" "));
+  const country = normalizeTariffMatch(String(row.country ?? ""));
+  const name = normalizeTariffMatch([row.name,row.city,row.province].filter(Boolean).join(" "));
   const tariff = tariffs.find((item) =>
-    [item.country, ...(item.countryAliases ?? [])].some((value) => normalizeMatch(value) === country) &&
+    [item.country, ...(item.countryAliases ?? [])].some((value) => normalizeTariffMatch(value) === country) &&
     item.match.some((term) => {
-      const normalized = normalizeMatch(term);
-      return name === normalized || name.includes(normalized);
+      return matchesTariffTerm(name, term);
     })
   );
   if (!tariff) return null;
