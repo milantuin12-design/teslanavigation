@@ -502,6 +502,8 @@ export function isChargerOpenAtLegacy(charger: Supercharger, atDate: Date): bool
 
 export interface CalcChargingOptions {
   modelRangeKm: number;
+  /** Praktijkbereik bij 100% dat exact overeenkomt met de routeplanner-preview. */
+  practicalRangeKm?: number;
   batteryPercent: number;
   trailerReductionPercent: number;
   chargers: Supercharger[];
@@ -699,10 +701,14 @@ export function calculateChargingStops(
   }
   const safeMultiplier = Math.min(1.6, Math.max(0.75, consumptionMultiplier || 1));
   const packKWh = usableBatteryKWh || batteryCapacityKWhOverride || teslaBatteryKWh[modelName] || 79;
-  // Energie-gebaseerd bereik wanneer een verbruik bekend is; anders de km-schatting.
-  const fullRangeKm = consumptionKWh100 && consumptionKWh100 > 0
-    ? rangeFromEnergy(packKWh, consumptionKWh100)
-    : getAvailableRange(modelRangeKm, 100, trailerReductionPercent, weatherMode, timeMode) / safeMultiplier;
+  // Eén bron van waarheid: als de routeplanner een gecorrigeerd praktijkbereik
+  // meegeeft, mag de laadstopberekening dit niet opnieuw uit accu-kWh afleiden.
+  // Anders konden de getoonde 248 km en de toegestane rij-etappe uiteenlopen.
+  const fullRangeKm = Number.isFinite(opts.practicalRangeKm) && (opts.practicalRangeKm ?? 0) > 0
+    ? opts.practicalRangeKm!
+    : consumptionKWh100 && consumptionKWh100 > 0
+      ? rangeFromEnergy(packKWh, consumptionKWh100)
+      : getAvailableRange(modelRangeKm, 100, trailerReductionPercent, weatherMode, timeMode) / safeMultiplier;
   const kWhPerPercent = packKWh / 100;
 
 
@@ -715,7 +721,7 @@ export function calculateChargingStops(
     : 1.5;
 
   if (nearChargers.length === 0 && pendingForced.length === 0) {
-    const directRange = getAvailableRange(modelRangeKm, batteryPercent, trailerReductionPercent, weatherMode, timeMode) / safeMultiplier;
+    const directRange = fullRangeKm * batteryPercent / 100;
     if (route.totalDistanceKm <= directRange) {
       const batteryAtDest = batteryPercent - (route.totalDistanceKm / fullRangeKm * 100);
       return { stops: [], arrivalPercent: Math.round(Math.max(0, batteryAtDest)), unreachable: false };
