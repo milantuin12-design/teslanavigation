@@ -2463,11 +2463,29 @@ function Index() {
         return { ...stop, stopNumber: idx + 1, batteryBefore, batteryAfter, chargeDurationMin, etaMinFromStart };
       });
     const finalLegKm = Math.max(0, finalResult.route.totalDistanceKm - runningKm);
+    const calculatedArrivalPercent = Math.round(Math.max(0, runningBattery - (finalLegKm / fullRange) * 100));
+    // De laadstops zijn eerst op de basisroute berekend, maar de uiteindelijke
+    // route met alle laadstops kan langer zijn. Valideer daarom opnieuw de
+    // werkelijke afstanden op de definitieve route; anders kan een onhaalbaar
+    // traject (bijv. 319 km bij 80% -> 5%) toch als haalbaar worden getoond.
+    const unsafeStop = fixedStops.find((stop) => stop.batteryBefore < minSafetyPercent);
+    if (unsafeStop) {
+      routePlanFailureReasonsRef.current.push(
+        `De definitieve route naar ${unsafeStop.charger.name} vereist meer dan de beschikbare accu: aankomst ${unsafeStop.batteryBefore}% (minimum ${minSafetyPercent}%).`,
+      );
+      return null;
+    }
+    if (calculatedArrivalPercent < targetArrivalPercent) {
+      routePlanFailureReasonsRef.current.push(
+        `De definitieve route haalt de bestemming niet met de ingestelde reserve: ${calculatedArrivalPercent}% (minimum ${targetArrivalPercent}%).`,
+      );
+      return null;
+    }
     return {
       route: { ...finalResult.route, trafficDelayMin: finalResult.route.trafficDelayMin ?? base.route.trafficDelayMin, trafficSegments: finalResult.route.trafficSegments ?? base.route.trafficSegments },
       steps: finalResult.steps,
       stops: fixedStops,
-      arrivalPercent: Math.round(Math.max(0, runningBattery - (finalLegKm / fullRange) * 100)),
+      arrivalPercent: calculatedArrivalPercent,
       whatIf,
     };
   }, [departureDate, excludedChargerIds, acceptedUnknownIds, ccsBlocked, consumptionMode, manualConsumptionKWh100, tripDate, manualWeather, packKWh, avoidLowSpeed, avoidParkingFee, batteryCapacityOverride, carMaxKwOverride, chargeTargetPercent, chargerArrivalTarget, fetchRouteWithInstructions, minChargerSpeedKw, maxDetourKm, maxDistanceBetweenStopsKm, defaultChargePauseMin, requireAccessibleStalls, modelRange, preferTrailerFriendly, selectedModel, superchargers, targetArrivalPercent, timeMode, trailerReductionEffective, weatherMode, activeVehicle, onlineTraffic, isFutureTrip, fetchTrafficRoutesFn]);
