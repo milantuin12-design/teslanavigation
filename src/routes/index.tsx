@@ -2890,9 +2890,13 @@ function Index() {
     const plannedAverageSpeed = route.totalDistanceKm > 0
       ? route.totalDistanceKm / (drivingMinutes / 60)
       : 90;
-    const factor = speedConsumptionFactor(currentSpeedKmh, plannedAverageSpeed);
+    // Een handmatig opgegeven actueel praktijkverbruik bevat de werkelijke
+    // snelheid en omstandigheden al; pas de snelheidsfactor dan niet dubbel toe.
+    const factor = navConsumptionKWh100
+      ? 1
+      : speedConsumptionFactor(currentSpeedKmh, plannedAverageSpeed);
     setNavConsumedPercent((used) => Math.min(100, used + (deltaKm / fullRangeKmActive) * 100 * factor));
-  }, [isNavigating, positionProj, route, currentSpeedKmh, fullRangeKmActive]);
+  }, [isNavigating, positionProj, route, currentSpeedKmh, fullRangeKmActive, navConsumptionKWh100]);
 
   const estimatedBattery = useMemo(() => {
     if (!isNavigating || !positionProj) return null;
