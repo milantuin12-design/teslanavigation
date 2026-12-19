@@ -2347,16 +2347,30 @@ function Index() {
           .map((point) => ({
             point: [point.lng, point.lat] as [number, number],
             km: projectOntoRoute(point.lat, point.lng, base.route.coordinates, base.route.ferrySegments).km,
+            corridor: !!point.corridor,
           })),
-        ...result.stops.map((stop) => ({ point: [stop.charger.lng, stop.charger.lat] as [number, number], km: stop.distanceFromStart })),
+        ...result.stops.map((stop) => ({
+          point: [stop.charger.lng, stop.charger.lat] as [number, number],
+          km: stop.distanceFromStart,
+          corridor: false,
+        })),
       ].filter((entry) => {
         const [lng, lat] = entry.point;
         const nearFerryPort = haversineDistance(lat, lng, ferryStart[1], ferryStart[0]) < 3 ||
           haversineDistance(lat, lng, ferryEnd[1], ferryEnd[0]) < 3;
-        return !nearFerryPort;
+        // Gewone stops vlak bij een haven zijn al onderdeel van het havenpunt.
+        // Langs-punten blijven wel staan zodat ook een krappe radius daar wordt gehaald.
+        return entry.corridor || !nearFerryPort;
       }).sort((a, b) => a.km - b.km);
-      const outboundStops = orderedStops.filter((entry) => entry.km < ferrySegment.routeKm).map((entry) => entry.point);
-      const inboundStops = orderedStops.filter((entry) => entry.km > ferrySegment.routeKm).map((entry) => entry.point);
+      const closerToDeparturePort = (entry: typeof orderedStops[number]) =>
+        haversineDistance(entry.point[1], entry.point[0], ferryStart[1], ferryStart[0]) <=
+        haversineDistance(entry.point[1], entry.point[0], ferryEnd[1], ferryEnd[0]);
+      const outboundStops = orderedStops
+        .filter((entry) => entry.km < ferrySegment.routeKm || (entry.corridor && closerToDeparturePort(entry)))
+        .map((entry) => entry.point);
+      const inboundStops = orderedStops
+        .filter((entry) => entry.km > ferrySegment.routeKm || (entry.corridor && !closerToDeparturePort(entry)))
+        .map((entry) => entry.point);
       const [outbound, inbound] = await Promise.all([
         fetchRouteWithInstructions([fromCoord.lng, fromCoord.lat], ferryStart, outboundStops, 0),
         fetchRouteWithInstructions(ferryEnd, [toCoord.lng, toCoord.lat], inboundStops, 0),
