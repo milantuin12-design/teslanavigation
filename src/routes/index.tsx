@@ -2406,6 +2406,9 @@ function Index() {
             ...ferrySegment,
             startIndex: ferryStartIndex,
             endIndex: ferryEndIndex,
+            // De aanrijroute kan door automatisch ingevoegde laadstops langer
+            // zijn dan de oorspronkelijke route; gebruik de nieuwe havenafstand.
+            routeKm: outbound.route.totalDistanceKm,
           }],
         },
         steps: [...outbound.steps, ferryStep, ...inbound.steps],
