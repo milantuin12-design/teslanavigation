@@ -370,14 +370,85 @@ type TollSegmentEstimate = {
  * meegestuurd zodat Google zo dicht mogelijk bij het gekozen traject blijft.
  * Zonder beschikbare prijs blijft de uitkomst onbekend; nooit stilzwijgend nul.
  */
-async function fetchTollWithTimeout(url: string | URL, timeoutMs: number): Promise<Response> {
+async function fetchTollWithTimeout(
+  url: string | URL,
+  timeoutMs: number,
+  extraHeaders: Record<string, string> = {},
+): Promise<Response> {
   const controller = new AbortController();
   const timer = globalThis.setTimeout(() => controller.abort(), timeoutMs);
   try {
-    return await fetch(url, { headers: { Accept: "application/json" }, signal: controller.signal });
+    return await fetch(url, {
+      headers: { Accept: "application/json", ...extraHeaders },
+      signal: controller.signal,
+    });
   } finally {
     globalThis.clearTimeout(timer);
   }
+}
+
+// Photon is a free OpenStreetMap reverse-geocoder. Its public demo asks users
+// to keep request volume reasonable, so serialize requests with a 1.1s gap
+// and cache rounded coordinates across estimates in this Worker isolate.
+let photonRequestQueue: Promise<void> = Promise.resolve();
+let nextPhotonRequestAt = 0;
+const photonPlaceCache = new Map<string, string | null | Promise<string | null>>();
+
+function queuePhotonRequest<T>(request: () => Promise<T>): Promise<T> {
+  const queued = photonRequestQueue.then(async () => {
+    const waitMs = Math.max(0, nextPhotonRequestAt - Date.now());
+    if (waitMs > 0) {
+      await new Promise<void>((resolve) => globalThis.setTimeout(resolve, waitMs));
+    }
+    nextPhotonRequestAt = Date.now() + 1100;
+    return request();
+  });
+  photonRequestQueue = queued.then(() => undefined, () => undefined);
+  return queued;
+}
+
+async function reverseGeocodeTollPoint(point: [number, number]): Promise<string | null> {
+  const cacheKey = `${point[0].toFixed(3)},${point[1].toFixed(3)}`;
+  const cached = photonPlaceCache.get(cacheKey);
+  if (cached !== undefined) return await cached;
+
+  const pending = queuePhotonRequest(async () => {
+    const url = new URL("https://photon.komoot.io/reverse");
+    url.searchParams.set("lon", String(point[0]));
+    url.searchParams.set("lat", String(point[1]));
+    url.searchParams.set("lang", "en");
+    url.searchParams.set("limit", "1");
+    try {
+      const response = await fetchTollWithTimeout(url, 7000, {
+        "User-Agent": "TeslaNavigation/1.0 (+https://teslanavigation.milantuin12.workers.dev)",
+      });
+      if (!response.ok) return null;
+      const data = await response.json() as {
+        features?: { properties?: {
+          city?: string; town?: string; village?: string; municipality?: string;
+          county?: string; state?: string; country?: string; name?: string;
+        } }[];
+      };
+      const properties = data.features?.[0]?.properties;
+      if (!properties) return null;
+      const locality = properties.city || properties.town || properties.village ||
+        properties.municipality || properties.county || properties.name || properties.state;
+      const country = properties.country;
+      if (locality && country) return `${locality}, ${country}`;
+      return locality || country || null;
+    } catch {
+      return null;
+    }
+  });
+
+  photonPlaceCache.set(cacheKey, pending);
+  const place = await pending;
+  photonPlaceCache.set(cacheKey, place);
+  if (photonPlaceCache.size > 500) {
+    const oldest = photonPlaceCache.keys().next().value;
+    if (oldest && oldest !== cacheKey) photonPlaceCache.delete(oldest);
+  }
+  return place;
 }
 
 export const fetchRouteTollEstimate = createServerFn({ method: "POST" })
@@ -402,7 +473,7 @@ export const fetchRouteTollEstimate = createServerFn({ method: "POST" })
 
       // OpenVan accepteert 2–10 plaatsnamen. Kies genoeg herkenbare punten om
       // de routecorridor te volgen, zonder één plaats per polylinepunt te sturen.
-      const sampleCount = Math.max(2, Math.min(8, Math.ceil(totalKm / 220) + 1));
+      const sampleCount = Math.max(2, Math.min(8, Math.ceil(totalKm / 300) + 1));
       const selected: [number, number][] = [];
       for (let n = 0; n < sampleCount; n++) {
         const target = totalKm * n / (sampleCount - 1);
@@ -421,25 +492,10 @@ export const fetchRouteTollEstimate = createServerFn({ method: "POST" })
         if (!selected.length || trafficDistanceKm(selected[selected.length - 1], point) > 25) selected.push(point);
       }
 
-      const geocode = async (point: [number, number]): Promise<string | null> => {
-        const url = new URL("https://api.bigdatacloud.net/data/reverse-geocode-client");
-        url.searchParams.set("latitude", String(point[1]));
-        url.searchParams.set("longitude", String(point[0]));
-        url.searchParams.set("localityLanguage", "en");
-        try {
-          const response = await fetchTollWithTimeout(url, 7000);
-          if (!response.ok) return null;
-          const place = await response.json() as {
-            city?: string; locality?: string; principalSubdivision?: string; countryName?: string;
-          };
-          const town = place.city || place.locality || place.principalSubdivision;
-          return town && place.countryName ? `${town}, ${place.countryName}` : null;
-        } catch {
-          return null;
-        }
-      };
-
-      const places = (await Promise.all(selected.map(geocode))).filter((place): place is string => !!place);
+      // OpenVan's free toll endpoint expects place names, not coordinates.
+      // Reverse-geocode through Photon and respect its public-demo fair-use limit.
+      const places = (await Promise.all(selected.map(reverseGeocodeTollPoint)))
+        .filter((place): place is string => !!place);
       const waypoints = places.filter((place, index) => places.indexOf(place) === index).slice(0, 10);
       if (waypoints.length < 2) {
         return { known: false, hasTolls: false, amounts: {}, providerMessage: "OpenVan kon onvoldoende routeplaatsen herkennen om de tolprijs betrouwbaar te ramen." };
