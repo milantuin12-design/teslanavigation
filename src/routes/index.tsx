@@ -2126,11 +2126,11 @@ function Index() {
     const manualBase = consumptionMode === "manual" && manualConsumptionKWh100 > 0 ? manualConsumptionKWh100 : null;
     const catalogueConsumption = catalogueBase && catalogueBase > 0 ? catalogueBase : null;
     const savedConsumption = vehicleSeasonalConsumption && vehicleSeasonalConsumption > 0 ? vehicleSeasonalConsumption : null;
-    const selectedBaseConsumption = manualBase
+    const selectedBaseConsumption = (manualBase
       ?? catalogueConsumption
       ?? catalogueRangeConsumption
       ?? savedConsumption
-      ?? defaultModelConsumptionKWh100(selectedModel);
+      ?? defaultModelConsumptionKWh100(selectedModel)) * Math.max(0.9, wheelConsumptionFactor);
     const auto = estimateConsumption({
       modelName: selectedModel,
       batteryKWh: packKWh,
@@ -2493,7 +2493,7 @@ function Index() {
       arrivalPercent: calculatedArrivalPercent,
       whatIf,
     };
-  }, [departureDate, excludedChargerIds, acceptedUnknownIds, ccsBlocked, consumptionMode, manualConsumptionKWh100, tripDate, manualWeather, packKWh, avoidLowSpeed, avoidParkingFee, batteryCapacityOverride, carMaxKwOverride, chargeTargetPercent, chargerArrivalTarget, fetchRouteWithInstructions, minChargerSpeedKw, maxDetourKm, maxDistanceBetweenStopsKm, defaultChargePauseMin, requireAccessibleStalls, modelRange, preferTrailerFriendly, selectedModel, superchargers, targetArrivalPercent, timeMode, trailerReductionEffective, weatherMode, activeVehicle, onlineTraffic, isFutureTrip, fetchTrafficRoutesFn]);
+  }, [departureDate, excludedChargerIds, acceptedUnknownIds, ccsBlocked, consumptionMode, manualConsumptionKWh100, tripDate, manualWeather, packKWh, wheelConsumptionFactor, avoidLowSpeed, avoidParkingFee, batteryCapacityOverride, carMaxKwOverride, chargeTargetPercent, chargerArrivalTarget, fetchRouteWithInstructions, minChargerSpeedKw, maxDetourKm, maxDistanceBetweenStopsKm, defaultChargePauseMin, requireAccessibleStalls, modelRange, preferTrailerFriendly, selectedModel, superchargers, targetArrivalPercent, timeMode, trailerReductionEffective, weatherMode, activeVehicle, onlineTraffic, isFutureTrip, fetchTrafficRoutesFn]);
 
   const applyPlan = useCallback((index: number, plan: RoutePlan) => {
     setSelectedRouteIndex(index);
