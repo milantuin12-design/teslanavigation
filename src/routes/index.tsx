@@ -2147,6 +2147,10 @@ function Index() {
     // Ook handmatig ingevoerd verbruik is een basiswaarde, geen uitschakeling
     // van de correcties voor snelheid/verkeer, weer, hoogte en aanhanger.
     const consumptionKWh100 = baseConsumptionKWh100 * (1 + vehicleExtraPercent / 100);
+    // Dezelfde correctie als de zichtbare bereik-preview: admin-praktijkrange
+    // gedeeld door alle routegebonden verbruiksfactoren (weer, snelheid, hoogte,
+    // aanhanger en voertuigextra's). Deze waarde stuurt ook de laadstopplanner.
+    const practicalRangeKm = Math.max(50, modelRange / Math.max(0.5, consumptionKWh100 / selectedBaseConsumption));
     setAutoConsumption(auto.kWh100);
     setAutoConsumptionState(consumptionKWh100);
     setRouteWeather(weather);
@@ -2194,7 +2198,8 @@ function Index() {
     ];
 
     const calcOpts = {
-      modelRangeKm: modelRange,
+      modelRangeKm: practicalRangeKm,
+      practicalRangeKm,
       batteryPercent: fromBattery,
       trailerReductionPercent: trailerReductionEffective,
       // Onbekende locaties worden pas als laatste redmiddel geprobeerd.
@@ -2434,7 +2439,7 @@ function Index() {
     }
 
     // Uitsluitend op verbruik: bereik = bruikbare kWh / kWh per km.
-    const fullRange = Math.max(50, (packKWh / consumptionKWh100) * 100);
+    const fullRange = practicalRangeKm;
     const batteryKWh = batteryCapacityOverride ?? packKWh;
     const kmPerMin = finalResult.route.totalDistanceKm > 0 && finalResult.route.totalTimeMin > 0
       ? finalResult.route.totalDistanceKm / finalResult.route.totalTimeMin
