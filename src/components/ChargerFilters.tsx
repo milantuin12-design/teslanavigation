@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import { X } from "lucide-react";
+import MultiSelectFilter from "@/components/MultiSelectFilter";
 import type { ChargerFilterState, ChargerLifecycleStatus, Supercharger } from "@/lib/tesla-types";
 import { defaultChargerFilters } from "@/lib/tesla-types";
 import { lifecycleLabels } from "@/lib/tesla-utils";
@@ -103,8 +104,8 @@ export default function ChargerFilters({ filters, onChange, chargers, visibleCou
     filters.noParkingFee ||
     filters.openNow ||
     filters.lowSpeedOnly ||
-    filters.country ||
-    filters.ownerId ||
+    filters.countries.length > 0 ||
+    filters.ownerIds.length > 0 ||
     filters.minStalls > 0 ||
     filters.maxStalls > 0 ||
     filters.exactStalls !== null ||
@@ -227,32 +228,28 @@ export default function ChargerFilters({ filters, onChange, chargers, visibleCou
             </div>
           </div>
 
-          {/* Land */}
+          {/* Meerdere landen tegelijk */}
           {countries.length > 0 && (
-            <div>
-              <div className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1.5">Land</div>
-              <select
-                value={filters.country}
-                onChange={(e) => onChange({ ...filters, country: e.target.value })}
-                className="w-full bg-slate-950/70 border border-slate-700/60 rounded-lg px-2.5 py-2 text-xs text-white focus:outline-none"
-              >
-                <option value="">Alle landen ({countries.length})</option>
-                {countries.map((c) => (
-                  <option key={c} value={c}>{c}</option>
-                ))}
-              </select>
-            </div>
+            <MultiSelectFilter
+              label="Land"
+              allLabel={`Alle landen (${countries.length})`}
+              options={countries.map((country) => ({ value: country, label: country }))}
+              value={filters.countries}
+              onChange={(countries) => onChange({ ...filters, countries })}
+              className="w-full"
+            />
           )}
 
-          {/* Eigenaar: één optie per unieke eigenaarsnaam */}
+          {/* Meerdere eigenaren tegelijk */}
           {ownerGroups.length > 0 && (
-            <div>
-              <div className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1.5">Eigenaar</div>
-              <select value={filters.ownerId} onChange={(e) => onChange({ ...filters, ownerId: e.target.value })} className="w-full bg-slate-950/70 border border-slate-700/60 rounded-lg px-2.5 py-2 text-xs text-white focus:outline-none">
-                <option value="">Alle eigenaren ({ownerGroups.length})</option>
-                {ownerGroups.map((owner) => <option key={owner.id} value={owner.id}>{owner.name}</option>)}
-              </select>
-            </div>
+            <MultiSelectFilter
+              label="Eigenaar"
+              allLabel={`Alle eigenaren (${ownerGroups.length})`}
+              options={ownerGroups}
+              value={filters.ownerIds}
+              onChange={(ownerIds) => onChange({ ...filters, ownerIds })}
+              className="w-full"
+            />
           )}
 
           {/* Filter wissen */}
