@@ -3181,8 +3181,8 @@ function Index() {
     // Als er nog geen laadstop in het plan staat, bewaak dan ook of de
     // eindbestemming met de actuele rijsnelheid nog haalbaar is.
     const requiredPercent = navInfo.nextCharging
-      ? (navInfo.nextCharging.kmFromHere / fullRange) * 100 + Math.max(12, chargerArrivalTarget) + 2
-      : (navInfo.destination.kmFromHere / fullRange) * 100 + Math.max(5, targetArrivalPercent) + 2;
+      ? (navInfo.nextCharging.kmFromHere / fullRange) * 100 + chargerArrivalTarget
+      : (navInfo.destination.kmFromHere / fullRange) * 100 + targetArrivalPercent;
     const nextStop = navInfo.nextCharging?.stop ?? null;
 
     // Vind de laadstop ná de huidige volgende stop, ook wanneer we er al vlakbij zijn.
