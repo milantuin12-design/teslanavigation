@@ -104,6 +104,7 @@ interface RouteStep {
   maneuver: {
     type: string;
     modifier?: string;
+    exit?: number;
     location: [number, number];
   };
 }
@@ -138,6 +139,7 @@ function normalizeRouteSteps(rawSteps: unknown, coordinates: [number, number][])
       maneuver: {
         type: typeof step.maneuver?.type === "string" ? step.maneuver.type : "continue",
         ...(typeof step.maneuver?.modifier === "string" ? { modifier: step.maneuver.modifier } : {}),
+        ...(Number.isInteger(step.maneuver?.exit) && step.maneuver.exit > 0 ? { exit: step.maneuver.exit } : {}),
         location,
       },
     }];
