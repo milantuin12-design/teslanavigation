@@ -85,7 +85,7 @@ function getManeuverText(type: string, modifier?: string, name?: string, exit?: 
 export default function NavigationPanel({
   steps, currentStepIndex, distanceToNextManeuver, nextChargingStop, destination,
   currentBattery, currentConsumptionKWh100, onConsumptionSubmit, estimatedBattery, onBatteryChange, onStop, headingUp, rangeWarning,
-  onToggleHeadingUp, routeChangedStops, currentSpeedKmh, hasGps, gpsError, trafficNotice, trafficDelayMin, trafficIncidents,
+  onToggleHeadingUp, routeChangedStops, currentSpeedKmh, hasGps, gpsError, trafficDelayMin, trafficIncidents,
 }: NavigationPanelProps) {
   const [editingBattery, setEditingBattery] = useState(false);
   const [batteryDraft, setBatteryDraft] = useState(currentBattery);
@@ -107,7 +107,7 @@ export default function NavigationPanel({
     setConsumptionPromptCycle((cycle) => cycle + 1);
   };
   const incidentKey = (trafficIncidents ?? []).map((incident) => incident.id).join("|");
-  const trafficItemCount = (trafficNotice ? 1 : 0) + (trafficIncidents?.length ?? 0);
+  const trafficItemCount = trafficIncidents?.length ?? 0;
   useEffect(() => {
     setTrafficItemIndex(0);
     if (trafficItemCount === 0) return;
@@ -149,37 +149,33 @@ export default function NavigationPanel({
             </div>
           </div>
         </div>
-        {trafficItemIndex >= 0 && trafficItemIndex < trafficItemCount && (
-          <div role="status" aria-live="polite" className="rounded-xl border border-amber-300/35 bg-amber-500/95 px-3 py-2 text-slate-950 shadow-xl">
-            {trafficNotice && trafficItemIndex === 0 ? (
-              <>
-                <div className="flex items-center gap-2 text-xs font-black"><AlertTriangle size={15}/>{trafficNotice}</div>
-                {typeof trafficDelayMin === 'number' && trafficDelayMin > 0 && <div className="mt-0.5 text-[10px] font-semibold">Totale actuele vertraging: +{Math.max(0, Math.round(trafficDelayMin))} min · aankomsttijd bijgewerkt</div>}
-              </>
-            ) : trafficIncidents?.[trafficItemIndex - (trafficNotice ? 1 : 0)] ? (() => {
-              const incident = trafficIncidents[trafficItemIndex - (trafficNotice ? 1 : 0)];
-              const dateTime = (value: string | null) => value ? new Date(value).toLocaleString('nl-NL', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : null;
-              const start = dateTime(incident.startTime);
-              const end = dateTime(incident.endTime);
-              const kind = incident.category === 9 ? 'Wegwerkzaamheden' : incident.category === 6 ? 'File' : incident.category === 7 ? 'Rijstrook afgesloten' : incident.category === 8 ? 'Weg afgesloten' : 'Ongeval';
-              return (
-                <>
-                  <div className="flex items-center justify-between gap-2 text-xs font-black">
-                    <span className="flex items-center gap-2"><AlertTriangle size={15}/>{incident.timeValidity === 'future' ? 'Gepland' : 'Op je route'} · {kind}</span>
-                    {incident.delayMin !== null && <span>+{incident.delayMin} min</span>}
-                  </div>
-                  <div className="mt-1 text-[11px] font-semibold">{incident.description}{incident.road ? ' · ' + incident.road : ''}</div>
-                  {(incident.from || incident.to) && <div className="text-[10px]">{incident.from}{incident.from && incident.to ? ' → ' : ''}{incident.to}</div>}
-                  <div className="mt-0.5 text-[9px]">{incident.timeValidity === 'future' ? 'Start: ' + (start ?? 'onbekend') : start ? 'Sinds: ' + start : 'Starttijd onbekend'}{end ? ' · Verwacht einde: ' + end : ''}</div>
-                </>
-              );
-            })() : null}
-            {trafficItemCount > 1 && <div className="mt-1 text-right text-[9px] font-semibold opacity-70">Melding {trafficItemIndex + 1} van {trafficItemCount} · wisselt elke 8 seconden</div>}
-          </div>
-        )}
         {routeChangedStops && <div className="rounded-2xl border border-amber-300/30 bg-amber-400/95 px-4 py-3 text-slate-950 shadow-xl"><div className="text-sm font-black">Route automatisch aangepast</div><div className="mt-1 text-xs">{routeChangedStops.length ? routeChangedStops.map((stop, i) => `${i + 1}. ${stop.charger.name} · laden tot ${stop.batteryAfter}%`).join(' • ') : 'Je hebt geen laadstops meer nodig.'}</div></div>}
       </div>
 
+      {trafficItemCount > 0 && (
+        <div className="pointer-events-auto absolute right-2 top-[42%] z-20 w-[min(280px,calc(100%-1rem))]">
+          {trafficItemIndex >= 0 && trafficItemIndex < trafficItemCount && (() => {
+            const incident = trafficIncidents?.[trafficItemIndex];
+            if (!incident) return null;
+            const dateTime = (value: string | null) => value ? new Date(value).toLocaleString('nl-NL', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : null;
+            const start = dateTime(incident.startTime);
+            const end = dateTime(incident.endTime);
+            const kind = incident.category === 9 ? 'Wegwerkzaamheden' : incident.category === 6 ? 'File' : incident.category === 7 ? 'Rijstrook afgesloten' : incident.category === 8 ? 'Weg afgesloten' : 'Ongeval';
+            return (
+              <div role="status" aria-live="polite" className="rounded-xl border border-amber-300/35 bg-amber-500/95 px-3 py-2 text-slate-950 shadow-xl">
+                <div className="flex items-center justify-between gap-2 text-xs font-black">
+                  <span className="flex items-center gap-2"><AlertTriangle size={15}/>Op je route · {incident.timeValidity === 'future' ? 'Gepland · ' : ''}{kind}</span>
+                  {incident.delayMin !== null && <span>+{incident.delayMin} min</span>}
+                </div>
+                <div className="mt-1 text-[11px] font-semibold">{incident.description}{incident.road ? ' · ' + incident.road : ''}</div>
+                {(incident.from || incident.to) && <div className="text-[10px]">{incident.from}{incident.from && incident.to ? ' → ' : ''}{incident.to}</div>}
+                <div className="mt-0.5 text-[9px]">{incident.timeValidity === 'future' ? 'Start: ' + (start ?? 'onbekend') : start ? 'Sinds: ' + start : 'Starttijd onbekend'}{end ? ' · Verwacht einde: ' + end : ''}</div>
+                {trafficItemCount > 1 && <div className="mt-1 text-right text-[9px] font-semibold opacity-70">Melding {trafficItemIndex + 1} van {trafficItemCount} · wisselt elke 8 seconden</div>}
+              </div>
+            );
+          })()}
+        </div>
+      )}
       <div className="pointer-events-auto mx-auto w-full max-w-[390px] space-y-1.5">
         {rangeWarning && <div role="alert" className="flex items-start gap-2 rounded-xl border border-amber-300/40 bg-amber-500/95 px-3 py-2 text-slate-950 shadow-xl"><AlertTriangle size={18} className="mt-0.5 shrink-0"/><div className="text-xs font-semibold leading-snug">{rangeWarning}</div></div>}
         {destination && <div className="rounded-xl border border-white/10 bg-[#07111f]/75 px-3 py-2 text-white shadow-[0_12px_35px_rgba(0,0,0,.32)] backdrop-blur-xl">
