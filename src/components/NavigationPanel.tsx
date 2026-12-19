@@ -72,7 +72,7 @@ function getManeuverText(type: string, modifier?: string, name?: string, exit?: 
     case 'new name': return name ? `Volg de weg ${name}` : 'Blijf op de huidige weg';
     case 'continue': return name ? `Blijf op ${name}` : 'Rijd rechtdoor';
     case 'merge': return `Voeg in${name ? ` op ${name}` : ''}`;
-    case 'roundabout': return `${Number.isInteger(exit) && (exit ?? 0) > 0 ? `Neem de ${exit}e afslag` : 'Neem de afslag'} op de rotonde${name ? ` richting ${name}` : ''}`;
+    case 'roundabout': return `${Number.isInteger(exit) && (exit ?? 0) > 0 ? `Neem de ${exit}e afslag` : (instruction?.trim() || 'Neem de afslag')} op de rotonde${name ? ` richting ${name}` : ''}`;
     case 'arrive': return 'Bestemming bereikt';
     case 'depart': return `Vertrek${name ? ` via ${name}` : ''}`;
     case 'fork': return `Houd ${modifier === 'left' ? 'links' : modifier === 'right' ? 'rechts' : 'rechtdoor'} aan${name ? ` richting ${name}` : ''}`;
