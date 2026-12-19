@@ -2336,9 +2336,13 @@ function Index() {
     const ferrySegment = base.route.ferrySegments?.[0];
     const hasCorridors = extraWaypoints.some((point) => point.corridor);
     let finalResult: { route: RouteResult; steps: RouteStep[] } | null = null;
-    if (ferrySegment) {
-      // Gebruik de door de routeprovider herkende havencoördinaten. Geen vaste
-      // Ancona/Igoumenitsa-coördinaten: dit werkt ook voor andere overtochten.
+
+    // Herbruikbare ferry-routebouwer: houd de twee autoritten gescheiden en
+    // plaats alle laadstops/corridorpunten aan de juiste kant van de overtocht.
+    const buildFerryFinalRoute = async (
+      stopsToRoute: ChargingStop[],
+    ): Promise<{ route: RouteResult; steps: RouteStep[] } | null> => {
+      if (!ferrySegment) return null;
       const ferryStart = base.route.coordinates[ferrySegment.startIndex];
       const ferryEnd = base.route.coordinates[ferrySegment.endIndex];
       const orderedStops = [
@@ -2349,66 +2353,68 @@ function Index() {
             km: projectOntoRoute(point.lat, point.lng, base.route.coordinates, base.route.ferrySegments).km,
             corridor: !!point.corridor,
           })),
-        ...result.stops.map((stop) => ({
+        ...stopsToRoute.map((stop) => ({
           point: [stop.charger.lng, stop.charger.lat] as [number, number],
-          km: stop.distanceFromStart,
+          km: projectOntoRoute(stop.charger.lat, stop.charger.lng, base.route.coordinates, base.route.ferrySegments).km,
           corridor: false,
         })),
       ].filter((entry) => {
         const [lng, lat] = entry.point;
         const nearFerryPort = haversineDistance(lat, lng, ferryStart[1], ferryStart[0]) < 3 ||
           haversineDistance(lat, lng, ferryEnd[1], ferryEnd[0]) < 3;
-        // Gewone stops vlak bij een haven zijn al onderdeel van het havenpunt.
-        // Langs-punten blijven wel staan zodat ook een krappe radius daar wordt gehaald.
         return entry.corridor || !nearFerryPort;
       }).sort((a, b) => a.km - b.km);
-      const closerToDeparturePort = (entry: typeof orderedStops[number]) =>
-        haversineDistance(entry.point[1], entry.point[0], ferryStart[1], ferryStart[0]) <=
-        haversineDistance(entry.point[1], entry.point[0], ferryEnd[1], ferryEnd[0]);
-      const outboundStops = orderedStops
-        .filter((entry) => entry.km < ferrySegment.routeKm || (entry.corridor && closerToDeparturePort(entry)))
-        .map((entry) => entry.point);
-      const inboundStops = orderedStops
-        .filter((entry) => entry.km > ferrySegment.routeKm || (entry.corridor && !closerToDeparturePort(entry)))
-        .map((entry) => entry.point);
+
+      const isOutboundEntry = (entry: typeof orderedStops[number]) => {
+        const distanceToDeparture = haversineDistance(entry.point[1], entry.point[0], ferryStart[1], ferryStart[0]);
+        const distanceToArrival = haversineDistance(entry.point[1], entry.point[0], ferryEnd[1], ferryEnd[0]);
+        const nearPort = Math.min(distanceToDeparture, distanceToArrival) < 3;
+        if (entry.corridor && nearPort) return distanceToDeparture <= distanceToArrival;
+        return entry.km < ferrySegment.routeKm;
+      };
+      const outboundStops = orderedStops.filter(isOutboundEntry).map((entry) => entry.point);
+      const inboundStops = orderedStops.filter((entry) => !isOutboundEntry(entry)).map((entry) => entry.point);
       const [outbound, inbound] = await Promise.all([
         fetchRouteWithInstructions([fromCoord.lng, fromCoord.lat], ferryStart, outboundStops, 0),
         fetchRouteWithInstructions(ferryEnd, [toCoord.lng, toCoord.lat], inboundStops, 0),
       ]);
-      if (outbound && inbound) {
-        const ferryStartIndex = outbound.route.coordinates.length - 1;
-        const ferryEndIndex = ferryStartIndex + 1;
-        const ferryDurationMin = ferrySegment.durationMin;
-        const ferryStep: RouteStep = {
-          distance: 0,
-          duration: ferryDurationMin * 60,
-          instruction: `Neem de veerboot van ${ferrySegment.label || "de vertrekhaven"}`,
-          name: ferrySegment.label || "Veerboot",
-          mode: "ferry",
-          maneuver: { type: "ferry", location: ferryStart },
-        };
-        finalResult = {
-          route: {
-            coordinates: [
-              ...outbound.route.coordinates.slice(0, -1),
-              ferryStart,
-              ferryEnd,
-              ...inbound.route.coordinates.slice(1),
-            ],
-            totalDistanceKm: outbound.route.totalDistanceKm + inbound.route.totalDistanceKm,
-            totalTimeMin: outbound.route.totalTimeMin + ferryDurationMin + inbound.route.totalTimeMin,
-            trafficDelayMin: (outbound.route.trafficDelayMin ?? 0) + (inbound.route.trafficDelayMin ?? 0),
-            ferrySegments: [{
-              ...ferrySegment,
-              startIndex: ferryStartIndex,
-              endIndex: ferryEndIndex,
-            }],
-          },
-          steps: [...outbound.steps, ferryStep, ...inbound.steps],
-        };
-      } else {
-        // Toon niet stilzwijgend de basisroute: daarop kunnen verplichte laadstops
-        // of corridorpunten ontbreken. Een niet-opgebouwde eindroute is geen plan.
+      if (!outbound || !inbound) return null;
+
+      const ferryStartIndex = outbound.route.coordinates.length - 1;
+      const ferryEndIndex = ferryStartIndex + 1;
+      const ferryDurationMin = ferrySegment.durationMin;
+      const ferryStep: RouteStep = {
+        distance: 0,
+        duration: ferryDurationMin * 60,
+        instruction: `Neem de veerboot van ${ferrySegment.label || "de vertrekhaven"}`,
+        name: ferrySegment.label || "Veerboot",
+        mode: "ferry",
+        maneuver: { type: "ferry", location: ferryStart },
+      };
+      return {
+        route: {
+          coordinates: [
+            ...outbound.route.coordinates.slice(0, -1),
+            ferryStart,
+            ferryEnd,
+            ...inbound.route.coordinates.slice(1),
+          ],
+          totalDistanceKm: outbound.route.totalDistanceKm + inbound.route.totalDistanceKm,
+          totalTimeMin: outbound.route.totalTimeMin + ferryDurationMin + inbound.route.totalTimeMin,
+          trafficDelayMin: (outbound.route.trafficDelayMin ?? 0) + (inbound.route.trafficDelayMin ?? 0),
+          ferrySegments: [{
+            ...ferrySegment,
+            startIndex: ferryStartIndex,
+            endIndex: ferryEndIndex,
+          }],
+        },
+        steps: [...outbound.steps, ferryStep, ...inbound.steps],
+      };
+    };
+
+    if (ferrySegment) {
+      finalResult = await buildFerryFinalRoute(result.stops);
+      if (!finalResult) {
         routePlanFailureReasonsRef.current.push(
           "De definitieve autoroute vóór of na de veerboot kon niet via alle tussen- en laadstops worden opgebouwd.",
         );
@@ -2559,7 +2565,7 @@ function Index() {
       return destinationArrival < targetArrivalPercent;
     })();
 
-    if (initialRouteNeedsCorrection && !finalResult.route.ferrySegments?.length) {
+    if (initialRouteNeedsCorrection) {
       const chargerKey = (stops: ChargingStop[]) => stops
         .map((stop) => stop.charger.id ?? `${stop.charger.name}:${stop.charger.lat.toFixed(4)},${stop.charger.lng.toFixed(4)}`)
         .join("|");
@@ -2596,6 +2602,19 @@ function Index() {
         // Na drie route-aanpassingen nog één keer controleren; geen route tonen
         // waarvan de laadstopvolgorde niet aantoonbaar stabiel en haalbaar is.
         if (correction === 3) break;
+
+        if (ferrySegment) {
+          const rebuiltFerryRoute = await buildFerryFinalRoute(validated.stops);
+          if (!rebuiltFerryRoute) {
+            routePlanFailureReasonsRef.current.push(
+              "De extra laadstop kon niet veilig in de autoritten rond de veerboot worden ingevoegd.",
+            );
+            return null;
+          }
+          finalResult = rebuiltFerryRoute;
+          plannedStopKey = validatedKey;
+          continue;
+        }
 
         const rerouteWaypoints = [
           ...extraWaypoints
