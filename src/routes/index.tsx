@@ -2343,8 +2343,11 @@ function Index() {
       const ferryEnd = base.route.coordinates[ferrySegment.endIndex];
       const orderedStops = [
         ...extraWaypoints
-          .filter((point) => !point.corridor && point.chargeMode !== "forced" && !point.charge)
-          .map((point) => ({ point: [point.lng, point.lat] as [number, number], km: projectOntoRoute(point.lat, point.lng, base.route.coordinates).km })),
+          .filter((point) => point.corridor || (point.chargeMode !== "forced" && !point.charge))
+          .map((point) => ({
+            point: [point.lng, point.lat] as [number, number],
+            km: projectOntoRoute(point.lat, point.lng, base.route.coordinates, base.route.ferrySegments).km,
+          })),
         ...result.stops.map((stop) => ({ point: [stop.charger.lng, stop.charger.lat] as [number, number], km: stop.distanceFromStart })),
       ].filter((entry) => {
         const [lng, lat] = entry.point;
@@ -2390,9 +2393,12 @@ function Index() {
           steps: [...outbound.steps, ferryStep, ...inbound.steps],
         };
       } else {
-        // Als een deeltraject tijdelijk niet beschikbaar is, behoud dan de
-        // volledige route met de ferry in plaats van de overtocht te verliezen.
-        finalResult = base;
+        // Toon niet stilzwijgend de basisroute: daarop kunnen verplichte laadstops
+        // of corridorpunten ontbreken. Een niet-opgebouwde eindroute is geen plan.
+        routePlanFailureReasonsRef.current.push(
+          "De definitieve autoroute vóór of na de veerboot kon niet via alle tussen- en laadstops worden opgebouwd.",
+        );
+        return null;
       }
     } else if (hasCorridors) {
       // Ook bij "Langs punt" moet de definitieve autoroute alle laadstops bevatten.
