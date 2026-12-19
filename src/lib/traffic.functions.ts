@@ -250,8 +250,19 @@ export const fetchRouteIncidents = createServerFn({ method: "POST" })
       if (areaKm2 <= 10000) boxes.push([minLon, minLat, maxLon, maxLat].join(","));
     }
     const uniqueBoxes = [...new Set(boxes)];
-    const routeSamples = coordinates.filter((_, index) => index % Math.max(1, Math.ceil(coordinates.length / 2500)) === 0);
-    const distanceToRoute = (point: [number, number]) => routeSamples.reduce((best, sample) => Math.min(best, trafficDistanceKm(point, sample)), Infinity);
+    const routeSamples = coordinates
+      .map((point, index) => ({ point, routeKm: cumulative[index] }))
+      .filter((_, index) => index % Math.max(1, Math.ceil(coordinates.length / 2500)) === 0);
+    const nearestRouteProgress = (point: [number, number]) => routeSamples.reduce(
+      (best, sample) => {
+        const distanceKm = trafficDistanceKm(point, sample.point);
+        return distanceKm < best.distanceKm ? { distanceKm, routeKm: sample.routeKm } : best;
+      },
+      { distanceKm: Infinity, routeKm: 0 },
+    );
+    // Alleen incidenten op de route en maximaal één uur vooruit vanaf de actuele GPS-positie.
+    const currentProgress = nearestRouteProgress([data.origin.lng, data.origin.lat]);
+    const maxKmAhead = Math.max(1, data.baseDistanceKm / data.baseTimeMin * 60);
     type IncidentResponse = {
       incidents?: {
         geometry?: { type?: string; coordinates?: [number, number] | [number, number][] };
@@ -285,7 +296,20 @@ export const fetchRouteIncidents = createServerFn({ method: "POST" })
           const raw = incident.geometry?.coordinates;
           if (!p?.id || !raw) continue;
           const points: [number, number][] = Array.isArray(raw[0]) ? raw as [number, number][] : [raw as [number, number]];
-          if (!points.some((point) => distanceToRoute(point) <= 3.5)) continue;
+          const now = Date.now();
+          const oneHourFromNow = now + 60 * 60 * 1000;
+          if (p.endTime && Date.parse(p.endTime) < now) continue;
+          if (p.timeValidity === "future" && p.startTime) {
+            const startsAt = Date.parse(p.startTime);
+            if (Number.isFinite(startsAt) && startsAt > oneHourFromNow) continue;
+          }
+          const onRouteAhead = points.some((point) => {
+            const nearest = nearestRouteProgress(point);
+            return nearest.distanceKm <= 0.8 &&
+              nearest.routeKm >= currentProgress.routeKm - 1 &&
+              nearest.routeKm <= currentProgress.routeKm + maxKmAhead;
+          });
+          if (!onRouteAhead) continue;
           const category = Number(p.iconCategory ?? 0);
           if (![1, 6, 7, 8, 9].includes(category)) continue;
           found.set(p.id, {
