@@ -112,7 +112,7 @@ export default function NavigationPanel({
     setTrafficItemIndex(0);
     if (trafficItemCount === 0) return;
     const timer = window.setInterval(() => {
-      setTrafficItemIndex((current) => current + 1 >= trafficItemCount ? -1 : current + 1);
+      setTrafficItemIndex((current) => (current + 1) % trafficItemCount);
     }, 8000);
     return () => window.clearInterval(timer);
   }, [trafficItemCount, incidentKey, trafficNotice]);
