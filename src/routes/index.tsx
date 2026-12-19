@@ -3023,7 +3023,7 @@ function Index() {
     // De bijzondere Groningen–Thessaloniki-reis toont exact de twee gevraagde corridors.
     const candidates: RouteCandidate[] = specialCandidates ?? bases
       .slice(0, useLiveTraffic ? Math.min(2, routeCount) : routeCount)
-      .map((base) => ({ base, waypoints: extraWaypoints }));
+      .map((base) => ({ base, waypoints: routeWaypoints }));
     let completed = 0;
     const plans = (await Promise.all(candidates.map(async (candidate) => {
       const plan = await buildPlan(candidate.base, fromCoord, toCoord, fromBattery, candidate.waypoints);
