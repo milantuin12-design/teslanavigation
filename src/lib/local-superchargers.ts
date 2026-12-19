@@ -8,6 +8,7 @@ import {
   parseMaxSpeed,
 } from "./tesla-utils";
 import { createRegionalTrafficForecast } from "./traffic-forecast";
+import { matchesTariffTerm, normalizeTariffMatch } from "./tariff-matching";
 
 export type LocalRow = {
   id: string; name: string; lat: number; lng: number;
@@ -36,10 +37,6 @@ type NetworkSite = Pick<Supercharger, "id" | "lat" | "lng">;
 
 const lifecycle: ChargerLifecycleStatus[] = ["operational", "construction", "works", "works_closed", "temp_closed", "long_closed", "permit", "expanding", "permanent_closed", "unknown"];
 
-function normalizeTariffMatch(value: string) {
-  return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
-}
-
 function withBundledTariff(row: LocalRow, tariffs: any[]): LocalRow {
   // Een handmatig beheerd D1-record is altijd leidend: een land-/datasetprijs
   // mag nooit een door de beheerder ingevoerd tarief vervangen.
@@ -49,7 +46,7 @@ function withBundledTariff(row: LocalRow, tariffs: any[]): LocalRow {
   const name = normalizeTariffMatch([row.name, row.city, row.province].filter(Boolean).join(" "));
   const candidates = tariffs.flatMap((tariff) => (tariff.match ?? []).flatMap((term: string) => {
     const normalized = normalizeTariffMatch(term);
-    return normalized && (name === normalized || name.includes(normalized))
+    return matchesTariffTerm(name, normalized)
       ? [{ tariff, normalized }] : [];
   }));
   const countryMatches = candidates.filter(({ tariff }) =>
