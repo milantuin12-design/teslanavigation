@@ -3031,7 +3031,7 @@ function Index() {
       busy = true;
       try {
         const result = await fetchTrafficRoutesFn({ data: {
-          origin: startCoord,
+          origin: currentPosition ?? startCoord,
           destination: destCoord,
           waypoints: [],
           routeCoordinates: route.coordinates,
@@ -3117,7 +3117,7 @@ function Index() {
     void refreshIncidents();
     const timer = window.setInterval(() => { void refreshIncidents(); }, 180000);
     return () => { active = false; window.clearInterval(timer); };
-  }, [isNavigating, useLiveTraffic, route?.coordinates, route?.totalDistanceKm, startCoord, destCoord, fetchRouteIncidentsFn]);
+  }, [isNavigating, useLiveTraffic, route?.coordinates, route?.totalDistanceKm, currentPosition, startCoord, destCoord, fetchRouteIncidentsFn]);
 
   // Auto-reroute when off-route
   const offRouteSinceRef = useRef<number | null>(null);
