@@ -2997,11 +2997,22 @@ function Index() {
       // het punt is NOOIT een routerings-/via-punt. Houd alleen normale
       // wegroute-alternatieven over die binnen iedere ingestelde straal liggen.
       // Zo blijft de auto op de snelweg als die binnen de corridor valt.
-      bases = bases.filter((base) =>
+      const unfilteredBases = bases;
+      bases = unfilteredBases.filter((base) =>
         corridors.every((point) => passesCorridor(base.route.coordinates, {
           lat: point.lat, lng: point.lng, radiusKm: point.radiusKm,
         })),
       );
+      if (bases.length === 0 && unfilteredBases.length > 0) {
+        const bestDistance = Math.min(...unfilteredBases.map((base) =>
+          Math.max(...corridors.map((point) => distanceToRoute(point.lat, point.lng, base.route.coordinates))),
+        ));
+        const limit = Math.min(...corridors.map((point) => point.radiusKm));
+        return {
+          ok: false,
+          error: `Geen normale route blijft binnen ${limit} km hemelsbreed van alle Langs-punten. De dichtstbijzijnde route kwam tot ${Number.isFinite(bestDistance) ? bestDistance.toFixed(1) : "onbekend"} km. Het punt wordt niet als tussenstop bezocht.`,
+        };
+      }
       // Corridorpunten zijn geen tussenstops; speciale routekandidaten mogen
       // de expliciete afstandscontrole niet omzeilen.
       specialCandidates = null;
