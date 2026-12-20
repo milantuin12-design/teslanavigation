@@ -2347,11 +2347,12 @@ function Index() {
       const ferryEnd = base.route.coordinates[ferrySegment.endIndex];
       const orderedStops = [
         ...extraWaypoints
-          .filter((point) => point.corridor || (point.chargeMode !== "forced" && !point.charge))
+          // Corridorpunten zijn uitsluitend een hemelsbrede afstandscontrole;
+          // de auto hoeft deze locatie nooit te bezoeken.
+          .filter((point) => !point.corridor && point.chargeMode !== "forced" && !point.charge)
           .map((point) => ({
             point: [point.lng, point.lat] as [number, number],
             km: projectOntoRoute(point.lat, point.lng, base.route.coordinates, base.route.ferrySegments).km,
-            corridor: !!point.corridor,
           })),
         ...stopsToRoute.map((stop) => ({
           point: [stop.charger.lng, stop.charger.lat] as [number, number],
@@ -2362,7 +2363,7 @@ function Index() {
         const [lng, lat] = entry.point;
         const nearFerryPort = haversineDistance(lat, lng, ferryStart[1], ferryStart[0]) < 3 ||
           haversineDistance(lat, lng, ferryEnd[1], ferryEnd[0]) < 3;
-        return entry.corridor || !nearFerryPort;
+        return !nearFerryPort;
       }).sort((a, b) => a.km - b.km);
 
       const isOutboundEntry = (entry: typeof orderedStops[number]) => {
@@ -2443,29 +2444,13 @@ function Index() {
         0,
       );
 
-      if (!satisfiesAllCorridors(directions)) {
-        const orderedForcedWaypoints = [
-          ...chargingAndViaWaypoints.map((point) => ({
-            point,
-            km: projectOntoRoute(point[1], point[0], base.route.coordinates, base.route.ferrySegments).km,
-          })),
-          ...corridorWaypoints.map((point) => ({
-            point: [point.lng, point.lat] as [number, number],
-            km: projectOntoRoute(point.lat, point.lng, base.route.coordinates, base.route.ferrySegments).km,
-          })),
-        ].sort((a, b) => a.km - b.km).map((entry) => entry.point);
-
-        directions = await fetchRouteWithInstructions(
-          [fromCoord.lng, fromCoord.lat],
-          [toCoord.lng, toCoord.lat],
-          orderedForcedWaypoints,
-          0,
-        );
-      }
-
+      // Langs-punten zijn nooit routeringsstops. Controleer alleen of de
+      // gekozen weg binnen de ingestelde hemelsbrede straal blijft. Als de
+      // router een route buiten de corridor teruggeeft, wijs die af in plaats
+      // van de bestuurder van de snelweg af naar het punt te sturen.
       if (!satisfiesAllCorridors(directions)) {
         routePlanFailureReasonsRef.current.push(
-          "De definitieve route kon niet tegelijk langs alle ingestelde punten én de gekozen laadstops worden geleid. De route is daarom niet getoond.",
+          "De gekozen route blijft niet binnen de ingestelde hemelsbrede afstand van alle Langs-punten. Het punt wordt niet als tussenstop afgedwongen.",
         );
         return null;
       }
