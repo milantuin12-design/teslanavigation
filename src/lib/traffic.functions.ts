@@ -362,9 +362,8 @@ let photonRequestQueue: Promise<void> = Promise.resolve();
 let nextPhotonRequestAt = 0;
 const photonPlaceCache = new Map<string, string | null | Promise<string | null>>();
 
-// OpenVan documents a 20-requests-per-minute public limit. Keep a little
-// headroom between route estimates, even when several route options finish
-// geocoding at the same time.
+// OpenVan currently documents a 10-requests-per-minute limit for
+// GET /api/tolls/route. Keep requests below that limit across route options.
 let openVanRequestQueue: Promise<void> = Promise.resolve();
 let nextOpenVanRequestAt = 0;
 
@@ -374,7 +373,7 @@ function queueOpenVanRequest<T>(request: () => Promise<T>): Promise<T> {
     if (waitMs > 0) {
       await new Promise<void>((resolve) => globalThis.setTimeout(resolve, waitMs));
     }
-    nextOpenVanRequestAt = Date.now() + 3200;
+    nextOpenVanRequestAt = Date.now() + 6500;
     return request();
   });
   openVanRequestQueue = queued.then(() => undefined, () => undefined);
@@ -495,12 +494,24 @@ export const fetchRouteTollEstimate = createServerFn({ method: "POST" })
       url.searchParams.set("locale", "en");
       url.searchParams.set("source", "teslanavigation.milantuin12.workers.dev");
       try {
-        const response = await queueOpenVanRequest(() => fetchTollWithTimeout(url, 18000));
+        let response = await queueOpenVanRequest(() => fetchTollWithTimeout(url, 18000));
+        if (response.status === 429) {
+          // Respect the provider's Retry-After header instead of immediately
+          // failing a route just because another tab/worker used the public limit.
+          const retryAfter = Number(response.headers.get("retry-after"));
+          const retryMs = Number.isFinite(retryAfter) && retryAfter > 0
+            ? Math.min(60_000, Math.max(6500, retryAfter * 1000))
+            : 6500;
+          await new Promise<void>((resolve) => globalThis.setTimeout(resolve, retryMs));
+          response = await queueOpenVanRequest(() => fetchTollWithTimeout(url, 18000));
+        }
         if (!response.ok) {
           const detail = await response.text().catch(() => "");
           return {
             known: false, hasTolls: false, amounts: {},
-            providerMessage: `OpenVan.camp gaf HTTP ${response.status} terug.${detail ? " " + detail.slice(0, 180) : ""}`,
+            providerMessage: response.status === 429
+              ? `OpenVan.camp heeft de openbare aanvraaglimiet bereikt (HTTP 429). Probeer de tolraming straks opnieuw.${detail ? " " + detail.slice(0, 180) : ""}`
+              : `OpenVan.camp gaf HTTP ${response.status} terug.${detail ? " " + detail.slice(0, 180) : ""}`,
           };
         }
 
