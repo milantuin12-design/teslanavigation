@@ -2993,40 +2993,17 @@ function Index() {
       if (internationalFallback) bases = [internationalFallback];
     }
     if (corridors.length > 0) {
-      // "Langs punt" betekent: de wegroute moet binnen de ingestelde
-      // maximale afstand van ieder punt blijven. Vraag zo nodig één route
-      // via de punten zelf aan; maak geen kunstmatige routes die er juist
-      // bewust ver vandaan lopen.
-      const normalRoutesWithinDistance = bases.filter((base) =>
+      // "Langs punt" is uitsluitend een hemelsbrede afstandsvoorwaarde:
+      // het punt is NOOIT een routerings-/via-punt. Houd alleen normale
+      // wegroute-alternatieven over die binnen iedere ingestelde straal liggen.
+      // Zo blijft de auto op de snelweg als die binnen de corridor valt.
+      bases = bases.filter((base) =>
         corridors.every((point) => passesCorridor(base.route.coordinates, {
           lat: point.lat, lng: point.lng, radiusKm: point.radiusKm,
         })),
       );
-      if (normalRoutesWithinDistance.length > 0) {
-        bases = normalRoutesWithinDistance;
-      } else {
-        const corridorVia = corridors.map((point) => [point.lng, point.lat] as [number, number]);
-        const viaRoutes = await fetchRouteAlternatives(startPoint, endPoint, [...normalVia, ...corridorVia]);
-        const validViaRoutes = viaRoutes.filter((base) =>
-          corridors.every((point) => passesCorridor(base.route.coordinates, {
-            lat: point.lat, lng: point.lng, radiusKm: point.radiusKm,
-          })),
-        );
-        if (validViaRoutes.length > 0) {
-          bases = [...bases, ...validViaRoutes];
-        } else {
-          const forcedRoute = await fetchRouteWithInstructions(startPoint, endPoint, [...normalVia, ...corridorVia]);
-          if (forcedRoute && corridors.every((point) => passesCorridor(forcedRoute.route.coordinates, {
-            lat: point.lat, lng: point.lng, radiusKm: point.radiusKm,
-          }))) {
-            bases = [forcedRoute];
-          } else {
-            bases = [...bases, ...viaRoutes];
-          }
-        }
-      }
-      // Een corridorroute is een eigen samengestelde route en mag niet
-      // worden overschreven door een vooraf samengestelde speciale kandidaat.
+      // Corridorpunten zijn geen tussenstops; speciale routekandidaten mogen
+      // de expliciete afstandscontrole niet omzeilen.
       specialCandidates = null;
     }
     // De routeproviders leveren eerst normale wegroute-alternatieven; extra
