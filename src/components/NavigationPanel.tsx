@@ -16,6 +16,7 @@ interface NavigationPanelProps {
   distanceToNextManeuver: number | null;
   nextChargingStop: { stop: ChargingStop; kmFromHere: number; etaMin: number; arrivalPercent: number } | null;
   destination: { kmFromHere: number; etaMin: number; arrivalPercent: number } | null;
+  destinationName?: string | null;
   rangeWarning: string | null;
   currentBattery: number;
   currentConsumptionKWh100: number;
@@ -83,7 +84,7 @@ function getManeuverText(type: string, modifier?: string, name?: string, exit?: 
 }
 
 export default function NavigationPanel({
-  steps, currentStepIndex, distanceToNextManeuver, nextChargingStop, destination,
+  steps, currentStepIndex, distanceToNextManeuver, nextChargingStop, destination, destinationName,
   currentBattery, currentConsumptionKWh100, onConsumptionSubmit, estimatedBattery, onBatteryChange, onStop, headingUp, rangeWarning,
   onToggleHeadingUp, routeChangedStops, currentSpeedKmh, hasGps, gpsError, trafficIncidents,
 }: NavigationPanelProps) {
@@ -179,8 +180,7 @@ export default function NavigationPanel({
       <div className="pointer-events-auto mx-auto w-full max-w-[390px] space-y-1.5">
         {rangeWarning && <div role="alert" className="flex items-start gap-2 rounded-xl border border-amber-300/40 bg-amber-500/95 px-3 py-2 text-slate-950 shadow-xl"><AlertTriangle size={18} className="mt-0.5 shrink-0"/><div className="text-xs font-semibold leading-snug">{rangeWarning}</div></div>}
         {destination && <div className="rounded-xl border border-white/10 bg-[#07111f]/75 px-3 py-2 text-white shadow-[0_12px_35px_rgba(0,0,0,.32)] backdrop-blur-xl">
-          <div className="text-[9px] font-extrabold uppercase tracking-[.18em] text-slate-400">Eindbestemming</div>
-          <div className="mt-0.5 truncate text-sm font-bold">{steps[steps.length - 1]?.name || 'Bestemming'}</div>
+          <div className="truncate text-sm font-bold">{destinationName?.trim() || steps[steps.length - 1]?.name || 'Bestemming'}</div>
           <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-[10px] text-slate-300">
             <span><Clock size={11} className="mr-1 inline" />{arrivalClock(destination.etaMin)}</span>
             <span>{formatMin(destination.etaMin)}</span>
