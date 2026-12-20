@@ -120,6 +120,9 @@ export default function NavigationPanel({
   const currentStep = steps[currentStepIndex];
   const nextStep = steps[currentStepIndex + 1];
   const liveDistance = distanceToNextManeuver ?? currentStep?.distance ?? 0;
+  const destinationTitle = [destinationName, steps[steps.length - 1]?.name]
+    .map((value) => value?.trim())
+    .find((value) => !!value && !/^(eindbestemming|bestemming|destination)$/i.test(value)) ?? 'Bestemming';
 
   return (
     <div className="pointer-events-none fixed inset-0 z-[6000] flex flex-col justify-between p-2 pt-[max(6px,env(safe-area-inset-top))] pb-[max(6px,env(safe-area-inset-bottom))] sm:p-3">
@@ -180,7 +183,7 @@ export default function NavigationPanel({
       <div className="pointer-events-auto mx-auto w-full max-w-[390px] space-y-1.5">
         {rangeWarning && <div role="alert" className="flex items-start gap-2 rounded-xl border border-amber-300/40 bg-amber-500/95 px-3 py-2 text-slate-950 shadow-xl"><AlertTriangle size={18} className="mt-0.5 shrink-0"/><div className="text-xs font-semibold leading-snug">{rangeWarning}</div></div>}
         {destination && <div className="rounded-xl border border-white/10 bg-[#07111f]/75 px-3 py-2 text-white shadow-[0_12px_35px_rgba(0,0,0,.32)] backdrop-blur-xl">
-          <div className="truncate text-sm font-bold">{destinationName?.trim() || steps[steps.length - 1]?.name || 'Bestemming'}</div>
+          <div className="truncate text-sm font-bold">{destinationTitle}</div>
           <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-[10px] text-slate-300">
             <span><Clock size={11} className="mr-1 inline" />{arrivalClock(destination.etaMin)}</span>
             <span>{formatMin(destination.etaMin)}</span>
