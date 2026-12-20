@@ -1112,7 +1112,11 @@ function Index() {
     if (hasFerry) return null;
     // Tol wordt alleen meegenomen wanneer de gebruiker dit aanzet én de
     // prijsbron voor deze route een bekende uitkomst heeft gegeven.
-    if (useTollCalculation && (!plan.tollEstimate || !plan.tollEstimate.known)) return null;
+    if (useTollCalculation && (
+      !plan.tollEstimate ||
+      !plan.tollEstimate.known ||
+      typeof plan.tollEstimate.amounts?.EUR !== "number"
+    )) return null;
     let tollEuro = 0;
     if (useTollCalculation) {
       for (const [currency, amount] of Object.entries(plan.tollEstimate?.amounts ?? {})) {
