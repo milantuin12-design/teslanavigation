@@ -393,6 +393,7 @@ function Index() {
   const [superchargerLabOpen, setSuperchargerLabOpen] = useState(false);
   const [startCoord, setStartCoord] = useState<{ lat: number; lng: number } | null>(null);
   const [destCoord, setDestCoord] = useState<{ lat: number; lng: number } | null>(null);
+  const [destinationName, setDestinationName] = useState("");
   const [waypoints, setWaypoints] = useState<PlannedWaypoint[]>([]);
   const [chargerArrivalTarget, setChargerArrivalTarget] = useState(15);
   const [preferTrailerFriendly, setPreferTrailerFriendly] = useState(false);
@@ -3690,6 +3691,7 @@ function Index() {
               prefill={prefill}
               onStartChange={setStartCoord}
               onDestChange={setDestCoord}
+              onDestLabelChange={setDestinationName}
               onWaypointsChange={setWaypoints}
               selfRouteOpen={showSelfRouteMenu}
               trafficFilesEnabled={trafficFeatureEnabled}
@@ -3703,6 +3705,7 @@ function Index() {
                 setIsSelfRoute(true);
                 setStartCoord({ lat: start.lat, lng: start.lng });
                 setDestCoord({ lat: dest.lat, lng: dest.lng });
+                setDestinationName(dest.label);
                 setWaypoints(stops.map((stop) => ({
                   lat: stop.charger.lat,
                   lng: stop.charger.lng,
@@ -4127,6 +4130,7 @@ function Index() {
             distanceToNextManeuver={navInfo?.distanceToNextManeuver ?? null}
             nextChargingStop={navInfo?.nextCharging ?? null}
             destination={navInfo?.destination ?? null}
+            destinationName={destinationName}
             rangeWarning={navInfo?.rangeWarning ?? null}
             currentBattery={liveBattery}
             currentConsumptionKWh100={navConsumptionKWh100 ?? effectiveKWh100}
