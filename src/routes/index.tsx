@@ -3805,7 +3805,7 @@ function Index() {
                     {!selectedTollEstimate
                       ? "Berekenen…"
                       : selectedTollEstimate.rangeEUR
-                        ? `${selectedTollEstimate.partial ? "Gedeeltelijk: " : "Raming: "}${formatMoney(selectedTollEstimate.rangeEUR.min)}–${formatMoney(selectedTollEstimate.rangeEUR.max)}`
+                        ? `${selectedTollEstimate.partial ? "Deelroute: " : "Raming: "}${formatMoney(selectedTollEstimate.rangeEUR.min)}–${formatMoney(selectedTollEstimate.rangeEUR.max)}`
                         : !selectedTollEstimate.known
                           ? "Informatie is niet beschikbaar"
                           : !selectedTollEstimate.hasTolls
@@ -3815,6 +3815,9 @@ function Index() {
                               : formatMoney(selectedTollCostEUR)}
                   </strong>
                 </div>
+                {selectedTollEstimate?.partial && selectedTollEstimate.rangeEUR && (
+                  <p className="mt-1 text-[10px] font-semibold leading-relaxed text-amber-100">Dit bedrag bevat alleen de herkende routegedeelten en is dus geen totaalprijs voor de hele rit.</p>
+                )}
                 {selectedTollEstimate?.providerMessage && (
                   <p className="mt-1 text-[10px] leading-relaxed text-amber-100/80">{selectedTollEstimate.providerMessage}</p>
                 )}
