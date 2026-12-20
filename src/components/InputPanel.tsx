@@ -53,6 +53,7 @@ export interface PlannedWaypoint {
 interface InputPanelProps {
   onStartChange: (coord: { lat: number; lng: number } | null) => void;
   onDestChange: (coord: { lat: number; lng: number } | null) => void;
+  onDestLabelChange: (label: string) => void;
   onWaypointsChange: (waypoints: PlannedWaypoint[]) => void;
   superchargers: Supercharger[];
   vehicleModels: VehicleModel[];
@@ -553,6 +554,7 @@ const MIN_SPEEDS = [0, 100, 125, 150, 200, 250];
 export default function InputPanel({
   onStartChange,
   onDestChange,
+  onDestLabelChange,
   onWaypointsChange,
   superchargers,
   vehicleModels,
@@ -663,7 +665,8 @@ export default function InputPanel({
     if (!prefill) return;
     setStartInput(prefill.start);
     setDestInput(prefill.dest);
-  }, [prefill]);
+    onDestLabelChange(prefill.dest);
+  }, [prefill, onDestLabelChange]);
   // Het bouwjaar hoort bij de compacte uitvoering, niet bij één historische
   // catalogusnaam. Zo vallen bijvoorbeeld Highland-jaarregels onder dezelfde
   // zichtbare uitvoering zonder dat er extra uitvoeringen in de keuzelijst komen.
@@ -1086,7 +1089,7 @@ export default function InputPanel({
                 const coord = parseCoordinateInput(value);
                 if (coord) { setDestError(''); onDestChange(coord); }
               }}
-              onPick={(s) => { setDestInput(s.label); setDestError(''); onDestChange({ lat: s.lat, lng: s.lng }); }}
+              onPick={(s) => { setDestInput(s.label); onDestLabelChange(s.label); setDestError(''); onDestChange({ lat: s.lat, lng: s.lng }); }}
               placeholder="Berlijn, winkel, camping of 52.5200, 13.4050"
               accent="red"
               disabled={isGeocoding}
