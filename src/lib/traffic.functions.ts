@@ -519,11 +519,11 @@ export const fetchRouteTollEstimate = createServerFn({ method: "POST" })
         const partial = result.partial === true ||
           (result.unknown_countries?.length ?? 0) > 0 ||
           (result.unchecked_countries?.length ?? 0) > 0;
-        const amount = partial
-          ? null
-          : Number.isFinite(total) && total >= 0
-            ? total
-            : hasRange ? (min + max) / 2 : null;
+        // Een bandbreedte is geen exact totaal: gebruik nooit het
+        // midden van de range alsof dat de werkelijk berekende tolprijs is.
+        const amount = !partial && Number.isFinite(total) && total >= 0
+          ? total
+          : null;
 
         const hasTolls = (amount ?? (hasRange ? max : 0)) > 0 || (result.items?.length ?? 0) > 0;
         const coverageText = partial
@@ -546,7 +546,7 @@ export const fetchRouteTollEstimate = createServerFn({ method: "POST" })
           partial,
           ...(hasRange ? { rangeEUR: { min, max } } : {}),
           amounts: amount === null ? {} : { EUR: amount },
-          providerMessage: `OpenVan-raming voor dit wegdeel.${coverageText} Dit is een routecorridor-schatting, geen exacte tolpoortberekening.`,
+          providerMessage: `OpenVan-raming voor dit wegdeel.${coverageText} ${amount === null && hasRange ? "De bron geeft alleen een bandbreedte; er wordt geen gemiddelde als exacte prijs gebruikt. " : ""}Dit is een routecorridor-schatting op basis van herkende plaatsnamen, geen exacte tolpoortberekening voor de gekozen weg.`,
         };
       } catch (error) {
         return {
