@@ -1086,6 +1086,7 @@ export default function InputPanel({
               value={destInput}
               onChange={(value) => {
                 setDestInput(value);
+                onDestLabelChange(value);
                 const coord = parseCoordinateInput(value);
                 if (coord) { setDestError(''); onDestChange(coord); }
               }}
