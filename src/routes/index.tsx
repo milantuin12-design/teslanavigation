@@ -467,6 +467,7 @@ function Index() {
   const [minChargerSpeedKw, setMinChargerSpeedKw] = useState(0);
   const [avoidLowSpeed, setAvoidLowSpeed] = useState(false);
   const [avoidParkingFee, setAvoidParkingFee] = useState(false);
+  const [avoidNonTeslaOperators, setAvoidNonTeslaOperators] = useState(false);
   const [requireAccessibleStalls, setRequireAccessibleStalls] = useState(false);
   const [onlineTraffic, setOnlineTraffic] = useState(false);
   const [trafficProviderError, setTrafficProviderError] = useState<string | null>(null);
@@ -2207,10 +2208,19 @@ function Index() {
     const thirdPartyCcsChargers = ccsBlocked
       ? []
       : await findThirdPartyCcsChargersAlongRoute(base.route.coordinates);
+    const isTeslaOperator = (charger: Supercharger) => {
+      const operator = charger.construction?.ownerIsOperator
+        ? (charger.ownerName || charger.construction?.operatorName || "Tesla")
+        : (charger.construction?.operatorName?.trim() || "Tesla");
+      return operator.trim().toLocaleLowerCase("nl-NL") === "tesla";
+    };
+    const eligibleSuperchargers = avoidNonTeslaOperators
+      ? superchargers.filter(isTeslaOperator)
+      : superchargers;
     const routeChargers = [
-      ...superchargers,
+      ...eligibleSuperchargers,
       ...thirdPartyCcsChargers.filter((candidate) =>
-        !superchargers.some((existing) =>
+        !eligibleSuperchargers.some((existing) =>
           haversineDistance(candidate.lat, candidate.lng, existing.lat, existing.lng) < 1
         )
       ),
@@ -2770,7 +2780,7 @@ function Index() {
       arrivalPercent: calculatedArrivalPercent,
       whatIf,
     };
-  }, [departureDate, excludedChargerIds, acceptedUnknownIds, ccsBlocked, consumptionMode, manualConsumptionKWh100, tripDate, manualWeather, packKWh, wheelConsumptionFactor, avoidLowSpeed, avoidParkingFee, batteryCapacityOverride, carMaxKwOverride, chargeTargetPercent, chargerArrivalTarget, fetchRouteWithInstructions, minChargerSpeedKw, maxDetourKm, maxDistanceBetweenStopsKm, defaultChargePauseMin, requireAccessibleStalls, modelRange, preferTrailerFriendly, selectedModel, superchargers, targetArrivalPercent, timeMode, trailerReductionEffective, weatherMode, activeVehicle, onlineTraffic, isFutureTrip, fetchTrafficRoutesFn]);
+  }, [departureDate, excludedChargerIds, acceptedUnknownIds, ccsBlocked, consumptionMode, manualConsumptionKWh100, tripDate, manualWeather, packKWh, wheelConsumptionFactor, avoidLowSpeed, avoidParkingFee, batteryCapacityOverride, carMaxKwOverride, chargeTargetPercent, chargerArrivalTarget, fetchRouteWithInstructions, minChargerSpeedKw, maxDetourKm, maxDistanceBetweenStopsKm, defaultChargePauseMin, requireAccessibleStalls, avoidNonTeslaOperators, modelRange, preferTrailerFriendly, selectedModel, superchargers, targetArrivalPercent, timeMode, trailerReductionEffective, weatherMode, activeVehicle, onlineTraffic, isFutureTrip, fetchTrafficRoutesFn]);
 
   const applyPlan = useCallback((index: number, plan: RoutePlan) => {
     setSelectedRouteIndex(index);
@@ -3728,6 +3738,7 @@ function Index() {
               onAvoidLowSpeedChange={setAvoidLowSpeed}
               onAvoidParkingFeeChange={setAvoidParkingFee}
               onRequireAccessibleStallsChange={setRequireAccessibleStalls}
+              onAvoidNonTeslaOperatorsChange={setAvoidNonTeslaOperators}
               onOnlineTrafficChange={setOnlineTraffic}
               onManualRangeChange={setManualRangeKm}
               onManualSpeedChange={setManualSpeedKw}
@@ -3789,6 +3800,7 @@ function Index() {
               onCcsAdapterChange={setHasCcsAdapter}
               ccsBlocked={ccsBlocked}
               requireAccessibleStalls={requireAccessibleStalls}
+              avoidNonTeslaOperators={avoidNonTeslaOperators}
               isCalculating={isCalculating}
               calculationProgress={calculationProgress}
               totalDistanceKm={route?.totalDistanceKm ?? null}
