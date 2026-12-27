@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { listPublicChargerHistory } from "@/lib/admin.functions";
 import type { Supercharger } from "@/lib/tesla-types";
+import { getChargerStatus } from "@/lib/tesla-utils";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -139,7 +140,8 @@ export default function SuperchargerLab({open,onOpenChange,chargers}:Props) {
   const biggest=[...active].filter(c=>typeof c.totalStalls==="number").sort((a,b)=>(b.totalStalls||0)-(a.totalStalls||0)).slice(0,5);
   const fastest=[...active].filter(c=>typeof c.maxSpeedKw==="number").sort((a,b)=>(b.maxSpeedKw||0)-(a.maxSpeedKw||0)).slice(0,5);
   const alternatives=selected ? active.filter(c=>keyOf(c)!==keyOf(selected)).map(c=>({charger:c,distance:distanceKm(selected,c)})).sort((a,b)=>a.distance-b.distance).slice(0,5) : [];
-  const attention=chargers.filter(c=>["works","works_closed","temp_closed","long_closed","permanent_closed","unknown"].includes(c.status||"unknown")).sort((a,b)=>a.name.localeCompare(b.name,"nl"));
+  const attentionStatuses = new Set(["Werkzaamheden","Dicht door werkzaamheden","Tijdelijk gesloten","Langdurig gesloten","Permanent gesloten","Onbekend","Niet beschikbaar","Gesloten"]);
+  const attention=chargers.filter(c=>attentionStatuses.has(getChargerStatus(c))).sort((a,b)=>a.name.localeCompare(b.name,"nl"));
   const [finderCountry,setFinderCountry]=useState("");
   const [finderMinKw,setFinderMinKw]=useState("250");
   const [costEnergy,setCostEnergy]=useState("60");
