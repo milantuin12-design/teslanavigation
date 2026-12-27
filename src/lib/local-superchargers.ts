@@ -28,6 +28,7 @@ export type LocalRow = {
   planned_upgrade?: any; stall_states?: any[] | null; permanently_closed_at?: string | null;
   data_source?: string | null; voting?: any; hidden?: boolean | null; photos?: string[] | null;
   traffic_forecast?: TrafficForecast | null;
+  operatorNoticeText?: string | null;
   wheelchair_accessible?: boolean | null;
   wheelchairAccessible?: boolean | null;
 };
@@ -146,7 +147,9 @@ function toSupercharger(row: LocalRow, owners: Map<string, Owner>, network: Netw
     siteAmenities: Array.isArray(construction.siteAmenities) ? construction.siteAmenities.filter((v: unknown): v is string => typeof v === "string") : [],
     works: row.works ?? {}, closure: row.closure ?? {}, ownerId: row.owner_id ?? null,
     ownerName: row.owner_name ?? owner?.name ?? null, ownerLogoUrl: row.owner_name ? null : owner?.logo_url ?? null,
-    operatorNoticeText: typeof construction.operatorNoticeText === "string" ? construction.operatorNoticeText : "",
+    operatorNoticeText: typeof row.operatorNoticeText === "string" && row.operatorNoticeText.trim()
+      ? row.operatorNoticeText.trim()
+      : (typeof construction.operatorNoticeText === "string" ? construction.operatorNoticeText : ""),
     construction: {
       ...construction,
       operatorName: construction.ownerIsOperator
