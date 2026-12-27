@@ -144,6 +144,8 @@ export interface ConstructionInfo {
   customLabel?: string;
   /** Algemene admintekst die bij exploitanten anders dan Tesla onderaan de popup verschijnt. */
   operatorNoticeText?: string;
+  /** Algemene beheerdertekst die bij andere exploitanten in de popup wordt getoond. */
+  operatorNoticeText?: string;
   /** Exploitant van deze Supercharger; standaard Tesla. */
   operatorName?: string;
   /** Als dit aan staat, is de exploitant gelijk aan de eigenaar. */
