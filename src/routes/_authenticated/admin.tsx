@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { importSuperchargers, getWinterSportsMode, setWinterSportsMode, getHolidayPeriodMode, setHolidayPeriodMode, getRouteFeatureSettings, setRouteFeatureSetting, type RouteFeatureSettings } from "@/lib/tesla.functions";
-import { adminListOwners, adminCreateOwner, reverseGeocodeCharger } from "@/lib/admin.functions";
+import { adminListOwners, adminCreateOwner, reverseGeocodeCharger, setOwnerGroupOperator } from "@/lib/admin.functions";
 import localDataset from "@/data/superchargers.json";
 import tariffDataset from "@/data/supercharger-tariffs.json";
 import { getPendingAdminChanges } from "@/lib/local-store";
@@ -357,6 +357,8 @@ function AdminPage() {
   const [newOwnerName, setNewOwnerName] = useState("");
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [groupToSelect, setGroupToSelect] = useState("");
+  const [groupOperatorName, setGroupOperatorName] = useState("");
+  const [groupOperatorSaving, setGroupOperatorSaving] = useState(false);
   const [bulkOpen, setBulkOpen] = useState(false);
   const [bulkPriceOpen, setBulkPriceOpen] = useState(false);
   const [bulkPrice, setBulkPrice] = useState({ parkingFeeAmount: "", parkingFreeMinutes: "", parkingPerMinutes: "", parkingPerEuro: "" });
@@ -389,6 +391,7 @@ function AdminPage() {
   const geocodeCharger = useServerFn(reverseGeocodeCharger);
   const [geocodingCoordinates, setGeocodingCoordinates] = useState(false);
   const createAdminOwner = useServerFn(adminCreateOwner);
+  const saveOwnerGroupOperator = useServerFn(setOwnerGroupOperator);
   const [holidayPeriodEnabled, setHolidayPeriodEnabled] = useState(false);
   const [holidayPeriodSaving, setHolidayPeriodSaving] = useState(false);
   const [winterSportsEnabled, setWinterSportsEnabled] = useState(false);
@@ -569,6 +572,23 @@ function AdminPage() {
     if (c.parking_per_euro != null && c.parking_per_minutes != null) legacyParking.push({ label: c.parking_free_minutes ? "Daarna" : "Parkeertarief", afterMinutes: c.parking_free_minutes ?? 0, durationMinutes: c.parking_per_minutes, amount: c.parking_per_euro, currency: "EUR", repeat: true });
     setEditing({ ...c, traffic_forecast: (c.construction?.trafficForecast ?? c.traffic_forecast)?.source === "admin" ? (c.construction?.trafficForecast ?? c.traffic_forecast) : createRegionalTrafficForecast({ name: c.name, city: c.city ?? undefined, province: c.province ?? undefined, country: c.country ?? undefined, totalStalls: totalFromConfigs(c.charger_configs) ?? c.total_stalls ?? undefined, lat: c.lat, lng: c.lng }), parking_blocks: c.parking_blocks?.length ? c.parking_blocks : legacyParking, charger_configs: configsForCharger(c), opening_hours: normalizeOpeningHours(c.opening_hours, c.opening_time, c.closing_time) });
     setCoordsInput(`${c.lat},${c.lng}`);
+  };
+
+  const applyOwnerGroupOperator = async () => {
+    if (!groupToSelect || !groupOperatorName.trim()) {
+      toast.error("Kies een eigenaarsgroep en vul een exploitantnaam in.");
+      return;
+    }
+    setGroupOperatorSaving(true);
+    try {
+      const result = await saveOwnerGroupOperator({ data: { ownerId: groupToSelect, operatorName: groupOperatorName.trim() } });
+      toast.success(`${result.updated} Superchargers bijgewerkt naar exploitant ${result.operatorName}`);
+      await load();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "De exploitant van de eigenaarsgroep kon niet worden bijgewerkt.");
+    } finally {
+      setGroupOperatorSaving(false);
+    }
   };
 
   const fillLocationFromCoordinates = async () => {
@@ -1009,6 +1029,10 @@ function AdminPage() {
             setSelectedIds((current) => new Set([...current, ...groupIds]));
             toast.success(`${groupIds.length} Superchargers uit deze groep geselecteerd`);
           }}>Selecteer hele groep</Button>
+          <Input aria-label="Exploitant voor hele eigenaarsgroep" placeholder="Nieuwe exploitant (bijv. IONITY)" value={groupOperatorName} onChange={(event) => setGroupOperatorName(event.target.value)} className="h-8 w-56 bg-slate-900 border-slate-700 text-xs" />
+          <Button size="sm" disabled={!cloudConnected || !groupToSelect || !groupOperatorName.trim() || groupOperatorSaving} onClick={() => void applyOwnerGroupOperator()}>
+            {groupOperatorSaving ? "Bezig…" : "Exploitant voor hele groep instellen"}
+          </Button>
         </div>
         <Input placeholder="Zoek op naam, land, stad of provincie…" value={search} onChange={(e) => setSearch(e.target.value)} className="bg-slate-800 border-slate-700 mb-2" />
         <div className="mb-4 grid grid-cols-2 md:grid-cols-4 xl:grid-cols-5 gap-2">
