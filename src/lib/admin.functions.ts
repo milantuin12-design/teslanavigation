@@ -290,6 +290,35 @@ export const bulkUpdateSuperchargers = createServerFn({ method: "POST" })
     return { updated: ids.length };
   });
 
+export const setOwnerGroupOperator = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) => z.object({
+    ownerId: z.string().min(1).max(120),
+    operatorName: z.string().trim().min(1).max(120),
+  }).parse(input))
+  .handler(async ({ data }) => {
+    const user = await requireD1Admin();
+    const db = getD1();
+    const rows = await db.prepare("SELECT id,construction FROM superchargers WHERE owner_id=?")
+      .bind(data.ownerId).all<{ id: string; construction: string | null }>();
+    const statements = (rows.results ?? []).map((row) => {
+      let construction: Record<string, unknown> = {};
+      try {
+        const parsed = typeof row.construction === "string" ? JSON.parse(row.construction) : row.construction;
+        if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) construction = parsed as Record<string, unknown>;
+      } catch { /* repair malformed legacy JSON while applying the explicit admin change */ }
+      construction = { ...construction, ownerIsOperator: false, operatorName: data.operatorName };
+      return db.prepare("UPDATE superchargers SET construction=?,data_source='manual',updated_at=CURRENT_TIMESTAMP WHERE id=?")
+        .bind(JSON.stringify(construction), row.id);
+    });
+    for (let offset = 0; offset < statements.length; offset += 100) {
+      await db.batch(statements.slice(offset, offset + 100));
+    }
+    await d1Audit(user.id, "owner_group_operator_update", statements.length, {
+      ownerId: data.ownerId, operatorName: data.operatorName,
+    });
+    return { updated: statements.length, operatorName: data.operatorName };
+  });
+
 export const publishDrafts = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => z.object({ ids: z.array(z.string().min(1).max(120)).optional() }).parse(input ?? {}))
   .handler(async ({ data }) => {
