@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { importSuperchargers, getWinterSportsMode, setWinterSportsMode, getHolidayPeriodMode, setHolidayPeriodMode, getRouteFeatureSettings, setRouteFeatureSetting, type RouteFeatureSettings } from "@/lib/tesla.functions";
-import { adminListOwners, adminCreateOwner, reverseGeocodeCharger, setOwnerGroupOperator } from "@/lib/admin.functions";
+import { adminListOwners, adminCreateOwner, reverseGeocodeCharger, setOwnerGroupOperator, getOperatorNoticeText, setOperatorNoticeText } from "@/lib/admin.functions";
 import localDataset from "@/data/superchargers.json";
 import tariffDataset from "@/data/supercharger-tariffs.json";
 import { getPendingAdminChanges } from "@/lib/local-store";
@@ -359,6 +359,8 @@ function AdminPage() {
   const [groupToSelect, setGroupToSelect] = useState("");
   const [groupOperatorName, setGroupOperatorName] = useState("");
   const [groupOperatorSaving, setGroupOperatorSaving] = useState(false);
+  const [operatorNoticeText, setOperatorNoticeText] = useState("");
+  const [operatorNoticeSaving, setOperatorNoticeSaving] = useState(false);
   const [bulkOpen, setBulkOpen] = useState(false);
   const [bulkPriceOpen, setBulkPriceOpen] = useState(false);
   const [bulkPrice, setBulkPrice] = useState({ parkingFeeAmount: "", parkingFreeMinutes: "", parkingPerMinutes: "", parkingPerEuro: "" });
@@ -392,6 +394,8 @@ function AdminPage() {
   const [geocodingCoordinates, setGeocodingCoordinates] = useState(false);
   const createAdminOwner = useServerFn(adminCreateOwner);
   const saveOwnerGroupOperator = useServerFn(setOwnerGroupOperator);
+  const readOperatorNoticeText = useServerFn(getOperatorNoticeText);
+  const saveOperatorNoticeText = useServerFn(setOperatorNoticeText);
   const [holidayPeriodEnabled, setHolidayPeriodEnabled] = useState(false);
   const [holidayPeriodSaving, setHolidayPeriodSaving] = useState(false);
   const [winterSportsEnabled, setWinterSportsEnabled] = useState(false);
@@ -421,11 +425,12 @@ function AdminPage() {
       setIsAdmin(admin);
       if (admin) {
         try {
-          const [winter, holiday, features] = await Promise.all([readWinterSportsMode(), readHolidayPeriodMode(), readRouteFeatures()]);
+          const [winter, holiday, features, notice] = await Promise.all([readWinterSportsMode(), readHolidayPeriodMode(), readRouteFeatures(), readOperatorNoticeText()]);
           if (active) {
             setWinterSportsEnabled(winter);
             setHolidayPeriodEnabled(holiday);
             setRouteFeatures(features);
+            setOperatorNoticeText(notice.text);
           }
         } catch {
           if (active) {
@@ -572,6 +577,19 @@ function AdminPage() {
     if (c.parking_per_euro != null && c.parking_per_minutes != null) legacyParking.push({ label: c.parking_free_minutes ? "Daarna" : "Parkeertarief", afterMinutes: c.parking_free_minutes ?? 0, durationMinutes: c.parking_per_minutes, amount: c.parking_per_euro, currency: "EUR", repeat: true });
     setEditing({ ...c, traffic_forecast: (c.construction?.trafficForecast ?? c.traffic_forecast)?.source === "admin" ? (c.construction?.trafficForecast ?? c.traffic_forecast) : createRegionalTrafficForecast({ name: c.name, city: c.city ?? undefined, province: c.province ?? undefined, country: c.country ?? undefined, totalStalls: totalFromConfigs(c.charger_configs) ?? c.total_stalls ?? undefined, lat: c.lat, lng: c.lng }), parking_blocks: c.parking_blocks?.length ? c.parking_blocks : legacyParking, charger_configs: configsForCharger(c), opening_hours: normalizeOpeningHours(c.opening_hours, c.opening_time, c.closing_time) });
     setCoordsInput(`${c.lat},${c.lng}`);
+  };
+
+  const saveOperatorNotice = async () => {
+    setOperatorNoticeSaving(true);
+    try {
+      const result = await saveOperatorNoticeText({ data: { text: operatorNoticeText } });
+      setOperatorNoticeText(result.text);
+      toast.success("Algemene exploitanttekst opgeslagen");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "De algemene exploitanttekst kon niet worden opgeslagen.");
+    } finally {
+      setOperatorNoticeSaving(false);
+    }
   };
 
   const applyOwnerGroupOperator = async () => {
@@ -971,6 +989,14 @@ function AdminPage() {
         <div className="mb-5 flex items-center justify-between gap-3 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3">
           <div><div className="text-sm font-semibold text-amber-200">🏖 Vakantieperiode</div><p className="text-xs text-slate-300">Activeert direct het vakantieprofiel voor alle Superchargers. Wintersportmodus activeert dit profiel ook automatisch.</p></div>
           <label className="flex shrink-0 items-center gap-2 text-sm"><Checkbox checked={holidayPeriodEnabled} disabled={holidayPeriodSaving} onCheckedChange={(checked) => void toggleHolidayPeriod(!!checked)} />{holidayPeriodSaving ? "Opslaan…" : holidayPeriodEnabled ? "Actief" : "Uit"}</label>
+        </div>
+        <div className="mb-5 rounded-lg border border-slate-700 bg-slate-800/60 p-3 space-y-2">
+          <div className="text-sm font-semibold text-white">Algemeen · tekst bij andere exploitanten</div>
+          <p className="text-xs text-slate-400">Deze kleine tekst verschijnt onderaan bij Superchargers waarvan de exploitant niet Tesla is. Bij Tesla wordt niets getoond.</p>
+          <div className="flex flex-wrap gap-2">
+            <Input maxLength={500} value={operatorNoticeText} onChange={(event) => setOperatorNoticeText(event.target.value)} placeholder="Bijv. Laden wordt verzorgd door onze lokale exploitant." className="min-w-64 flex-1 bg-slate-900 border-slate-700" />
+            <Button size="sm" onClick={() => void saveOperatorNotice()} disabled={operatorNoticeSaving || !cloudConnected}>{operatorNoticeSaving ? "Opslaan…" : "Tekst opslaan"}</Button>
+          </div>
         </div>
         {selectedIds.size > 0 && (
           <div className="mb-4 flex flex-wrap items-center gap-2 border border-blue-500/40 bg-blue-500/10 p-3 rounded-lg">
