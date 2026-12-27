@@ -736,10 +736,21 @@ export default {
           for (const key of boolColumns) {
             if (row[key] !== undefined && row[key] !== null) row[key] = Number(row[key]) === 1;
           }
-          if (operatorNoticeText.trim()) {
-            const construction = row.construction && typeof row.construction === "object" && !Array.isArray(row.construction)
-              ? row.construction as Record<string, unknown> : {};
+          const construction = row.construction && typeof row.construction === "object" && !Array.isArray(row.construction)
+            ? row.construction as Record<string, unknown> : {};
+          const owner = ownerRows.results?.find((item) => String(item.id ?? "") === String(row.owner_id ?? ""));
+          const operatorName = construction.ownerIsOperator === true
+            ? String(row.owner_name ?? owner?.name ?? "Tesla")
+            : String(construction.operatorName ?? "Tesla");
+          const isNonTeslaOperator = operatorName.trim().toLocaleLowerCase("nl-NL") !== "tesla";
+          // Zet de algemene melding expliciet op het root-kaartrecord én in construction.
+          // Zo blijft de tekst behouden, ongeacht welke mapper de popup-data omzet.
+          if (operatorNoticeText.trim() && isNonTeslaOperator) {
+            row.operatorNoticeText = operatorNoticeText;
             row.construction = { ...construction, operatorNoticeText };
+          } else {
+            row.operatorNoticeText = "";
+            row.construction = construction;
           }
           return row;
         });
