@@ -29,6 +29,15 @@ function AuthPage() {
 
   useEffect(() => {
     let active = true;
+    const oauthError = new URLSearchParams(window.location.search).get("oauth_error");
+    if (oauthError) {
+      const messages: Record<string, string> = {
+        google_not_configured: "Google-inloggen is nog niet ingesteld. De Google OAuth-sleutels ontbreken in Cloudflare.",
+        google_state: "De Google-inlogsessie is verlopen of ongeldig. Probeer opnieuw.",
+        google_cancelled: "Google-inloggen is geannuleerd.",
+      };
+      setAuthError(messages[oauthError] || oauthError);
+    }
     void fetch("/api/auth/me", { method: "GET", credentials: "same-origin", cache: "no-store", headers: { Accept: "application/json" } })
       .then(async (response) => {
         if (!response.ok) return null;
@@ -100,6 +109,11 @@ function AuthPage() {
           <h1 className="text-2xl font-bold">{mode === "login" ? "Inloggen" : "Registreren"}</h1>
           <Link to="/" className="text-sm text-slate-400 hover:text-white">← Terug</Link>
         </div>
+        <Button type="button" variant="outline" disabled={busy} onClick={() => { setBusy(true); window.location.assign("/api/auth/google"); }} className="mb-4 w-full border-slate-600 bg-white text-slate-900 hover:bg-slate-100">
+          <span className="mr-2 inline-flex h-5 w-5 items-center justify-center rounded-full bg-white font-bold text-blue-600">G</span>
+          Doorgaan met Google
+        </Button>
+        <div className="mb-4 flex items-center gap-3 text-xs text-slate-500"><span className="h-px flex-1 bg-slate-700" />of met e-mail<span className="h-px flex-1 bg-slate-700" /></div>
         <form onSubmit={onSubmit} className="space-y-4">
           <div>
             <Label htmlFor="email">E-mail</Label>
