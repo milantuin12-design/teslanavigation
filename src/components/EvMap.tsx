@@ -199,8 +199,16 @@ function chargerIcon(charger: Supercharger, status: ChargerStatus, isFavorite = 
   if (charger.winterSportsMode && isSnowRegion(charger)) {
     badges.push(`<div title="Wintersportgebied" style="position:absolute;top:-5px;left:-5px;width:15px;height:15px;border-radius:50%;background:#e0f2fe;border:1.5px solid #fff;display:flex;align-items:center;justify-content:center;color:#0369a1;font-size:10px;line-height:1;">❄</div>`);
   }
+  const markerOperator = charger.construction?.ownerIsOperator
+    ? (charger.ownerName || charger.construction?.operatorName || "Tesla")
+    : (charger.construction?.operatorName?.trim() || "Tesla");
+  if (markerOperator.trim().toLocaleLowerCase("nl-NL") !== "tesla") {
+    badges.push(`<div title="Andere exploitant dan Tesla" style="position:absolute;top:-6px;right:-6px;width:17px;height:17px;border-radius:50%;background:#fff;border:1.5px solid #dc2626;box-shadow:0 1px 4px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;overflow:hidden;">
+      <svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.2C7.2 3.8 16.8 3.8 21 5.2L19.2 8H14v12h-4V8H4.8L3 5.2Z" fill="#111827"/><path d="M3 21 21 3" stroke="#dc2626" stroke-width="3.2" stroke-linecap="round"/></svg>
+    </div>`);
+  }
   if (charger.plannedUpgrade && (charger.plannedUpgrade.fromConfigs?.length || charger.plannedUpgrade.toConfigs?.length)) {
-    badges.push(`<div title="Geplande upgrade" style="position:absolute;top:-4px;right:-4px;width:15px;height:15px;border-radius:50%;background:#2563eb;border:1.5px solid #fff;display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px;font-weight:900;line-height:1;">+</div>`);
+    badges.push(`<div title="Geplande upgrade" style="position:absolute;bottom:-4px;right:-4px;width:15px;height:15px;border-radius:50%;background:#2563eb;border:1.5px solid #fff;display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px;font-weight:900;line-height:1;">+</div>`);
   }
   if (isLowSpeed) {
     badges.push(`<div style="position:absolute;bottom:-3px;left:-3px;width:13px;height:13px;border-radius:50%;background:#0f172a;border:1.5px solid #fff;display:flex;align-items:center;justify-content:center;color:#fbbf24;font-size:9px;line-height:1;">&#9660;</div>`);
@@ -629,7 +637,12 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
           const formattedCost = formatLocalAndDisplayCurrency(routeCost.amount, routeCost.currency) ?? 'Informatie is niet beschikbaar';
           popup += `<div style="margin-top:5px;color:#047857;font-weight:700;">Geschatte laadkosten: ${formattedCost} ${routeCost.type === "minute" ? "· per minuut" : "· kWh-tarief"}</div>`;
         }
-        if (winterSportsMode && isSnowRegion(charger)) {
+        const isUnderConstructionForSnow = ["construction", "permit", "expanding"].includes(charger.status ?? "")
+          || ["In aanbouw", "Vergunning aangevraagd", "Wordt uitgebreid"].includes(status);
+        const isClosedForSnow = ["works_closed", "temp_closed", "long_closed", "permanent_closed"].includes(charger.status ?? "")
+          || ["Niet beschikbaar", "Gesloten", "Dicht door werkzaamheden", "Tijdelijk gesloten", "Langdurig gesloten", "Permanent gesloten"].includes(status)
+          || charger.isAvailable === false;
+        if (winterSportsMode && isSnowRegion(charger) && !isUnderConstructionForSnow && !isClosedForSnow) {
           popup += `<div style="margin-top:8px;padding:8px;border-radius:7px;background:#e0f2fe;color:#075985;font-weight:700;">❄️ Let op! Waarschijnlijk erg druk bij deze Supercharger! In verband met sneeuw kan het zijn dat er laadplekken niet beschikbaar zijn. Houd hier rekening mee!</div>`;
         }
 
