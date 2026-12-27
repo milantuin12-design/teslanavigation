@@ -1,8 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
+import { listPublicChargerHistory } from "@/lib/admin.functions";
 import { ArrowLeft, CalendarDays, CirclePlus, History, RefreshCw, Wrench } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/recente-wijzigingen")({
   ssr: false,
@@ -49,32 +50,27 @@ function RecentChanges() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
 
+  const fetchHistory = useServerFn(listPublicChargerHistory);
   const load = useCallback(async () => {
     setLoading(true);
     setError(false);
     try {
-      // Only display changes for chargers that are currently public. Draft names and
-      // unpublished charger details never appear in the visitor-facing history.
-      const { data: recent, error: changesError } = await supabase
-        .from("charger_changes")
-        .select("id,charger_id,charger_name,action,changed_fields,created_at")
-        .order("created_at", { ascending: false })
-        .limit(150);
-      if (changesError) throw changesError;
-      const ids = [...new Set((recent ?? []).map((row) => row.charger_id).filter((id): id is string => Boolean(id)))];
-      if (!ids.length) { setChanges([]); return; }
-      // The public read policy itself excludes drafts; do not use privileged access here.
-      const { data: published, error: chargersError } = await supabase
-        .from("superchargers").select("id").in("id", ids).eq("published", true);
-      if (chargersError) throw chargersError;
-      const visible = new Set((published ?? []).map((row) => row.id));
-      setChanges((recent as Change[]).filter((row) => row.charger_id && visible.has(row.charger_id) && row.action !== "delete").slice(0, 30));
-    } catch {
+      const rows = await fetchHistory({ data: { limit: 100 } });
+      setChanges((rows ?? []).map((row: any) => ({
+        id: String(row.id),
+        charger_id: row.chargerId == null ? null : String(row.chargerId),
+        charger_name: String(row.chargerName ?? "Onbekende locatie"),
+        action: String(row.action ?? "update"),
+        changed_fields: row.changedFields && typeof row.changedFields === "object" ? row.changedFields : {},
+        created_at: String(row.createdAt ?? ""),
+      })));
+    } catch (error) {
+      console.error("[TeslaNavigation] Wijzigingsgeschiedenis laden mislukt:", error);
       setError(true);
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [fetchHistory]);
 
   useEffect(() => { void load(); }, [load]);
 
