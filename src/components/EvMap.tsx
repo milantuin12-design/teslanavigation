@@ -720,6 +720,11 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
         }
 
 
+        const operatorNotice = charger.construction?.operatorNoticeText?.trim();
+        if (displayOperator.trim().toLocaleLowerCase("nl-NL") !== "tesla" && operatorNotice) {
+          popup += `<div style="margin-top:9px;padding-top:7px;border-top:1px solid #e5e7eb;color:#64748b;font-size:10px;line-height:1.45;">${escapeHtml(operatorNotice)}</div>`;
+        }
+
         popup += `<button type="button" data-report-id="${escapeHtml(charger.id ?? '')}" data-report-name="${escapeHtml(charger.name ?? '')}" style="margin-top:8px;width:100%;padding:6px 8px;border-radius:6px;border:1px solid #cbd5e1;background:#f8fafc;color:#b91c1c;font-weight:600;cursor:pointer;">Fout melden</button>`;
         popup += `</div>`;
         if (!hideOpeningHours) {
