@@ -142,6 +142,8 @@ export interface ConstructionInfo {
   wheelchairAccessible?: boolean;
   /** Vrij eigen label voor deze Supercharger; opgeslagen in construction JSON. */
   customLabel?: string;
+  /** Algemene admintekst die bij exploitanten anders dan Tesla onderaan de popup verschijnt. */
+  operatorNoticeText?: string;
   /** Exploitant van deze Supercharger; standaard Tesla. */
   operatorName?: string;
   /** Als dit aan staat, is de exploitant gelijk aan de eigenaar. */
