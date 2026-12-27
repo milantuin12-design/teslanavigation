@@ -23,9 +23,6 @@ function AuthPage() {
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [authError, setAuthError] = useState("");
-  const [currentUser, setCurrentUser] = useState<{ id: string; email: string; display_name: string | null; is_admin: boolean } | null>(null);
-  const [adminSetup, setAdminSetup] = useState(false);
-  const [adminToken, setAdminToken] = useState("");
   const [recoveryOpen, setRecoveryOpen] = useState(false);
   const [recoveryToken, setRecoveryToken] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -38,37 +35,12 @@ function AuthPage() {
         return await response.json() as { id: string; email: string; display_name: string | null; is_admin: boolean };
       }).then((user) => {
         if (!active || !user) return;
-        setCurrentUser(user);
-        if (user.is_admin) window.location.assign("/");
-        else setAdminSetup(true);
+        window.location.assign("/");
       }).catch(() => {
         if (active) setAuthError("De Cloudflare-inlogserver is nog niet beschikbaar. Probeer het later opnieuw.");
       });
     return () => { active = false; };
   }, []);
-
-  const onClaimAdmin = async () => {
-    setBusy(true);
-    setAuthError("");
-    try {
-      const response = await fetch("/api/auth/claim-admin", {
-        method: "POST",
-        credentials: "same-origin",
-        cache: "no-store",
-        headers: { "Content-Type": "application/json", Accept: "application/json" },
-        body: JSON.stringify({ token: adminToken }),
-      });
-      const result = await response.json().catch(() => null) as { error?: string } | null;
-      if (!response.ok) throw new Error(result?.error || "Beheerder activeren mislukt (HTTP " + response.status + ").");
-      toast.success("Beheerdersrechten geactiveerd");
-      window.location.assign("/");
-    } catch (err) {
-      const message = err instanceof Error ? err.message : "Beheerder activeren mislukt.";
-      setAuthError(message);
-      toast.error(message);
-    } finally { setBusy(false); }
-  };
-
 
   const onResetPassword = async () => {
     setBusy(true);
@@ -128,12 +100,7 @@ function AuthPage() {
           <h1 className="text-2xl font-bold">{mode === "login" ? "Inloggen" : "Registreren"}</h1>
           <Link to="/" className="text-sm text-slate-400 hover:text-white">← Terug</Link>
         </div>
-        {currentUser && !currentUser.is_admin && (
-          <div className="mb-4 rounded-lg border border-blue-500/40 bg-blue-950/40 p-3 text-sm text-blue-100">
-            Je bent ingelogd als <strong>{currentUser.email}</strong>. Activeer hieronder de eerste beheerdersrechten voor dit account.
-          </div>
-        )}
-        {!currentUser && <form onSubmit={onSubmit} className="space-y-4">
+        <form onSubmit={onSubmit} className="space-y-4">
           <div>
             <Label htmlFor="email">E-mail</Label>
             <Input id="email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} className="bg-slate-700 border-slate-600" />
@@ -146,7 +113,7 @@ function AuthPage() {
             {busy ? "Bezig…" : mode === "login" ? "Inloggen" : "Account aanmaken"}
           </Button>
           {mode === "register" && <p className="text-xs text-slate-400">Gebruik minimaal 10 tekens voor je wachtwoord.</p>}
-        </form>}
+        </form>
         {authError && (
           <div role="alert" className="mt-4 rounded-lg border border-red-500/50 bg-red-950/50 p-3 text-sm text-red-200 break-words">
             <strong>Inloggen mislukt</strong>
@@ -171,26 +138,12 @@ function AuthPage() {
             </div>
           )}
         </div>
-        <div className="mt-5 border-t border-slate-700 pt-4">
-          <button type="button" className="text-xs text-slate-500 hover:text-slate-300" onClick={() => { setAdminSetup(!adminSetup); setAuthError(""); }}>
-            {adminSetup ? "Beheerder activeren sluiten" : "Eerste beheerder activeren"}
-          </button>
-          {adminSetup && (
-            <div className="mt-3 space-y-2">
-              <Label htmlFor="admin-token">Eenmalige Cloudflare-beheerderscode</Label>
-              <Input id="admin-token" type="password" autoComplete="off" value={adminToken} onChange={(e) => setAdminToken(e.target.value)} className="bg-slate-700 border-slate-600" />
-              <Button type="button" onClick={onClaimAdmin} disabled={busy || adminToken.length < 32} className="w-full bg-blue-600 hover:bg-blue-700">
-                Beheerdersrechten activeren
-              </Button>
-            </div>
-          )}
-        </div>
-        {!currentUser && <p className="text-center mt-6 text-sm text-slate-400">
+        <p className="text-center mt-6 text-sm text-slate-400">
           {mode === "login" ? "Nog geen account?" : "Al een account?"}{" "}
           <button type="button" className="text-red-400 hover:text-red-300" onClick={() => { setAuthError(""); setMode(mode === "login" ? "register" : "login"); }}>
             {mode === "login" ? "Registreren" : "Inloggen"}
           </button>
-        </p>}
+        </p>
       </div>
     </div>
   );
