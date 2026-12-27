@@ -734,13 +734,10 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
 
 
         const operatorNotice = charger.construction?.operatorNoticeText?.trim();
-        if (displayOperator.trim().toLocaleLowerCase("nl-NL") !== "tesla") {
-          popup += `<div style="margin-top:9px;padding-top:9px;border-top:1px solid #e5e7eb;display:flex;align-items:flex-start;gap:9px;color:#64748b;font-size:10px;line-height:1.45;">
-            <div title="Andere exploitant dan Tesla" style="flex:0 0 30px;width:30px;height:30px;border-radius:50%;background:#fff;border:1.5px solid #dc2626;box-shadow:0 1px 3px rgba(15,23,42,.16);display:flex;align-items:center;justify-content:center;">
-              <svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.2C7.2 3.8 16.8 3.8 21 5.2L19.2 8H14v12h-4V8H4.8L3 5.2Z" fill="#111827"/><path d="M3 21 21 3" stroke="#dc2626" stroke-width="3.2" stroke-linecap="round"/></svg>
-            </div>
-            ${operatorNotice ? `<div>${escapeHtml(operatorNotice)}</div>` : `<div style="font-weight:600;color:#475569;">Andere exploitant dan Tesla</div>`}
-          </div>`;
+        if (displayOperator.trim().toLocaleLowerCase("nl-NL") !== "tesla" && operatorNotice) {
+          // Toon de door Beheer ingestelde exploitanttekst op de vaste tekstplek
+          // onderaan de popup; geen logo of extra badge in dit tekstgedeelte.
+          popup += `<div style="margin-top:9px;padding-top:7px;border-top:1px solid #e5e7eb;color:#64748b;font-size:10px;line-height:1.45;font-style:italic;">${escapeHtml(operatorNotice)}</div>`;
         }
 
         popup += `<button type="button" data-report-id="${escapeHtml(charger.id ?? '')}" data-report-name="${escapeHtml(charger.name ?? '')}" style="margin-top:8px;width:100%;padding:6px 8px;border-radius:6px;border:1px solid #cbd5e1;background:#f8fafc;color:#b91c1c;font-weight:600;cursor:pointer;">Fout melden</button>`;
