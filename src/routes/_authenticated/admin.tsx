@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { importSuperchargers, getWinterSportsMode, setWinterSportsMode, getHolidayPeriodMode, setHolidayPeriodMode, getRouteFeatureSettings, setRouteFeatureSetting, type RouteFeatureSettings } from "@/lib/tesla.functions";
-import { adminListOwners, adminCreateOwner, reverseGeocodeCharger, setOwnerGroupOperator, getOperatorNoticeText, setOperatorNoticeText } from "@/lib/admin.functions";
+import { adminListOwners, adminCreateOwner, reverseGeocodeCharger, setOwnerGroupOperator } from "@/lib/admin.functions";
 import localDataset from "@/data/superchargers.json";
 import tariffDataset from "@/data/supercharger-tariffs.json";
 import { getPendingAdminChanges } from "@/lib/local-store";
@@ -359,8 +359,8 @@ function AdminPage() {
   const [groupToSelect, setGroupToSelect] = useState("");
   const [groupOperatorName, setGroupOperatorName] = useState("");
   const [groupOperatorSaving, setGroupOperatorSaving] = useState(false);
-  const [operatorNoticeText, setOperatorNoticeText] = useState("");
-  const [operatorNoticeSaving, setOperatorNoticeSaving] = useState(false);
+  const [groupPersonalNote, setGroupPersonalNote] = useState("");
+  const [groupPersonalNoteSaving, setGroupPersonalNoteSaving] = useState(false);
   const [bulkOpen, setBulkOpen] = useState(false);
   const [bulkPriceOpen, setBulkPriceOpen] = useState(false);
   const [bulkPrice, setBulkPrice] = useState({ parkingFeeAmount: "", parkingFreeMinutes: "", parkingPerMinutes: "", parkingPerEuro: "" });
@@ -394,8 +394,6 @@ function AdminPage() {
   const [geocodingCoordinates, setGeocodingCoordinates] = useState(false);
   const createAdminOwner = useServerFn(adminCreateOwner);
   const saveOwnerGroupOperator = useServerFn(setOwnerGroupOperator);
-  const readOperatorNoticeText = useServerFn(getOperatorNoticeText);
-  const saveOperatorNoticeText = useServerFn(setOperatorNoticeText);
   const [holidayPeriodEnabled, setHolidayPeriodEnabled] = useState(false);
   const [holidayPeriodSaving, setHolidayPeriodSaving] = useState(false);
   const [winterSportsEnabled, setWinterSportsEnabled] = useState(false);
@@ -425,12 +423,11 @@ function AdminPage() {
       setIsAdmin(admin);
       if (admin) {
         try {
-          const [winter, holiday, features, notice] = await Promise.all([readWinterSportsMode(), readHolidayPeriodMode(), readRouteFeatures(), readOperatorNoticeText()]);
+          const [winter, holiday, features] = await Promise.all([readWinterSportsMode(), readHolidayPeriodMode(), readRouteFeatures()]);
           if (active) {
             setWinterSportsEnabled(winter);
             setHolidayPeriodEnabled(holiday);
             setRouteFeatures(features);
-            setOperatorNoticeText(typeof notice?.text === "string" ? notice.text : "");
           }
         } catch {
           if (active) {
@@ -579,19 +576,6 @@ function AdminPage() {
     setCoordsInput(`${c.lat},${c.lng}`);
   };
 
-  const saveOperatorNotice = async () => {
-    setOperatorNoticeSaving(true);
-    try {
-      const result = await saveOperatorNoticeText({ data: { text: operatorNoticeText } });
-      setOperatorNoticeText(typeof result?.text === "string" ? result.text : operatorNoticeText);
-      toast.success("Algemene exploitanttekst opgeslagen");
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "De algemene exploitanttekst kon niet worden opgeslagen.");
-    } finally {
-      setOperatorNoticeSaving(false);
-    }
-  };
-
   const applyOwnerGroupOperator = async () => {
     if (!groupToSelect || !groupOperatorName.trim()) {
       toast.error("Kies een eigenaarsgroep en vul een exploitantnaam in.");
@@ -606,6 +590,35 @@ function AdminPage() {
       toast.error(error instanceof Error ? error.message : "De exploitant van de eigenaarsgroep kon niet worden bijgewerkt.");
     } finally {
       setGroupOperatorSaving(false);
+    }
+  };
+
+  const applyOwnerGroupPersonalNote = async () => {
+    if (!groupToSelect) {
+      toast.error("Kies eerst een eigenaarsgroep.");
+      return;
+    }
+    const groupIds = chargers.filter((charger) => charger.owner_id === groupToSelect).map((charger) => charger.id);
+    if (!groupIds.length) {
+      toast.error("Deze eigenaarsgroep bevat geen Superchargers.");
+      return;
+    }
+    const note = groupPersonalNote.trim();
+    const confirmed = window.confirm(
+      note
+        ? `Dezelfde persoonlijke notitie instellen voor alle ${groupIds.length} Superchargers in deze eigenaarsgroep?`
+        : `De persoonlijke notitie verwijderen bij alle ${groupIds.length} Superchargers in deze eigenaarsgroep?`,
+    );
+    if (!confirmed) return;
+    setGroupPersonalNoteSaving(true);
+    try {
+      await sendAdminBulkUpdate(groupIds, { notes: note || null });
+      toast.success(`Persoonlijke notitie bijgewerkt voor ${groupIds.length} Superchargers`);
+      await load();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "De persoonlijke notitie voor de eigenaarsgroep kon niet worden opgeslagen.");
+    } finally {
+      setGroupPersonalNoteSaving(false);
     }
   };
 
@@ -990,14 +1003,6 @@ function AdminPage() {
           <div><div className="text-sm font-semibold text-amber-200">🏖 Vakantieperiode</div><p className="text-xs text-slate-300">Activeert direct het vakantieprofiel voor alle Superchargers. Wintersportmodus activeert dit profiel ook automatisch.</p></div>
           <label className="flex shrink-0 items-center gap-2 text-sm"><Checkbox checked={holidayPeriodEnabled} disabled={holidayPeriodSaving} onCheckedChange={(checked) => void toggleHolidayPeriod(!!checked)} />{holidayPeriodSaving ? "Opslaan…" : holidayPeriodEnabled ? "Actief" : "Uit"}</label>
         </div>
-        <div className="mb-5 rounded-lg border border-slate-700 bg-slate-800/60 p-3 space-y-2">
-          <div className="text-sm font-semibold text-white">Algemeen · tekst bij andere exploitanten</div>
-          <p className="text-xs text-slate-400">Deze kleine tekst verschijnt onderaan bij Superchargers waarvan de exploitant niet Tesla is. Bij Tesla wordt niets getoond.</p>
-          <div className="flex flex-wrap gap-2">
-            <Input maxLength={500} value={operatorNoticeText} onChange={(event) => setOperatorNoticeText(event.target.value)} placeholder="Bijv. Laden wordt verzorgd door onze lokale exploitant." className="min-w-64 flex-1 bg-slate-900 border-slate-700" />
-            <Button size="sm" onClick={() => void saveOperatorNotice()} disabled={operatorNoticeSaving || !cloudConnected}>{operatorNoticeSaving ? "Opslaan…" : "Tekst opslaan"}</Button>
-          </div>
-        </div>
         {selectedIds.size > 0 && (
           <div className="mb-4 flex flex-wrap items-center gap-2 border border-blue-500/40 bg-blue-500/10 p-3 rounded-lg">
             <span className="text-sm font-semibold mr-2">{selectedIds.size} geselecteerd</span>
@@ -1059,6 +1064,20 @@ function AdminPage() {
           <Button size="sm" disabled={!cloudConnected || !groupToSelect || !groupOperatorName.trim() || groupOperatorSaving} onClick={() => void applyOwnerGroupOperator()}>
             {groupOperatorSaving ? "Bezig…" : "Exploitant voor hele groep instellen"}
           </Button>
+          <div className="flex min-w-[280px] flex-1 items-center gap-2">
+            <textarea
+              aria-label="Persoonlijke notitie voor hele eigenaarsgroep"
+              rows={2}
+              maxLength={2000}
+              placeholder="Persoonlijke notitie voor alle Superchargers in deze eigenaarsgroep…"
+              value={groupPersonalNote}
+              onChange={(event) => setGroupPersonalNote(event.target.value)}
+              className="min-w-0 flex-1 rounded-md border border-slate-700 bg-slate-900 px-2 py-1.5 text-xs text-white"
+            />
+            <Button size="sm" disabled={!cloudConnected || !groupToSelect || groupPersonalNoteSaving} onClick={() => void applyOwnerGroupPersonalNote()}>
+              {groupPersonalNoteSaving ? "Bezig…" : "Persoonlijke notitie voor hele groep opslaan"}
+            </Button>
+          </div>
         </div>
         <Input placeholder="Zoek op naam, land, stad of provincie…" value={search} onChange={(e) => setSearch(e.target.value)} className="bg-slate-800 border-slate-700 mb-2" />
         <div className="mb-4 grid grid-cols-2 md:grid-cols-4 xl:grid-cols-5 gap-2">
