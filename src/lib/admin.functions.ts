@@ -866,6 +866,18 @@ export const setOperatorNoticeText = createServerFn({ method: "POST" })
     await db.prepare("CREATE TABLE IF NOT EXISTS system_settings (setting_key TEXT PRIMARY KEY, setting_value TEXT NOT NULL, updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
     await db.prepare("INSERT INTO system_settings (setting_key,setting_value,updated_at) VALUES ('non_tesla_operator_notice',?,CURRENT_TIMESTAMP) ON CONFLICT(setting_key) DO UPDATE SET setting_value=excluded.setting_value,updated_at=CURRENT_TIMESTAMP")
       .bind(data.text.trim()).run();
+    // De openbare kaart bewaart de volledige Superchargerfeed in de Cloudflare edge cache.
+    // Verwijder beide cachekopieën meteen, anders blijft de oude (lege) tekst zichtbaar.
+    try {
+      const cache = caches.default;
+      const origin = "https://teslanavigation.milantuin12.workers.dev";
+      await Promise.all([
+        cache.delete(new Request(origin + "/__cache/public-superchargers/fresh-v1")),
+        cache.delete(new Request(origin + "/__cache/public-superchargers/stale-v1")),
+      ]);
+    } catch (error) {
+      console.warn("[TeslaNavigation] Operator notice cache invalidation failed:", error);
+    }
     await d1Audit(user.id, "operator_notice_text_update", 1, { text: data.text.trim() });
     return { text: data.text.trim() };
   });
