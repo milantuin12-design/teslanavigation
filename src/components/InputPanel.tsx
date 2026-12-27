@@ -70,6 +70,7 @@ interface InputPanelProps {
   onAvoidLowSpeedChange: (value: boolean) => void;
   onAvoidParkingFeeChange: (value: boolean) => void;
   onRequireAccessibleStallsChange: (value: boolean) => void;
+  onAvoidNonTeslaOperatorsChange: (value: boolean) => void;
   onOnlineTrafficChange: (value: boolean) => void;
   trafficFilesEnabled: boolean;
   trafficFilesReason?: string;
@@ -96,6 +97,7 @@ interface InputPanelProps {
   avoidLowSpeed: boolean;
   avoidParkingFee: boolean;
   requireAccessibleStalls: boolean;
+  avoidNonTeslaOperators: boolean;
   onlineTraffic: boolean;
   manualRangeKm?: number;
   manualSpeedKw?: number;
@@ -569,6 +571,7 @@ export default function InputPanel({
   onAvoidLowSpeedChange,
   onAvoidParkingFeeChange,
   onRequireAccessibleStallsChange,
+  onAvoidNonTeslaOperatorsChange,
   onOnlineTrafficChange,
   onManualRangeChange,
   onManualSpeedChange,
@@ -591,6 +594,7 @@ export default function InputPanel({
   avoidLowSpeed,
   avoidParkingFee,
   requireAccessibleStalls,
+  avoidNonTeslaOperators,
   onlineTraffic,
   trafficFilesEnabled,
   trafficFilesReason,
@@ -1549,6 +1553,10 @@ export default function InputPanel({
               Houd rekening met invalidenplek
             </label>
             {requireAccessibleStalls && <p className="ml-6 mt-1 text-[10px] text-sky-300/80">De routeplanner probeert eerst Superchargers met een bevestigde invalidenplek. Lukt de route daarmee niet, dan kiest hij automatisch een geschikte Supercharger zonder invalidenplek.</p>}
+            <label className="mt-1.5 flex items-center gap-2 text-xs text-slate-300">
+              <input type="checkbox" checked={avoidNonTeslaOperators} onChange={(e) => onAvoidNonTeslaOperatorsChange(e.target.checked)} className="accent-blue-500" />
+              Laden bij Superchargers met een andere exploitant vermijden
+            </label>
           </div>
 
           {!tripDate && !departTime && (trafficFilesEnabled ? (
