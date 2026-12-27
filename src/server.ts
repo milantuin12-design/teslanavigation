@@ -547,6 +547,7 @@ export default {
           return jsonResponse({ error: "Naam, land en geldige GPS-coördinaten zijn verplicht." }, 400);
         }
         if (!row.id) row.id = crypto.randomUUID();
+        const previous = await db.prepare("SELECT * FROM superchargers WHERE id=?").bind(String(row.id)).first<Record<string, unknown>>();
         row.data_source = "manual";
         const columns = Object.keys(row);
         const values = columns.map((key) => {
@@ -560,6 +561,22 @@ export default {
         const sql = "INSERT INTO superchargers (" + columns.join(",") + ") VALUES (" + columns.map(() => "?").join(",") + ") ON CONFLICT(id) DO UPDATE SET " + (updates || "id=excluded.id");
         const result = await db.prepare(sql).bind(...values).run();
         if (result.success === false) throw new Error("Cloudflare D1 heeft de wijziging niet opgeslagen.");
+        const trackedFields = ["status","is_available","total_stalls","max_speed_kw","charger_configs","versions","name","lat","lng","opening_hours","works","construction","closure"];
+        const changedFields: Record<string, { from: unknown; to: unknown }> = {};
+        for (const key of trackedFields) {
+          if (!(key in row)) continue;
+          let before = previous?.[key] ?? null;
+          let after = row[key] ?? null;
+          if (jsonFields.has(key)) {
+            try { if (typeof before === "string") before = JSON.parse(before); } catch { /* retain legacy string */ }
+            try { if (typeof after === "string") after = JSON.parse(after); } catch { /* retain submitted string */ }
+          }
+          if (JSON.stringify(before) !== JSON.stringify(after)) changedFields[key] = { from: before, to: after };
+        }
+        if (!previous || Object.keys(changedFields).length) {
+          await db.prepare("INSERT INTO charger_changes (id,charger_id,charger_name,action,changed_fields,changed_by) VALUES (?,?,?,?,?,?)")
+            .bind(crypto.randomUUID(), String(row.id), String(row.name), previous ? "update" : "create", JSON.stringify(changedFields), admin.id).run();
+        }
         await invalidatePublicMapCache();
         await db.prepare("INSERT INTO admin_audit_log (id,user_id,action,target_count,details) VALUES (?,?,?,?,?)")
           .bind(crypto.randomUUID(), admin.id, "supercharger_upsert", 1, JSON.stringify({ id: row.id, name: row.name })).run();
@@ -596,6 +613,9 @@ export default {
           return value;
         });
         const ids = input.ids as string[];
+        const historyFields = Object.fromEntries(Object.entries(changes).map(([key, value]) => [key, { to: value }]));
+        if (wheelchairAccessible !== undefined) historyFields.construction = { to: { wheelchairAccessible } };
+        const historyJson = JSON.stringify(historyFields);
         // Execute small sequential groups. D1 can reject large prepared batches with
         // SQLITE_ERROR "too many SQL variables", even when each individual IN clause
         // appears reasonable. Keep every statement comfortably below SQLite's limit.
@@ -609,6 +629,9 @@ export default {
           if (wheelchairAccessible !== undefined) {
             await db.prepare("UPDATE superchargers SET construction=json_set(CASE WHEN json_valid(construction) THEN construction ELSE '{}' END, '$.wheelchairAccessible', ?), data_source='manual', updated_at=CURRENT_TIMESTAMP WHERE id IN (" + group.map(() => "?").join(",") + ")").bind(wheelchairAccessible ? 1 : 0, ...group).run();
           }
+          // Leg per daadwerkelijk gevonden locatie één wijzigingsregel vast.
+          await db.prepare("INSERT INTO charger_changes (id,charger_id,charger_name,action,changed_fields,changed_by) SELECT lower(hex(randomblob(16))),id,name,'update',?,? FROM superchargers WHERE id IN (" + group.map(() => "?").join(",") + ")")
+            .bind(historyJson, admin.id, ...group).run();
         }
         await invalidatePublicMapCache();
         await db.prepare("INSERT INTO admin_audit_log (id,user_id,action,target_count,details) VALUES (?,?,?,?,?)")
@@ -627,8 +650,12 @@ export default {
         if (admin instanceof Response) return admin;
         const id = new URL(request.url).searchParams.get("id");
         if (!id || id.length > 120) return jsonResponse({ error: "Ongeldig Supercharger-ID." }, 400);
+        const existing = await db.prepare("SELECT id,name,status,total_stalls,max_speed_kw,charger_configs FROM superchargers WHERE id=?").bind(id).first<Record<string, unknown>>();
+        if (!existing) return jsonResponse({ error: "Supercharger niet gevonden." }, 404);
         const result = await db.prepare("DELETE FROM superchargers WHERE id = ?").bind(id).run();
         if (!result.meta?.changes) return jsonResponse({ error: "Supercharger niet gevonden." }, 404);
+        await db.prepare("INSERT INTO charger_changes (id,charger_id,charger_name,action,changed_fields,changed_by) VALUES (?,?,?,?,?,?)")
+          .bind(crypto.randomUUID(), id, String(existing.name ?? "Onbekende locatie"), "delete", JSON.stringify({ status: { from: existing.status ?? null, to: "verwijderd" } }), admin.id).run();
         await invalidatePublicMapCache();
         await db.prepare("INSERT INTO admin_audit_log (id,user_id,action,target_count,details) VALUES (?,?,?,?,?)")
           .bind(crypto.randomUUID(), admin.id, "supercharger_delete", 1, JSON.stringify({ id })).run();
