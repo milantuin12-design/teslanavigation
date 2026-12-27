@@ -733,7 +733,7 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
         }
 
 
-        const operatorNotice = charger.construction?.operatorNoticeText?.trim();
+        const operatorNotice = (charger.operatorNoticeText || charger.construction?.operatorNoticeText || "").trim();
         if (displayOperator.trim().toLocaleLowerCase("nl-NL") !== "tesla" && operatorNotice) {
           // Toon de door Beheer ingestelde exploitanttekst op de vaste tekstplek
           // onderaan de popup; geen logo of extra badge in dit tekstgedeelte.
