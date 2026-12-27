@@ -2239,7 +2239,9 @@ function Index() {
         acceptedUnknownIds.includes(charger.name)
       ),
       modelName: selectedModel,
-      targetArrivalPercent,
+      // Een aankomstreserve van 100% is fysiek niet haalbaar na een rit.
+      // Beperk ook rechtstreeks ingevoerde/oude waarden centraal voor elke routeberekening.
+      targetArrivalPercent: Math.max(0, Math.min(95, targetArrivalPercent)),
       weatherMode,
       timeMode,
       minChargerSpeedKw,
@@ -3724,7 +3726,7 @@ function Index() {
               vehicleModels={catalogueVehicles}
               onModelChange={(model) => { setSelectedVehicleId(""); setSelectedModel(normalizeTeslaModelName(model)); setAutoConsumption(null); setAutoConsumptionState(null); setAutoRangeKmState(null); }}
               onBatteryChange={setBatteryPercent}
-              onArrivalTargetChange={setTargetArrivalPercent}
+              onArrivalTargetChange={(value) => setTargetArrivalPercent(Math.max(0, Math.min(95, value)))}
               onChargeTargetChange={setChargeTargetPercent}
               onChargerArrivalTargetChange={setChargerArrivalTarget}
               chargerArrivalTarget={chargerArrivalTarget}
