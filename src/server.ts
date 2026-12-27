@@ -197,7 +197,7 @@ function randomOAuthToken(bytes = 32): string {
   crypto.getRandomValues(data);
   let binary = "";
   for (const byte of data) binary += String.fromCharCode(byte);
-  return btoa(binary).replace(/\\+/g, "-").replace(/\\//g, "_").replace(/=+$/g, "");
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
 }
 
 function requestCookie(request: Request, name: string): string | null {
