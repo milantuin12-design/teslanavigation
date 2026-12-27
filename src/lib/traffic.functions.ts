@@ -360,6 +360,8 @@ async function fetchTollWithTimeout(
 // and cache rounded coordinates across estimates in this Worker isolate.
 let photonRequestQueue: Promise<void> = Promise.resolve();
 let nextPhotonRequestAt = 0;
+let nominatimRequestQueue: Promise<void> = Promise.resolve();
+let nextNominatimRequestAt = 0;
 const photonPlaceCache = new Map<string, string | null | Promise<string | null>>();
 
 // OpenVan currently documents a 10-requests-per-minute limit for
@@ -383,13 +385,23 @@ function queueOpenVanRequest<T>(request: () => Promise<T>): Promise<T> {
 function queuePhotonRequest<T>(request: () => Promise<T>): Promise<T> {
   const queued = photonRequestQueue.then(async () => {
     const waitMs = Math.max(0, nextPhotonRequestAt - Date.now());
-    if (waitMs > 0) {
-      await new Promise<void>((resolve) => globalThis.setTimeout(resolve, waitMs));
-    }
+    if (waitMs > 0) await new Promise<void>((resolve) => globalThis.setTimeout(resolve, waitMs));
     nextPhotonRequestAt = Date.now() + 1100;
     return request();
   });
   photonRequestQueue = queued.then(() => undefined, () => undefined);
+  return queued;
+}
+
+function queueNominatimRequest<T>(request: () => Promise<T>): Promise<T> {
+  const queued = nominatimRequestQueue.then(async () => {
+    const waitMs = Math.max(0, nextNominatimRequestAt - Date.now());
+    if (waitMs > 0) await new Promise<void>((resolve) => globalThis.setTimeout(resolve, waitMs));
+    // Nominatim's public service policy allows at most one request per second.
+    nextNominatimRequestAt = Date.now() + 1100;
+    return request();
+  });
+  nominatimRequestQueue = queued.then(() => undefined, () => undefined);
   return queued;
 }
 
@@ -398,35 +410,66 @@ async function reverseGeocodeTollPoint(point: [number, number]): Promise<string 
   const cached = photonPlaceCache.get(cacheKey);
   if (cached !== undefined) return await cached;
 
-  const pending = queuePhotonRequest(async () => {
-    const url = new URL("https://photon.komoot.io/reverse");
-    url.searchParams.set("lon", String(point[0]));
-    url.searchParams.set("lat", String(point[1]));
-    url.searchParams.set("lang", "en");
-    url.searchParams.set("limit", "1");
-    try {
-      const response = await fetchTollWithTimeout(url, 7000, {
-        "User-Agent": "TeslaNavigation/1.0 (+https://teslanavigation.milantuin12.workers.dev)",
-      });
-      if (!response.ok) return null;
-      const data = await response.json() as {
-        features?: { properties?: {
-          city?: string; town?: string; village?: string; municipality?: string;
-          county?: string; state?: string; country?: string; name?: string;
-        } }[];
-      };
-      const properties = data.features?.[0]?.properties;
-      if (!properties) return null;
-      const locality = properties.city || properties.town || properties.village ||
-        properties.municipality || properties.county || properties.name || properties.state;
-      const country = properties.country;
-      // Do not turn a country-only reverse lookup into an invented capital-city
-      // waypoint; that would estimate toll for a different route.
-      return locality && country ? `${locality}, ${country}` : null;
-    } catch {
-      return null;
-    }
-  });
+  const pending = (async (): Promise<string | null> => {
+    // Primary: Photon. Its reverse lookup is fast, but sometimes returns only
+    // a road/region for motorway coordinates instead of a usable town name.
+    const photonPlace = await queuePhotonRequest(async () => {
+      const url = new URL("https://photon.komoot.io/reverse");
+      url.searchParams.set("lon", String(point[0]));
+      url.searchParams.set("lat", String(point[1]));
+      url.searchParams.set("lang", "en");
+      url.searchParams.set("limit", "1");
+      try {
+        const response = await fetchTollWithTimeout(url, 7000, {
+          "User-Agent": "TeslaNavigation/1.0 (+https://teslanavigation.milantuin12.workers.dev)",
+        });
+        if (!response.ok) return null;
+        const data = await response.json() as {
+          features?: { properties?: {
+            city?: string; town?: string; village?: string; municipality?: string;
+            county?: string; state?: string; country?: string; name?: string;
+          } }[];
+        };
+        const p = data.features?.[0]?.properties;
+        if (!p) return null;
+        const locality = p.city || p.town || p.village || p.municipality || p.county || p.name || p.state;
+        return locality && p.country ? `${locality}, ${p.country}` : null;
+      } catch {
+        return null;
+      }
+    });
+    if (photonPlace) return photonPlace;
+
+    // Fallback: Nominatim often resolves a nearby town where Photon only
+    // returns a highway or a country. Never use a country-only result: that
+    // would silently route the toll estimate through a country's capital.
+    return await queueNominatimRequest(async () => {
+      const url = new URL("https://nominatim.openstreetmap.org/reverse");
+      url.searchParams.set("format", "jsonv2");
+      url.searchParams.set("lat", String(point[1]));
+      url.searchParams.set("lon", String(point[0]));
+      url.searchParams.set("zoom", "10");
+      url.searchParams.set("addressdetails", "1");
+      try {
+        const response = await fetchTollWithTimeout(url, 9000, {
+          "User-Agent": "TeslaNavigation/1.0 (+https://teslanavigation.milantuin12.workers.dev)",
+        });
+        if (!response.ok) return null;
+        const data = await response.json() as {
+          address?: {
+            city?: string; town?: string; village?: string; municipality?: string;
+            county?: string; state?: string; country?: string;
+          };
+        };
+        const a = data.address;
+        if (!a?.country) return null;
+        const locality = a.city || a.town || a.village || a.municipality || a.county || a.state;
+        return locality ? `${locality}, ${a.country}` : null;
+      } catch {
+        return null;
+      }
+    });
+  })();
 
   photonPlaceCache.set(cacheKey, pending);
   const place = await pending;
@@ -458,9 +501,10 @@ export const fetchRouteTollEstimate = createServerFn({ method: "POST" })
         return { known: false, hasTolls: false, amounts: {}, providerMessage: "Dit wegdeel heeft geen geldige afstand." };
       }
 
-      // OpenVan accepteert 2–10 plaatsnamen. Kies genoeg herkenbare punten om
-      // de routecorridor te volgen, zonder één plaats per polylinepunt te sturen.
-      const sampleCount = Math.max(2, Math.min(8, Math.ceil(totalKm / 300) + 1));
+      // OpenVan accepteert 2–10 plaatsnamen. Neem op lange trajecten vaker
+      // een punt zodat we tussenliggende steden vinden i.p.v. alleen snelweg-
+      // coördinaten bij begin/einde die soms geen plaatsnaam opleveren.
+      const sampleCount = Math.max(2, Math.min(10, Math.ceil(totalKm / 150) + 1));
       const selected: [number, number][] = [];
       for (let n = 0; n < sampleCount; n++) {
         const target = totalKm * n / (sampleCount - 1);
