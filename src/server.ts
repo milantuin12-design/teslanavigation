@@ -192,6 +192,106 @@ async function handleAdminSuperchargerList(request: Request, workerEnv: unknown)
   return jsonResponse(chargers);
 }
 
+function randomOAuthToken(bytes = 32): string {
+  const data = new Uint8Array(bytes);
+  crypto.getRandomValues(data);
+  let binary = "";
+  for (const byte of data) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/\\+/g, "-").replace(/\\//g, "_").replace(/=+$/g, "");
+}
+
+function requestCookie(request: Request, name: string): string | null {
+  const prefix = name + "=";
+  const item = (request.headers.get("cookie") ?? "").split(";").map((part) => part.trim()).find((part) => part.startsWith(prefix));
+  return item ? item.slice(prefix.length) : null;
+}
+
+function oauthRedirect(request: Request, error: string): Response {
+  const url = new URL("/auth", request.url);
+  url.searchParams.set("oauth_error", error);
+  const headers = new Headers({ Location: url.toString(), "Cache-Control": "no-store" });
+  headers.append("Set-Cookie", "__Host-tn-oauth-state=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax");
+  return new Response(null, { status: 302, headers });
+}
+
+async function startGoogleOAuth(request: Request, env: unknown): Promise<Response> {
+  const clientId = String(getWorkerBindingValue(env, "GOOGLE_CLIENT_ID") ?? "").trim();
+  if (!clientId) return oauthRedirect(request, "google_not_configured");
+  const state = randomOAuthToken();
+  const callback = new URL("/api/auth/google/callback", request.url).toString();
+  const url = new URL("https://accounts.google.com/o/oauth2/v2/auth");
+  url.searchParams.set("client_id", clientId);
+  url.searchParams.set("redirect_uri", callback);
+  url.searchParams.set("response_type", "code");
+  url.searchParams.set("scope", "openid email profile");
+  url.searchParams.set("state", state);
+  url.searchParams.set("prompt", "select_account");
+  const headers = new Headers({ Location: url.toString(), "Cache-Control": "no-store" });
+  headers.append("Set-Cookie", "__Host-tn-oauth-state=" + state + "; Path=/; Max-Age=600; HttpOnly; Secure; SameSite=Lax");
+  return new Response(null, { status: 302, headers });
+}
+
+async function finishGoogleOAuth(request: Request, env: unknown): Promise<Response> {
+  const url = new URL(request.url);
+  const state = url.searchParams.get("state") ?? "";
+  const expectedState = requestCookie(request, "__Host-tn-oauth-state") ?? "";
+  if (!state || !expectedState || state !== expectedState) return oauthRedirect(request, "google_state");
+  const code = url.searchParams.get("code") ?? "";
+  if (!code) return oauthRedirect(request, "google_cancelled");
+  const clientId = String(getWorkerBindingValue(env, "GOOGLE_CLIENT_ID") ?? "").trim();
+  const clientSecret = String(getWorkerBindingValue(env, "GOOGLE_CLIENT_SECRET") ?? "").trim();
+  if (!clientId || !clientSecret) return oauthRedirect(request, "google_not_configured");
+  try {
+    const callback = new URL("/api/auth/google/callback", request.url).toString();
+    const tokenResponse = await fetch("https://oauth2.googleapis.com/token", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" },
+      body: new URLSearchParams({
+        code, client_id: clientId, client_secret: clientSecret,
+        redirect_uri: callback, grant_type: "authorization_code",
+      }),
+    });
+    if (!tokenResponse.ok) throw new Error("Google-tokenuitwisseling mislukt.");
+    const token = await tokenResponse.json() as { access_token?: string };
+    if (!token.access_token) throw new Error("Google heeft geen toegangstoken teruggegeven.");
+    const profileResponse = await fetch("https://openidconnect.googleapis.com/v1/userinfo", {
+      headers: { Authorization: "Bearer " + token.access_token, Accept: "application/json" },
+    });
+    if (!profileResponse.ok) throw new Error("Google-account kon niet worden gecontroleerd.");
+    const profile = await profileResponse.json() as { sub?: string; email?: string; email_verified?: boolean; name?: string };
+    const email = String(profile.email ?? "").trim().toLowerCase();
+    if (!email || profile.email_verified !== true) throw new Error("Google heeft geen geverifieerd e-mailadres teruggegeven.");
+    const db = getD1Binding(env);
+    if (!db) throw new Error("Cloudflare D1-binding DB ontbreekt.");
+    let user = await db.prepare("SELECT id,email,blocked FROM users WHERE email=? COLLATE NOCASE LIMIT 1")
+      .bind(email).first<{ id: string; email: string; blocked: number }>();
+    if (user?.blocked) throw new Error("Dit TeslaNavigation-account is geblokkeerd.");
+    if (!user) {
+      const id = crypto.randomUUID();
+      await db.prepare("INSERT INTO users (id,email,password_hash,email_verified,display_name) VALUES (?,?,?,?,?)")
+        .bind(id, email, "oauth-google$" + randomOAuthToken(), 1, String(profile.name ?? "").slice(0, 120) || null).run();
+      user = { id, email, blocked: 0 };
+      await db.prepare("INSERT OR IGNORE INTO user_roles (id,user_id,role) VALUES (?,?,'user')")
+        .bind(crypto.randomUUID(), id).run();
+    }
+    const sessionToken = randomOAuthToken();
+    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(sessionToken));
+    const digestBytes = new Uint8Array(digest);
+    let digestBinary = "";
+    for (const byte of digestBytes) digestBinary += String.fromCharCode(byte);
+    const expiresAt = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString().slice(0, 19).replace("T", " ");
+    await db.prepare("INSERT INTO sessions (id,user_id,token_hash,expires_at) VALUES (?,?,?,?)")
+      .bind(crypto.randomUUID(), user.id, btoa(digestBinary), expiresAt).run();
+    const headers = new Headers({ Location: new URL("/", request.url).toString(), "Cache-Control": "no-store" });
+    headers.append("Set-Cookie", "__Host-tn-session=" + sessionToken + "; Path=/; Max-Age=1209600; HttpOnly; Secure; SameSite=Lax");
+    headers.append("Set-Cookie", "__Host-tn-oauth-state=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax");
+    return new Response(null, { status: 302, headers });
+  } catch (error) {
+    console.error("[TeslaNavigation] Google OAuth failed:", error);
+    return oauthRedirect(request, error instanceof Error ? error.message : "google_failed");
+  }
+}
+
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
     const pathname = new URL(request.url).pathname;
@@ -230,6 +330,14 @@ export default {
         console.error("[TeslaNavigation] D1 health probe failed:", error);
         return jsonResponse({ ok: false, error: error instanceof Error ? error.message : "D1 query failed" }, 503);
       }
+    }
+    if (pathname === "/api/auth/google") {
+      if (request.method !== "GET") return jsonResponse({ error: "Methode niet toegestaan." }, 405);
+      return await startGoogleOAuth(request, env);
+    }
+    if (pathname === "/api/auth/google/callback") {
+      if (request.method !== "GET") return jsonResponse({ error: "Methode niet toegestaan." }, 405);
+      return await finishGoogleOAuth(request, env);
     }
     if (pathname === "/api/auth/login") {
       if (request.method !== "POST") return jsonResponse({ error: "Methode niet toegestaan." }, 405);
