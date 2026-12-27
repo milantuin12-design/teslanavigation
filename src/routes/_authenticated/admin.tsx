@@ -430,7 +430,7 @@ function AdminPage() {
             setWinterSportsEnabled(winter);
             setHolidayPeriodEnabled(holiday);
             setRouteFeatures(features);
-            setOperatorNoticeText(notice.text);
+            setOperatorNoticeText(typeof notice?.text === "string" ? notice.text : "");
           }
         } catch {
           if (active) {
@@ -583,7 +583,7 @@ function AdminPage() {
     setOperatorNoticeSaving(true);
     try {
       const result = await saveOperatorNoticeText({ data: { text: operatorNoticeText } });
-      setOperatorNoticeText(result.text);
+      setOperatorNoticeText(typeof result?.text === "string" ? result.text : operatorNoticeText);
       toast.success("Algemene exploitanttekst opgeslagen");
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "De algemene exploitanttekst kon niet worden opgeslagen.");
