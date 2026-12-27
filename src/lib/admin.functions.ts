@@ -816,16 +816,24 @@ export const adminDeleteChargerChange = createServerFn({method:"POST"})
 export const listPublicChargerHistory = createServerFn({ method: "GET" })
   .inputValidator((input: unknown) => z.object({ limit: z.number().int().min(1).max(100).default(60) }).parse(input))
   .handler(async ({ data }) => {
+    // De ontdekpagina gebruikt dezelfde Cloudflare D1-database als de kaart.
+    // Verberg wijzigingen van verborgen locaties; gebruik geen oude Supabase-tabellen.
     const rows = await getD1().prepare(`
-      SELECT id, charger_id, charger_name, action, changed_fields, created_at
-      FROM charger_changes
-      WHERE action IN ('create','delete')
-         OR (action='update' AND (
-           LOWER(changed_fields) LIKE '%status%'
-           OR LOWER(changed_fields) LIKE '%total_stalls%'
-           OR LOWER(changed_fields) LIKE '%max_speed_kw%'
-         ))
-      ORDER BY created_at DESC LIMIT ?
+      SELECT h.id, h.charger_id, h.charger_name, h.action, h.changed_fields, h.created_at
+      FROM charger_changes h
+      INNER JOIN superchargers s ON s.id = h.charger_id
+      WHERE (s.hidden IS NULL OR s.hidden = 0)
+        AND (
+          h.action IN ('create','delete')
+          OR (h.action='update' AND (
+            LOWER(COALESCE(h.changed_fields, '')) LIKE '%status%'
+            OR LOWER(COALESCE(h.changed_fields, '')) LIKE '%total_stalls%'
+            OR LOWER(COALESCE(h.changed_fields, '')) LIKE '%max_speed_kw%'
+            OR LOWER(COALESCE(h.changed_fields, '')) LIKE '%charger_configs%'
+            OR LOWER(COALESCE(h.changed_fields, '')) LIKE '%versions%'
+          ))
+        )
+      ORDER BY h.created_at DESC LIMIT ?
     `).bind(data.limit).all<Record<string, unknown>>();
     return (rows.results ?? []).map((row) => {
       let fields: Record<string, unknown> = {};
