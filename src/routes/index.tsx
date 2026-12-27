@@ -481,7 +481,7 @@ function Index() {
     // Saved vehicle consumption is a fallback for vehicles without a catalogue
     // profile. Do not silently switch the planner to manual mode: that would
     // override the admin's year-specific Tesla range profile.
-    setTargetArrivalPercent(vehicle.arrival_percent ?? 10);
+    setTargetArrivalPercent(Math.max(0, Math.min(95, vehicle.arrival_percent ?? 10)));
     setTrailerEnabled(!!vehicle.trailer_enabled);
     setTrailerReductionPercent((vehicle.trailer_consumption_increase_percent ?? 0) + (vehicle.roof_or_rack_extra_percent ?? 0) + (vehicle.winter_tires_extra_percent ?? 0));
   };
@@ -1515,7 +1515,7 @@ function Index() {
       setTimeMode(data.time_mode as TimeMode);
       const payload = (data.payload ?? {}) as { plan?: RoutePlan; settings?: Record<string, unknown>; waypoints?: PlannedWaypoint[]; startLabel?: string; destLabel?: string };
       const st = payload.settings ?? {};
-      if (typeof st.targetArrivalPercent === "number") setTargetArrivalPercent(st.targetArrivalPercent);
+      if (typeof st.targetArrivalPercent === "number") setTargetArrivalPercent(Math.max(0, Math.min(95, st.targetArrivalPercent)));
       if (typeof st.chargeTargetPercent === "number") setChargeTargetPercent(st.chargeTargetPercent);
       if (typeof st.chargerArrivalTarget === "number") setChargerArrivalTarget(st.chargerArrivalTarget);
       if (typeof st.modelYear === "number") setModelYear(st.modelYear);
