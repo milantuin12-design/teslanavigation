@@ -821,8 +821,8 @@ export const listPublicChargerHistory = createServerFn({ method: "GET" })
     const rows = await getD1().prepare(`
       SELECT h.id, h.charger_id, h.charger_name, h.action, h.changed_fields, h.created_at
       FROM charger_changes h
-      INNER JOIN superchargers s ON s.id = h.charger_id
-      WHERE (s.hidden IS NULL OR s.hidden = 0)
+      LEFT JOIN superchargers s ON s.id = h.charger_id
+      WHERE (s.id IS NULL AND h.action = 'delete') OR (s.hidden IS NULL OR s.hidden = 0)
         AND (
           h.action IN ('create','delete')
           OR (h.action='update' AND (
