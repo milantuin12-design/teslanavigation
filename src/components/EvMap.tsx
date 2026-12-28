@@ -500,19 +500,19 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
         map.removeLayer(physicalGroupLayerRef.current);
       }
 
-      // Toon oude permanent gesloten locaties pas wanneer er op het zichtbare
-      // kaartdeel géén clusterbollen meer staan. Ook één resterende clusterbol
-      // (bijvoorbeeld met 2 locaties) houdt de X'en dus verborgen.
-      const hasVisibleCluster = zoomedIn && !routeChargersOnly && (clusterRef.current?.getLayers() ?? []).some((layer) => {
+      // Toon oude permanent gesloten locaties zodra de zichtbare clusters
+      // vrijwel opgelost zijn. Een klein restcluster van 2 (of 3) locaties
+      // mag blijven staan; grotere clusters houden de X'en nog verborgen.
+      const hasLargeVisibleCluster = !routeChargersOnly && (clusterRef.current?.getLayers() ?? []).some((layer) => {
         const visibleParent = clusterRef.current?.getVisibleParent(layer);
         if (!visibleParent || visibleParent === layer) return false;
         const clusterMarker = visibleParent as L.Marker & { getChildCount?: () => number };
         return typeof clusterMarker.getChildCount === 'function'
-          && clusterMarker.getChildCount() > 1
+          && clusterMarker.getChildCount() > 3
           && map.getBounds().contains(clusterMarker.getLatLng())
           && !!clusterMarker.getElement();
       });
-      const shouldShowClosures = zoomedIn && !hasVisibleCluster;
+      const shouldShowClosures = !hasLargeVisibleCluster;
       if (shouldShowClosures && !map.hasLayer(permanentClosureLayerRef.current)) {
         permanentClosureLayerRef.current.addTo(map);
       } else if (!shouldShowClosures && map.hasLayer(permanentClosureLayerRef.current)) {
