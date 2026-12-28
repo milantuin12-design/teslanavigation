@@ -1290,6 +1290,14 @@ function AdminPage() {
                         {CONSTRUCTION_STEPS.map((step) => <label key={step} className="flex items-center gap-2 text-xs"><Checkbox checked={(editing.construction?.steps || []).includes(step)} onCheckedChange={(checked) => { const current = editing.construction?.steps || []; const steps = checked ? [...current, step] : current.filter((value) => value !== step); setEditing({ ...editing, construction: { ...(editing.construction || {}), steps } }); }} />{constructionStepLabels[step]}</label>)}
                       </div>
                     </div>
+                    {(editing.construction?.chargerGroups?.length ?? 0) > 0 && <div className="rounded-lg border border-amber-500/30 p-3 space-y-1">
+                      <Label className="text-xs">Welke laadgroepen zijn in aanbouw?</Label>
+                      {editing.construction!.chargerGroups!.map((group) => <label key={group.id} className="flex items-center gap-2 text-xs"><Checkbox checked={(editing.construction?.constructionGroupIds ?? []).includes(group.id)} onCheckedChange={(checked) => {
+                        const current = editing.construction?.constructionGroupIds ?? [];
+                        const constructionGroupIds = checked ? [...current, group.id] : current.filter((id) => id !== group.id);
+                        setEditing({ ...editing, construction: { ...(editing.construction || {}), constructionGroupIds } });
+                      }} /> {group.count} laders · {group.version} · {group.speedKw} kW</label>)}
+                    </div>}
                     <div className="rounded-lg border border-slate-700 p-3 space-y-2">
                       <div className="flex items-center justify-between gap-2">
                         <Label className="text-xs">Eigen bouwstappen</Label>
