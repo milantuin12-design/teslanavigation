@@ -654,7 +654,9 @@ function AdminPage() {
           }))
         : normalizeConfigs(editing.charger_configs).map((config) => ({ ...config }))) as Json,
       name: editing.name || "",
-      lat: parts[0], lng: parts[1],
+      // De eerste fysieke groep bepaalt de algemene kaartpin en navigatiebestemming.
+      lat: editing.construction?.chargerGroups?.[0]?.lat ?? parts[0],
+      lng: editing.construction?.chargerGroups?.[0]?.lng ?? parts[1],
       country: editing.country || "",
       total_stalls: editing.construction?.chargerGroups?.length
         ? editing.construction.chargerGroups.reduce((sum, group) => sum + Math.max(0, Number(group.count) || 0), 0)
