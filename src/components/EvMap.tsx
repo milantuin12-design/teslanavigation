@@ -520,7 +520,7 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
       }
     };
     map.on('zoomend moveend', updateZoomedLayers);
-    cluster.on('animationend', updateZoomedLayers);
+    cluster.on('animationend layeradd', updateZoomedLayers);
     map.on('layeradd', updateZoomedLayers);
     routeVariantsRef.current.addTo(map);
     trafficLayerRef.current.addTo(map);
