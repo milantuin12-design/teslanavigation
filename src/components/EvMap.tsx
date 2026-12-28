@@ -492,15 +492,36 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
     cluster.addTo(map);
 
     markersRef.current.addTo(map);
-    map.on('zoomend', () => {
-      if (map.getZoom() >= 14.5) {
+    const updateZoomedLayers = () => {
+      const zoomedIn = map.getZoom() >= 14.5;
+      if (zoomedIn) {
         if (!map.hasLayer(physicalGroupLayerRef.current)) physicalGroupLayerRef.current.addTo(map);
-        if (!map.hasLayer(permanentClosureLayerRef.current)) permanentClosureLayerRef.current.addTo(map);
-      } else {
-        if (map.hasLayer(physicalGroupLayerRef.current)) map.removeLayer(physicalGroupLayerRef.current);
-        if (map.hasLayer(permanentClosureLayerRef.current)) map.removeLayer(permanentClosureLayerRef.current);
+      } else if (map.hasLayer(physicalGroupLayerRef.current)) {
+        map.removeLayer(physicalGroupLayerRef.current);
       }
-    });
+
+      // Toon oude permanent gesloten locaties pas wanneer er op het zichtbare
+      // kaartdeel géén clusterbollen meer staan. Ook één resterende clusterbol
+      // (bijvoorbeeld met 2 locaties) houdt de X'en dus verborgen.
+      const hasVisibleCluster = zoomedIn && !routeChargersOnly && (clusterRef.current?.getLayers() ?? []).some((layer) => {
+        const visibleParent = clusterRef.current?.getVisibleParent(layer);
+        if (!visibleParent || visibleParent === layer) return false;
+        const clusterMarker = visibleParent as L.Marker & { getChildCount?: () => number };
+        return typeof clusterMarker.getChildCount === 'function'
+          && clusterMarker.getChildCount() > 1
+          && map.getBounds().contains(clusterMarker.getLatLng())
+          && !!clusterMarker.getElement();
+      });
+      const shouldShowClosures = zoomedIn && !hasVisibleCluster;
+      if (shouldShowClosures && !map.hasLayer(permanentClosureLayerRef.current)) {
+        permanentClosureLayerRef.current.addTo(map);
+      } else if (!shouldShowClosures && map.hasLayer(permanentClosureLayerRef.current)) {
+        map.removeLayer(permanentClosureLayerRef.current);
+      }
+    };
+    map.on('zoomend moveend', updateZoomedLayers);
+    cluster.on('animationend', updateZoomedLayers);
+    map.on('layeradd', updateZoomedLayers);
     routeVariantsRef.current.addTo(map);
     trafficLayerRef.current.addTo(map);
     priceHighlightRef.current.addTo(map);
@@ -981,11 +1002,10 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
     nextPermanentClosureMarkers.forEach((marker) => permanentClosureLayerRef.current.addLayer(marker));
     if (map.getZoom() >= 14.5) {
       if (!map.hasLayer(physicalGroupLayerRef.current)) physicalGroupLayerRef.current.addTo(map);
-      if (!map.hasLayer(permanentClosureLayerRef.current)) permanentClosureLayerRef.current.addTo(map);
-    } else {
-      if (map.hasLayer(physicalGroupLayerRef.current)) map.removeLayer(physicalGroupLayerRef.current);
-      if (map.hasLayer(permanentClosureLayerRef.current)) map.removeLayer(permanentClosureLayerRef.current);
+    } else if (map.hasLayer(physicalGroupLayerRef.current)) {
+      map.removeLayer(physicalGroupLayerRef.current);
     }
+    if (map.hasLayer(permanentClosureLayerRef.current)) map.removeLayer(permanentClosureLayerRef.current);
     clusterRef.current?.clearLayers();
     if (routeChargersOnly) {
       nextChargerMarkers.forEach((marker) => markersRef.current.addLayer(marker));
@@ -995,6 +1015,10 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
       clusterRef.current?.addLayers(nextChargerMarkers);
     }
     nextStandaloneMarkers.forEach((marker) => markersRef.current.addLayer(marker));
+    window.requestAnimationFrame(() => {
+      const activeMap = mapRef.current;
+      if (activeMap) activeMap.fire('moveend');
+    });
   }, [startCoord, destCoord, superchargers, chargingStops, departure, modelName, packKWh, carMaxKwOverride, statusTick, showDrafts, waypoints, routeChargersOnly, favoriteChargerIds, winterSportsMode, holidayPeriodMode, statusColors, markerSize, displayCurrency, convertSystemCurrency]);
   // Markeer de goedkoopste en duurste actuele kWh-tarieven. Vergelijk altijd
   // omgerekend naar EUR, zodat locaties met verschillende landvaluta eerlijk worden vergeleken.
