@@ -136,6 +136,10 @@ export interface ConstructionInfo {
   expectedOpenMonth?: string;
   progress?: 'planned' | 'permit' | 'groundwork' | 'cabling' | 'installing' | 'testing';
   steps?: ConstructionStep[];
+  /** Customizable construction checklist; legacy steps remain supported. */
+  customSteps?: ProgressStep[];
+  /** Physical charger groups currently under construction. */
+  constructionGroupIds?: string[];
   configs?: ChargerConfig[];
   notes?: string;
   /** Admin weet nog niets over aantal laders/snelheid — toon dan géén laadsnelheid. */
@@ -169,6 +173,19 @@ export interface ConstructionInfo {
 }
 
 
+/** Admin-configured progress step for construction or maintenance work. */
+export interface ProgressStep {
+  id: string;
+  label: string;
+  completed?: boolean;
+  enabled?: boolean;
+  countsTowardProgress?: boolean;
+  /** Optional physical charger groups affected by this step. */
+  chargerGroupIds?: string[];
+  /** Optional number of individual stalls affected when no group is selected. */
+  chargerCount?: number;
+}
+
 export interface WorksInfo {
   /** Aankondiging van toekomstige werkzaamheden; verandert de actuele routebeschikbaarheid niet. */
   upcoming?: boolean;
@@ -179,6 +196,10 @@ export interface WorksInfo {
   reason?: string;
   expectedEnd?: string;
   notes?: string;
+  /** Customizable work checklist, stored in the existing works JSON. */
+  steps?: ProgressStep[];
+  /** Physical charger groups affected by these works; empty means unspecified/all relevant stalls. */
+  affectedGroupIds?: string[];
   /** Laadplekken die tijdens de werkzaamheden dicht zijn */
   closedConfigs?: ChargerConfig[];
   /** Laadplekken die open blijven */
