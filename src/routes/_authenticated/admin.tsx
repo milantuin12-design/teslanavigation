@@ -664,16 +664,16 @@ function AdminPage() {
       lng: editing.construction?.chargerGroups?.[0]?.lng ?? parts[1],
       country: editing.country || "",
       total_stalls: editing.construction?.chargerGroups?.length
-        ? editing.construction.chargerGroups.reduce((sum, group) => sum + Math.max(0, Number(group.count) || 0), 0)
+        ? editing.construction.chargerGroups.reduce((sum, group) => sum + (group.configs?.length ? group.configs.reduce((n, item) => n + Math.max(0, Number(item.count) || 0), 0) : Math.max(0, Number(group.count) || 0)), 0)
         : totalFromConfigs(editing.charger_configs),
       stall_types: editing.construction?.chargerGroups?.length
-        ? editing.construction.chargerGroups.map((group) => `${group.count} ${group.version} ${group.speedKw}kW`).join(" - ")
+        ? editing.construction.chargerGroups.flatMap((group) => group.configs?.length ? group.configs.map((item) => `${item.count} ${item.version} ${item.speedKw}kW`) : [`${group.count} ${group.version} ${group.speedKw}kW`]).join(" - ")
         : configSummary(editing.charger_configs).replaceAll(" · ", " - "),
       max_speed_kw: editing.construction?.chargerGroups?.length
-        ? null
+        ? Math.max(0, ...editing.construction.chargerGroups.flatMap((group) => group.configs?.length ? group.configs.map((item) => Number(item.speedKw) || 0) : [Number(group.speedKw) || 0]))
         : editing.max_speed_kw ?? maxSpeedFromConfigs(editing.charger_configs),
       versions: editing.construction?.chargerGroups?.length
-        ? [...new Set(editing.construction.chargerGroups.map((group) => group.version))]
+        ? [...new Set(editing.construction.chargerGroups.flatMap((group) => group.configs?.length ? group.configs.map((item) => item.version) : [group.version]))]
         : versionsFromConfigs(editing.charger_configs),
       opening_hours: normalizeOpeningHours(editing.opening_hours, editing.opening_time, editing.closing_time) as unknown as Json,
       opening_time: editing.opening_time || null,
@@ -1575,7 +1575,7 @@ function AdminPage() {
                   const next: ChargerGroup[] = [...groups, { id: `group-${Date.now()}-${groups.length}`, ...base, count: 12, version: "V4", speedKw: 250, status: "operational" }];
                   setEditing({ ...editing, construction: { ...(editing.construction || {}), chargerGroups: next } });
                 }}><Plus className="h-4 w-4 mr-1" /> Laadgroep toevoegen</Button>
-                {(editing.construction?.chargerGroups?.length ?? 0) > 0 && <p className="text-xs text-emerald-300">Totaal: {editing.construction!.chargerGroups!.reduce((sum, group) => sum + (Number(group.count) || 0), 0)} laadplekken. Prijs en navigatie blijven gekoppeld aan de algemene locatie.</p>}
+                {(editing.construction?.chargerGroups?.length ?? 0) > 0 && <p className="text-xs text-emerald-300">Totaal: {editing.construction!.chargerGroups!.reduce((sum, group) => sum + (group.configs?.length ? group.configs.reduce((n, item) => n + (Number(item.count) || 0), 0) : (Number(group.count) || 0)), 0)} laadplekken. Prijs en navigatie blijven gekoppeld aan de algemene locatie.</p>}
               </div>
 
               {!(editing.construction?.chargerGroups?.length) && <div>
