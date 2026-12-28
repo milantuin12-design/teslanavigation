@@ -432,7 +432,7 @@ async function reverseGeocodeTollPoint(point: [number, number]): Promise<string 
         };
         const p = data.features?.[0]?.properties;
         if (!p) return null;
-        const locality = p.city || p.town || p.village || p.municipality || p.county || p.name || p.state;
+        const locality = p.city || p.town || p.village || p.municipality || p.district;
         return locality && p.country ? `${locality}, ${p.country}` : null;
       } catch {
         return null;
@@ -448,7 +448,7 @@ async function reverseGeocodeTollPoint(point: [number, number]): Promise<string 
       url.searchParams.set("format", "jsonv2");
       url.searchParams.set("lat", String(point[1]));
       url.searchParams.set("lon", String(point[0]));
-      url.searchParams.set("zoom", "10");
+      url.searchParams.set("zoom", "14");
       url.searchParams.set("addressdetails", "1");
       try {
         const response = await fetchTollWithTimeout(url, 9000, {
@@ -463,7 +463,7 @@ async function reverseGeocodeTollPoint(point: [number, number]): Promise<string 
         };
         const a = data.address;
         if (!a?.country) return null;
-        const locality = a.city || a.town || a.village || a.municipality || a.county || a.state;
+        const locality = a.city || a.town || a.village || a.municipality || a.hamlet || a.suburb;
         return locality ? `${locality}, ${a.country}` : null;
       } catch {
         return null;
@@ -504,7 +504,7 @@ export const fetchRouteTollEstimate = createServerFn({ method: "POST" })
       // OpenVan accepteert 2–10 plaatsnamen. Neem op lange trajecten vaker
       // een punt zodat we tussenliggende steden vinden i.p.v. alleen snelweg-
       // coördinaten bij begin/einde die soms geen plaatsnaam opleveren.
-      const sampleCount = Math.max(2, Math.min(10, Math.ceil(totalKm / 150) + 1));
+      const sampleCount = Math.max(2, Math.min(10, Math.ceil(totalKm / 100) + 1));
       const selected: [number, number][] = [];
       for (let n = 0; n < sampleCount; n++) {
         const target = totalKm * n / (sampleCount - 1);
