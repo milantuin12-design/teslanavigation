@@ -1238,10 +1238,8 @@ export function isVisibleOnMap(charger: Supercharger, now: number = Date.now()):
   // uit een import mag ze niet onbedoeld permanent uit de kaartselectie verwijderen.
   const developmentLocation = charger.status === 'construction' || charger.status === 'permit';
   if (charger.hidden && !developmentLocation) return false;
-  if (charger.status === 'permanent_closed') {
-    const t = charger.permanentlyClosedAt ? new Date(charger.permanentlyClosedAt).getTime() : NaN;
-    if (!isNaN(t) && now - t > PERMANENT_VISIBLE_MS) return false;
-  }
+  // Permanent closures remain represented on the map: the marker renderer
+  // changes them to a small black X after 14 days instead of removing the site.
   return true;
 }
 
