@@ -342,6 +342,7 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
   const labelTileRef = useRef<L.TileLayer | null>(null);
   const markersRef = useRef<L.LayerGroup>(L.layerGroup());
   const clusterRef = useRef<L.MarkerClusterGroup | null>(null);
+  const physicalGroupLayerRef = useRef<L.LayerGroup>(L.layerGroup());
   const routeRef = useRef<L.LayerGroup | null>(null);
   const routeVariantsRef = useRef<L.LayerGroup>(L.layerGroup());
   const trafficLayerRef = useRef<L.LayerGroup>(L.layerGroup());
@@ -490,6 +491,11 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
     cluster.addTo(map);
 
     markersRef.current.addTo(map);
+    map.on('zoomend', () => {
+      if (map.getZoom() >= 14.5) {
+        if (!map.hasLayer(physicalGroupLayerRef.current)) physicalGroupLayerRef.current.addTo(map);
+      } else if (map.hasLayer(physicalGroupLayerRef.current)) map.removeLayer(physicalGroupLayerRef.current);
+    });
     routeVariantsRef.current.addTo(map);
     trafficLayerRef.current.addTo(map);
     priceHighlightRef.current.addTo(map);
@@ -510,6 +516,7 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
     // Bouw eerst de nieuwe markers op en vervang daarna pas de zichtbare lagen.
     // Zo verdwijnt de bestaande kaart niet tijdelijk tijdens een gegevensupdate.
     const nextChargerMarkers: L.Marker[] = [];
+    const nextPhysicalGroupLayers: L.Layer[] = [];
     const nextStandaloneMarkers: L.Marker[] = [];
     // Eén lineaire scan vooraf voorkomt een dure superchargers.some()-scan
     // voor iedere marker (kwadratisch werk bij duizenden locaties).
@@ -558,7 +565,16 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
             const groupMarker = L.marker([group.lat, group.lng], { icon, zIndexOffset: 500 + groupIndex });
             const groupStatus = group.status === "operational" ? "Operationeel" : group.status.replaceAll("_", " ");
             groupMarker.bindPopup(`<div style="font:13px system-ui;min-width:170px;color:#0f172a;"><strong>${escapeHtml(charger.name)} · Groep ${groupIndex + 1}</strong><div style="margin-top:5px;">${group.count} laders · ${escapeHtml(group.version)} · max. ${group.speedKw} kW</div><div style="margin-top:4px;color:${fill};font-weight:700;">${escapeHtml(groupStatus)}</div>${group.closureReason ? `<div style="margin-top:4px;">${escapeHtml(group.closureReason)}</div>` : ""}<div style="margin-top:5px;color:#64748b;font-size:11px;">Prijs en navigatie: algemene locatie</div></div>`);
-            nextChargerMarkers.push(groupMarker);
+            // Verbind iedere fysieke groep visueel met de algemene locatie.
+            const from = L.latLng(charger.lat, charger.lng);
+            const to = L.latLng(group.lat, group.lng);
+            nextPhysicalGroupLayers.push(L.polyline([from, to], { color: '#15803d', weight: 2.5, opacity: 0.9, dashArray: '5 5', interactive: false }));
+            const mid = L.latLng((from.lat + to.lat) / 2, (from.lng + to.lng) / 2);
+            nextPhysicalGroupLayers.push(L.marker(mid, {
+              interactive: false, keyboard: false, zIndexOffset: 700 + groupIndex,
+              icon: L.divIcon({ className: 'tn-group-connector-arrow', html: '<div style="color:#15803d;font:900 20px/18px system-ui;text-shadow:0 1px 2px #fff,0 -1px 2px #fff;">➜</div>', iconSize: [20, 20], iconAnchor: [10, 10] }),
+            }));
+            nextPhysicalGroupLayers.push(groupMarker);
           });
         }
         const maxSpeed = parseMaxSpeed(charger.stallTypes, charger.maxSpeedKw, charger.chargerConfigs);
@@ -937,6 +953,11 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
 
     // Pas de kaartlagen atomair toe nadat de nieuwe markercollectie klaar is.
     markersRef.current.clearLayers();
+    physicalGroupLayerRef.current.clearLayers();
+    nextPhysicalGroupLayers.forEach((layer) => physicalGroupLayerRef.current.addLayer(layer));
+    if (map.getZoom() >= 14.5) {
+      if (!map.hasLayer(physicalGroupLayerRef.current)) physicalGroupLayerRef.current.addTo(map);
+    } else if (map.hasLayer(physicalGroupLayerRef.current)) map.removeLayer(physicalGroupLayerRef.current);
     clusterRef.current?.clearLayers();
     if (routeChargersOnly) {
       nextChargerMarkers.forEach((marker) => markersRef.current.addLayer(marker));
