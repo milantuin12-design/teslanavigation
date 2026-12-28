@@ -570,8 +570,8 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
         const status = getChargerStatus(charger);
         const permanentClosedAt = charger.permanentlyClosedAt ? new Date(charger.permanentlyClosedAt).getTime() : NaN;
         const isOldPermanentClosure = charger.status === "permanent_closed"
-          && Number.isFinite(permanentClosedAt)
-          && Date.now() - permanentClosedAt > 14 * 24 * 60 * 60 * 1000;
+          && (!Number.isFinite(permanentClosedAt)
+            || Date.now() - permanentClosedAt > 14 * 24 * 60 * 60 * 1000);
         const isRouteStop = chargingStops.some((stop) => (stop.charger.id && charger.id ? stop.charger.id === charger.id : stop.charger.name === charger.name));
         const marker = L.marker([charger.lat, charger.lng], { icon: chargerIcon(charger, status, favoriteChargerIds.includes(charger.id ?? ""), isRouteStop, statusColors[status], markerSize) });
         const physicalGroups = (charger.construction?.chargerGroups ?? []).filter((group) =>
