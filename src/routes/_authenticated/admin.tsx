@@ -14,7 +14,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import MultiSelectFilter from "@/components/MultiSelectFilter";
 import { toast } from "sonner";
 import { Trash2, Pencil, Plus, Truck, X, ChevronDown, EyeOff } from "lucide-react";
-import { CONSTRUCTION_STEPS, constructionStepLabels, type OpeningDayKey, type ChargerConfig, type ChargerLifecycleStatus, type ClosureInfo, type ConstructionInfo, type OpeningHours, type PlannedUpgrade, type StallState, type StallCondition, type WorksInfo } from "@/lib/tesla-types";
+import { CONSTRUCTION_STEPS, constructionStepLabels, type OpeningDayKey, type ChargerConfig, type ChargerGroup, type ChargerLifecycleStatus, type ClosureInfo, type ConstructionInfo, type OpeningHours, type PlannedUpgrade, type StallState, type StallCondition, type WorksInfo } from "@/lib/tesla-types";
 import type { Json } from "@/integrations/supabase/types";
 import type { ParkingFeeBlock } from "@/lib/tesla-types";
 import { constructionProgressLabels, defaultOpeningHours, lifecycleLabels, normalizeOpeningHours, openingDayKeys, openingDayLabels, parseChargerConfigsFromLegacy } from "@/lib/tesla-utils";
@@ -646,14 +646,28 @@ function AdminPage() {
       return;
     }
     const payload = {
-      charger_configs: normalizeConfigs(editing.charger_configs).map((config) => ({ ...config })) as Json,
+      charger_configs: (editing.construction?.chargerGroups?.length
+        ? editing.construction.chargerGroups.map((group) => ({
+            count: group.count, version: group.version, speedKw: group.speedKw,
+            isOpen: !["temp_closed", "long_closed", "works_closed", "permanent_closed"].includes(group.status),
+            closureReason: group.closureReason,
+          }))
+        : normalizeConfigs(editing.charger_configs).map((config) => ({ ...config }))) as Json,
       name: editing.name || "",
       lat: parts[0], lng: parts[1],
       country: editing.country || "",
-      total_stalls: totalFromConfigs(editing.charger_configs),
-      stall_types: configSummary(editing.charger_configs).replaceAll(" · ", " - "),
-      max_speed_kw: editing.max_speed_kw ?? maxSpeedFromConfigs(editing.charger_configs),
-      versions: versionsFromConfigs(editing.charger_configs),
+      total_stalls: editing.construction?.chargerGroups?.length
+        ? editing.construction.chargerGroups.reduce((sum, group) => sum + Math.max(0, Number(group.count) || 0), 0)
+        : totalFromConfigs(editing.charger_configs),
+      stall_types: editing.construction?.chargerGroups?.length
+        ? editing.construction.chargerGroups.map((group) => `${group.count} ${group.version} ${group.speedKw}kW`).join(" - ")
+        : configSummary(editing.charger_configs).replaceAll(" · ", " - "),
+      max_speed_kw: editing.max_speed_kw ?? (editing.construction?.chargerGroups?.length
+        ? Math.max(...editing.construction.chargerGroups.map((group) => group.speedKw || 0))
+        : maxSpeedFromConfigs(editing.charger_configs)),
+      versions: editing.construction?.chargerGroups?.length
+        ? [...new Set(editing.construction.chargerGroups.map((group) => group.version))]
+        : versionsFromConfigs(editing.charger_configs),
       opening_hours: normalizeOpeningHours(editing.opening_hours, editing.opening_time, editing.closing_time) as unknown as Json,
       opening_time: editing.opening_time || null,
       closing_time: editing.closing_time || null,
@@ -1423,8 +1437,50 @@ function AdminPage() {
                 <p className="text-[11px] text-slate-500">Standaard exploitant: Tesla. De exploitant wordt ook bij de Supercharger op de kaart getoond.</p>
               </div>
 
+              <div className="rounded-xl border border-cyan-500/30 bg-cyan-950/20 p-3 space-y-3">
+                <div>
+                  <Label>Meerdere laadlocaties op dit terrein</Label>
+                  <p className="mt-1 text-xs text-slate-400">Voeg per fysieke groep eigen coördinaten, aantal laders, versie, vermogen en status toe. De algemene Supercharger houdt één naam, kaartpin, kWh-prijs en navigatiebestemming.</p>
+                </div>
+                {(editing.construction?.chargerGroups ?? []).map((group, index) => {
+                  const groups = editing.construction?.chargerGroups ?? [];
+                  const updateGroup = (patch: Partial<ChargerGroup>) => {
+                    const next = [...groups];
+                    next[index] = { ...group, ...patch };
+                    setEditing({ ...editing, construction: { ...(editing.construction || {}), chargerGroups: next } });
+                  };
+                  return <div key={group.id || index} className="rounded-lg border border-slate-700 bg-slate-900/80 p-3 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <strong className="text-sm">Laadgroep {index + 1}</strong>
+                      <Button type="button" size="icon" variant="ghost" onClick={() => setEditing({ ...editing, construction: { ...(editing.construction || {}), chargerGroups: groups.filter((_, i) => i !== index) } })}><X className="h-4 w-4 text-red-400" /></Button>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      <div><Label className="text-xs">Coördinaten (lat,lng)</Label><Input value={group.lat + "," + group.lng} onChange={(e) => {
+                        const pair = e.target.value.split(",").map((part) => Number(part.trim()));
+                        if (pair.length === 2 && pair.every(Number.isFinite)) updateGroup({ lat: pair[0], lng: pair[1] });
+                        else if (e.target.value.trim() === "") updateGroup({ lat: 0, lng: 0 });
+                      }} placeholder="47.1234, 12.1234" className="bg-slate-800 border-slate-700" /></div>
+                      <div><Label className="text-xs">Aantal laders</Label><Input type="number" min={0} value={group.count} onChange={(e) => updateGroup({ count: Math.max(0, parseInt(e.target.value) || 0) })} className="bg-slate-800 border-slate-700" /></div>
+                    </div>
+                    <div className="grid grid-cols-3 gap-2">
+                      <div><Label className="text-xs">Versie</Label><select value={group.version} onChange={(e) => updateGroup({ version: e.target.value, speedKw: e.target.value === "V2" ? 150 : 250 })} className="w-full bg-slate-800 border border-slate-700 rounded-md px-2 py-2 text-sm">{versionOpts.map((v) => <option key={v} value={v}>{v}</option>)}</select></div>
+                      <div><Label className="text-xs">Vermogen (kW)</Label><Input type="number" min={1} value={group.speedKw} onChange={(e) => updateGroup({ speedKw: Math.max(1, parseInt(e.target.value) || 1) })} className="bg-slate-800 border-slate-700" /></div>
+                      <div><Label className="text-xs">Status</Label><select value={group.status} onChange={(e) => updateGroup({ status: e.target.value as ChargerLifecycleStatus })} className="w-full bg-slate-800 border border-slate-700 rounded-md px-2 py-2 text-xs">{STATUS_OPTIONS.map((status) => <option key={status} value={status}>{lifecycleLabels[status]}</option>)}</select></div>
+                    </div>
+                    {["temp_closed", "long_closed", "works_closed", "permanent_closed"].includes(group.status) && <div><Label className="text-xs">Reden gesloten</Label><Input value={group.closureReason ?? ""} onChange={(e) => updateGroup({ closureReason: e.target.value })} placeholder="Optionele reden" className="bg-slate-800 border-red-900/60" /></div>}
+                  </div>;
+                })}
+                <Button type="button" variant="outline" onClick={() => {
+                  const groups = editing.construction?.chargerGroups ?? [];
+                  const base = groups.length === 0 ? { lat: Number(coordsInput.split(",")[0]) || editing.lat || 0, lng: Number(coordsInput.split(",")[1]) || editing.lng || 0 } : { lat: (groups[groups.length - 1].lat || editing.lat || 0) + 0.0005, lng: groups[groups.length - 1].lng || editing.lng || 0 };
+                  const next: ChargerGroup[] = [...groups, { id: `group-${Date.now()}-${groups.length}`, ...base, count: 12, version: "V4", speedKw: 250, status: "operational" }];
+                  setEditing({ ...editing, construction: { ...(editing.construction || {}), chargerGroups: next } });
+                }}><Plus className="h-4 w-4 mr-1" /> Laadgroep toevoegen</Button>
+                {(editing.construction?.chargerGroups?.length ?? 0) > 0 && <p className="text-xs text-emerald-300">Totaal: {editing.construction!.chargerGroups!.reduce((sum, group) => sum + (Number(group.count) || 0), 0)} laadplekken. Prijs en navigatie blijven gekoppeld aan de algemene locatie.</p>}
+              </div>
+
               <div>
-                <Label>Laders</Label>
+                <Label>Laders (oude hardware-indeling)</Label>
                 <div className="space-y-2 mt-2">
                   {(editing.charger_configs || []).map((config, index) => (
                     <div key={index} className="grid grid-cols-[1fr_1fr_1fr_auto_auto] gap-2 items-center">
