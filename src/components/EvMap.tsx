@@ -154,9 +154,9 @@ function chargerIcon(charger: Supercharger, status: ChargerStatus, isFavorite = 
   if (isOldPermanentClosure) {
     return L.divIcon({
       className: "custom-marker tn-old-permanent-closure",
-      html: '<div title="Permanent gesloten" style="width:14px;height:14px;display:flex;align-items:center;justify-content:center;color:#111827;font:900 17px/14px system-ui;text-shadow:0 1px 2px #fff;">×</div>',
-      iconSize: [14, 14],
-      iconAnchor: [7, 7],
+      html: '<div title="Permanent gesloten" style="width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#111827;border:2px solid #fff;box-shadow:0 1px 5px rgba(0,0,0,.65);color:#fff;font:900 20px/18px Arial,sans-serif;">×</div>',
+      iconSize: [22, 22],
+      iconAnchor: [11, 11],
     });
   }
   // Kleurlogica ongewijzigd: groen = open, rood = gesloten (openingstijden/sluiting), grijs = niet beschikbaar.
