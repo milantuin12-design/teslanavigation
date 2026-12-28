@@ -538,7 +538,9 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
               className: "tn-charger-group-marker",
               html: `<div style="width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:${fill};border:2px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.4);color:#fff;font:800 12px system-ui;">${group.count}</div>`,
               iconSize: [34, 34],
-              iconAnchor: [17, 17],
+              // Spread the group counters around the shared site pin so even
+              // a first group at the parent coordinates remains independently visible.
+              iconAnchor: [17 + (groupIndex % 2 === 0 ? -18 : 18), 17],
             });
             const groupMarker = L.marker([group.lat, group.lng], { icon, zIndexOffset: 500 + groupIndex });
             const groupStatus = group.status === "operational" ? "Operationeel" : group.status.replaceAll("_", " ");
