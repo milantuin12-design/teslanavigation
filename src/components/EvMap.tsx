@@ -148,9 +148,11 @@ function estimateFreeStalls(
 function chargerIcon(charger: Supercharger, status: ChargerStatus, isFavorite = false, routeUsed = false, statusColorOverride?: string, markerSize = 30) {
   // Na 14 dagen blijft een permanent gesloten locatie als klein zwart kruis zichtbaar.
   const permanentClosedAt = charger.permanentlyClosedAt ? new Date(charger.permanentlyClosedAt).getTime() : NaN;
+  // Zonder geregistreerde sluitingsdatum behandelen we de locatie als langer
+  // dan 14 dagen gesloten: toon direct het kleine zwarte X-icoon.
   const isOldPermanentClosure = charger.status === "permanent_closed"
-    && Number.isFinite(permanentClosedAt)
-    && Date.now() - permanentClosedAt > 14 * 24 * 60 * 60 * 1000;
+    && (!Number.isFinite(permanentClosedAt)
+      || Date.now() - permanentClosedAt > 14 * 24 * 60 * 60 * 1000);
   if (isOldPermanentClosure) {
     return L.divIcon({
       className: "custom-marker tn-old-permanent-closure",
