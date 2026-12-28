@@ -647,11 +647,16 @@ function AdminPage() {
     }
     const payload = {
       charger_configs: (editing.construction?.chargerGroups?.length
-        ? editing.construction.chargerGroups.map((group) => ({
-            count: group.count, version: group.version, speedKw: group.speedKw,
-            isOpen: !["temp_closed", "long_closed", "works_closed", "permanent_closed"].includes(group.status),
-            closureReason: group.closureReason,
-          }))
+        ? editing.construction.chargerGroups.flatMap((group) => {
+            const groupConfigs = normalizeConfigs(group.configs?.length ? group.configs : [{
+              count: group.count, version: group.version, speedKw: group.speedKw,
+            }]);
+            return groupConfigs.map((config) => ({
+              ...config,
+              isOpen: !["temp_closed", "long_closed", "works_closed", "permanent_closed"].includes(group.status),
+              closureReason: group.closureReason,
+            }));
+          })
         : normalizeConfigs(editing.charger_configs).map((config) => ({ ...config }))) as Json,
       name: editing.name || "",
       // De eerste fysieke groep bepaalt de algemene kaartpin en navigatiebestemming.
@@ -1521,10 +1526,45 @@ function AdminPage() {
                       <div><Label className="text-xs">Lengtegraad</Label><Input type="text" inputMode="decimal" defaultValue={String(group.lng)} onBlur={(e) => updateGroup({ lng: Number(e.target.value.replace(",", ".")) || 0 })} placeholder="12.1234" className="bg-slate-800 border-slate-700" /></div>
                       <div><Label className="text-xs">Aantal laders</Label><Input type="number" min={0} value={group.count} onChange={(e) => updateGroup({ count: Math.max(0, parseInt(e.target.value) || 0) })} className="bg-slate-800 border-slate-700" /></div>
                     </div>
-                    <div className="grid grid-cols-3 gap-2">
-                      <div><Label className="text-xs">Versie</Label><select value={group.version} onChange={(e) => updateGroup({ version: e.target.value, speedKw: e.target.value === "V2" ? 150 : 250 })} className="w-full bg-slate-800 border border-slate-700 rounded-md px-2 py-2 text-sm">{versionOpts.map((v) => <option key={v} value={v}>{v}</option>)}</select></div>
-                      <div><Label className="text-xs">Vermogen (kW)</Label><Input type="number" min={1} value={group.speedKw} onChange={(e) => updateGroup({ speedKw: Math.max(1, parseInt(e.target.value) || 1) })} className="bg-slate-800 border-slate-700" /></div>
-                      <div><Label className="text-xs">Status</Label><select value={group.status} onChange={(e) => updateGroup({ status: e.target.value as ChargerLifecycleStatus })} className="w-full bg-slate-800 border border-slate-700 rounded-md px-2 py-2 text-xs">{STATUS_OPTIONS.map((status) => <option key={status} value={status}>{lifecycleLabels[status]}</option>)}</select></div>
+                    <div className="rounded-md border border-slate-700 p-2 space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <Label className="text-xs">Hardware binnen deze laadgroep</Label>
+                        <Button type="button" size="sm" variant="outline" onClick={() => {
+                          const configs = group.configs?.length ? group.configs : [{ count: group.count, version: group.version, speedKw: group.speedKw }];
+                          updateGroup({ configs: [...configs, { count: 4, version: "V4", speedKw: 250 }] });
+                        }}><Plus className="h-3 w-3 mr-1" /> Hardware toevoegen</Button>
+                      </div>
+                      {(group.configs?.length ? group.configs : [{ count: group.count, version: group.version, speedKw: group.speedKw }]).map((config, configIndex) => {
+                        const configs = group.configs?.length ? group.configs : [{ count: group.count, version: group.version, speedKw: group.speedKw }];
+                        const updateConfig = (patch: Partial<ChargerConfig>) => {
+                          const next = configs.map((item, i) => i === configIndex ? { ...item, ...patch } : item);
+                          updateGroup({
+                            configs: next,
+                            count: next.reduce((sum, item) => sum + Math.max(0, Number(item.count) || 0), 0),
+                            version: [...new Set(next.map((item) => item.version))].join(" + "),
+                            speedKw: Math.max(0, ...next.map((item) => Number(item.speedKw) || 0)),
+                          });
+                        };
+                        return <div key={configIndex} className="grid grid-cols-[1fr_1fr_1fr_auto] gap-2 items-end">
+                          <div><Label className="text-[10px]">Aantal</Label><Input type="number" min={0} value={config.count} onChange={(e) => updateConfig({ count: Math.max(0, parseInt(e.target.value) || 0) })} className="bg-slate-800 border-slate-700" /></div>
+                          <div><Label className="text-[10px]">Versie</Label><select value={config.version} onChange={(e) => updateConfig({ version: e.target.value })} className="w-full bg-slate-800 border border-slate-700 rounded-md px-2 py-2 text-xs">{versionOpts.map((v) => <option key={v} value={v}>{v}</option>)}</select></div>
+                          <div><Label className="text-[10px]">kW per lader</Label><Input type="number" min={1} value={config.speedKw} onChange={(e) => updateConfig({ speedKw: Math.max(1, parseInt(e.target.value) || 1) })} className="bg-slate-800 border-slate-700" /></div>
+                          <Button type="button" size="icon" variant="ghost" disabled={configs.length <= 1} onClick={() => {
+                            const next = configs.filter((_, i) => i !== configIndex);
+                            updateGroup({
+                              configs: next,
+                              count: next.reduce((sum, item) => sum + Math.max(0, Number(item.count) || 0), 0),
+                              version: [...new Set(next.map((item) => item.version))].join(" + "),
+                              speedKw: Math.max(0, ...next.map((item) => Number(item.speedKw) || 0)),
+                            });
+                          }}><X className="h-4 w-4 text-red-400" /></Button>
+                        </div>;
+                      })}
+                      <p className="text-[10px] text-slate-400">Totaal in deze groep: {group.configs?.length ? group.configs.reduce((sum, item) => sum + (Number(item.count) || 0), 0) : group.count} laders. Verschillende versies en kW-waarden mogen naast elkaar bestaan.</p>
+                    </div>
+                    <div>
+                      <Label className="text-xs">Status van deze laadgroep</Label>
+                      <select value={group.status} onChange={(e) => updateGroup({ status: e.target.value as ChargerLifecycleStatus })} className="w-full bg-slate-800 border border-slate-700 rounded-md px-2 py-2 text-xs">{STATUS_OPTIONS.map((status) => <option key={status} value={status}>{lifecycleLabels[status]}</option>)}</select>
                     </div>
                     {["temp_closed", "long_closed", "works_closed", "permanent_closed"].includes(group.status) && <div><Label className="text-xs">Reden gesloten</Label><Input value={group.closureReason ?? ""} onChange={(e) => updateGroup({ closureReason: e.target.value })} placeholder="Optionele reden" className="bg-slate-800 border-red-900/60" /></div>}
                   </div>;
@@ -1538,8 +1578,8 @@ function AdminPage() {
                 {(editing.construction?.chargerGroups?.length ?? 0) > 0 && <p className="text-xs text-emerald-300">Totaal: {editing.construction!.chargerGroups!.reduce((sum, group) => sum + (Number(group.count) || 0), 0)} laadplekken. Prijs en navigatie blijven gekoppeld aan de algemene locatie.</p>}
               </div>
 
-              <div>
-                <Label>Laders (oude hardware-indeling)</Label>
+              {!(editing.construction?.chargerGroups?.length) && <div>
+                <Label>Hardware-indeling zonder aparte laadgroepen</Label>
                 <div className="space-y-2 mt-2">
                   {(editing.charger_configs || []).map((config, index) => (
                     <div key={index} className="grid grid-cols-[1fr_1fr_1fr_auto_auto] gap-2 items-center">
@@ -1571,9 +1611,9 @@ function AdminPage() {
                   <Button type="button" variant="outline" onClick={() => setEditing({ ...editing, charger_configs: [...(editing.charger_configs || []), { count: 8, version: "V3", speedKw: 250 }] })}>
                     <Plus className="w-4 h-4 mr-1" /> Laderregel toevoegen
                   </Button>
-                  <p className="text-xs text-slate-400">Voorbeeld: 8 V2 laders 150kW en 16 V3 laders 250kW.</p>
+                  <p className="text-xs text-slate-400">Gebruik dit alleen voor een locatie zonder afzonderlijke laadgroepen. Voor gemengde hardware binnen laadgroepen beheer je de regels hierboven.</p>
                 </div>
-              </div>
+              </div>}
               <div>
                 <Label>Werkelijke maximale snelheid (optioneel)</Label>
                 <Input type="number" min={1} value={editing.max_speed_kw ?? ""} onChange={(e) => setEditing({ ...editing, max_speed_kw: e.target.value ? parseInt(e.target.value) : null })} placeholder="Bijv. 50 wanneer 150kW-hardware begrensd is" className="bg-slate-800 border-slate-700" />
