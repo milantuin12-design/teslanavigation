@@ -521,6 +521,31 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
         const status = getChargerStatus(charger);
         const isRouteStop = chargingStops.some((stop) => (stop.charger.id && charger.id ? stop.charger.id === charger.id : stop.charger.name === charger.name));
         const marker = L.marker([charger.lat, charger.lng], { icon: chargerIcon(charger, status, favoriteChargerIds.includes(charger.id ?? ""), isRouteStop, statusColors[status], markerSize) });
+        const physicalGroups = (charger.construction?.chargerGroups ?? []).filter((group) =>
+          Number.isFinite(group.lat) && Number.isFinite(group.lng) && Math.abs(group.lat) <= 90 && Math.abs(group.lng) <= 180 && group.count > 0
+        );
+        if (physicalGroups.length > 1) {
+          // The parent pin remains the single navigation destination. Clicking it
+          // reveals the separate physical charger islands at a useful zoom level.
+          marker.on("click", () => {
+            const targetZoom = Math.max(map.getZoom(), 15);
+            map.flyTo([charger.lat, charger.lng], targetZoom, { duration: 0.7 });
+          });
+          physicalGroups.forEach((group, groupIndex) => {
+            const unavailable = ["temp_closed", "long_closed", "works_closed", "permanent_closed"].includes(group.status);
+            const fill = unavailable ? "#64748b" : group.status === "works" ? "#d97706" : group.status === "construction" ? "#f59e0b" : "#059669";
+            const icon = L.divIcon({
+              className: "tn-charger-group-marker",
+              html: `<div style="width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:${fill};border:2px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.4);color:#fff;font:800 12px system-ui;">${group.count}</div>`,
+              iconSize: [34, 34],
+              iconAnchor: [17, 17],
+            });
+            const groupMarker = L.marker([group.lat, group.lng], { icon, zIndexOffset: 500 + groupIndex });
+            const groupStatus = group.status === "operational" ? "Operationeel" : group.status.replaceAll("_", " ");
+            groupMarker.bindPopup(`<div style="font:13px system-ui;min-width:170px;color:#0f172a;"><strong>${escapeHtml(charger.name)} · Groep ${groupIndex + 1}</strong><div style="margin-top:5px;">${group.count} laders · ${escapeHtml(group.version)} · max. ${group.speedKw} kW</div><div style="margin-top:4px;color:${fill};font-weight:700;">${escapeHtml(groupStatus)}</div>${group.closureReason ? `<div style="margin-top:4px;">${escapeHtml(group.closureReason)}</div>` : ""}<div style="margin-top:5px;color:#64748b;font-size:11px;">Prijs en navigatie: algemene locatie</div></div>`);
+            nextChargerMarkers.push(groupMarker);
+          });
+        }
         const maxSpeed = parseMaxSpeed(charger.stallTypes, charger.maxSpeedKw, charger.chargerConfigs);
         const configs = getChargerConfigs(charger);
         const usable = isChargerUsable(charger);
