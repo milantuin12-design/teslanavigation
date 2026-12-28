@@ -14,7 +14,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import MultiSelectFilter from "@/components/MultiSelectFilter";
 import { toast } from "sonner";
 import { Trash2, Pencil, Plus, Truck, X, ChevronDown, EyeOff } from "lucide-react";
-import { CONSTRUCTION_STEPS, constructionStepLabels, type OpeningDayKey, type ChargerConfig, type ChargerGroup, type ChargerLifecycleStatus, type ClosureInfo, type ConstructionInfo, type OpeningHours, type PlannedUpgrade, type StallState, type StallCondition, type WorksInfo } from "@/lib/tesla-types";
+import { CONSTRUCTION_STEPS, constructionStepLabels, type OpeningDayKey, type ChargerConfig, type ChargerGroup, type ProgressStep, type ChargerLifecycleStatus, type ClosureInfo, type ConstructionInfo, type OpeningHours, type PlannedUpgrade, type StallState, type StallCondition, type WorksInfo } from "@/lib/tesla-types";
 import type { Json } from "@/integrations/supabase/types";
 import type { ParkingFeeBlock } from "@/lib/tesla-types";
 import { constructionProgressLabels, defaultOpeningHours, lifecycleLabels, normalizeOpeningHours, openingDayKeys, openingDayLabels, parseChargerConfigsFromLegacy } from "@/lib/tesla-utils";
@@ -1290,6 +1290,32 @@ function AdminPage() {
                         {CONSTRUCTION_STEPS.map((step) => <label key={step} className="flex items-center gap-2 text-xs"><Checkbox checked={(editing.construction?.steps || []).includes(step)} onCheckedChange={(checked) => { const current = editing.construction?.steps || []; const steps = checked ? [...current, step] : current.filter((value) => value !== step); setEditing({ ...editing, construction: { ...(editing.construction || {}), steps } }); }} />{constructionStepLabels[step]}</label>)}
                       </div>
                     </div>
+                    <div className="rounded-lg border border-slate-700 p-3 space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <Label className="text-xs">Eigen bouwstappen</Label>
+                        <Button type="button" size="sm" variant="outline" onClick={() => {
+                          const steps = editing.construction?.customSteps ?? [];
+                          const next: ProgressStep = { id: `construction-step-${Date.now()}`, label: "", completed: false, enabled: true, countsTowardProgress: true };
+                          setEditing({ ...editing, construction: { ...(editing.construction || {}), customSteps: [...steps, next] } });
+                        }}><Plus className="h-3 w-3 mr-1" /> Stap toevoegen</Button>
+                      </div>
+                      {(editing.construction?.customSteps ?? []).map((step, index) => {
+                        const steps = editing.construction?.customSteps ?? [];
+                        const update = (patch: Partial<ProgressStep>) => setEditing({ ...editing, construction: { ...(editing.construction || {}), customSteps: steps.map((item, i) => i === index ? { ...item, ...patch } : item) } });
+                        return <div key={step.id} className="rounded-md bg-slate-900/70 p-2 space-y-2">
+                          <div className="flex items-center gap-2">
+                            <Checkbox checked={!!step.completed} onCheckedChange={(completed) => update({ completed: !!completed })} />
+                            <Input value={step.label} onChange={(e) => update({ label: e.target.value })} placeholder="Naam van de bouwstap" className="bg-slate-800 border-slate-700" />
+                            <Button type="button" size="icon" variant="ghost" onClick={() => setEditing({ ...editing, construction: { ...(editing.construction || {}), customSteps: steps.filter((_, i) => i !== index) } })}><X className="h-4 w-4 text-red-400" /></Button>
+                          </div>
+                          <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs">
+                            <label className="flex items-center gap-1"><Checkbox checked={step.enabled !== false} onCheckedChange={(enabled) => update({ enabled: !!enabled })} /> Actief tonen</label>
+                            <label className="flex items-center gap-1"><Checkbox checked={step.countsTowardProgress !== false} onCheckedChange={(countsTowardProgress) => update({ countsTowardProgress: !!countsTowardProgress })} /> Meetellen in voortgang</label>
+                          </div>
+                          {(editing.construction?.chargerGroups?.length ?? 0) > 0 && <div className="space-y-1"><p className="text-xs text-slate-400">Welke laadgroepen zijn bij deze stap betrokken?</p>{editing.construction!.chargerGroups!.map((group) => <label key={group.id} className="flex items-center gap-1 text-xs"><Checkbox checked={(step.chargerGroupIds ?? []).includes(group.id)} onCheckedChange={(checked) => update({ chargerGroupIds: checked ? [...(step.chargerGroupIds ?? []), group.id] : (step.chargerGroupIds ?? []).filter((id) => id !== group.id) })} /> Groep: {group.count} laders ({group.version}, {group.speedKw} kW)</label>)}</div>}
+                        </div>;
+                      })}
+                    </div>
                   </div>
                 )}
 
@@ -1310,6 +1336,32 @@ function AdminPage() {
                         <Label className="text-xs">Klaar rond</Label>
                         <Input type="date" value={editing.works?.expectedEnd ?? ""} onChange={(e) => setEditing({ ...editing, works: { ...(editing.works || {}), expectedEnd: e.target.value } })} className="bg-slate-800 border-slate-700" />
                       </div>
+                    </div>
+                    <div className="rounded-lg border border-slate-700 p-3 space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <Label className="text-xs">Stappen werkzaamheden</Label>
+                        <Button type="button" size="sm" variant="outline" onClick={() => {
+                          const steps = editing.works?.steps ?? [];
+                          const next: ProgressStep = { id: `works-step-${Date.now()}`, label: "", completed: false, enabled: true, countsTowardProgress: true };
+                          setEditing({ ...editing, works: { ...(editing.works || {}), steps: [...steps, next] } });
+                        }}><Plus className="h-3 w-3 mr-1" /> Stap toevoegen</Button>
+                      </div>
+                      {(editing.works?.steps ?? []).map((step, index) => {
+                        const steps = editing.works?.steps ?? [];
+                        const update = (patch: Partial<ProgressStep>) => setEditing({ ...editing, works: { ...(editing.works || {}), steps: steps.map((item, i) => i === index ? { ...item, ...patch } : item) } });
+                        return <div key={step.id} className="rounded-md bg-slate-900/70 p-2 space-y-2">
+                          <div className="flex items-center gap-2">
+                            <Checkbox checked={!!step.completed} onCheckedChange={(completed) => update({ completed: !!completed })} />
+                            <Input value={step.label} onChange={(e) => update({ label: e.target.value })} placeholder="Naam van de werkzaamhedenstap" className="bg-slate-800 border-slate-700" />
+                            <Button type="button" size="icon" variant="ghost" onClick={() => setEditing({ ...editing, works: { ...(editing.works || {}), steps: steps.filter((_, i) => i !== index) } })}><X className="h-4 w-4 text-red-400" /></Button>
+                          </div>
+                          <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs">
+                            <label className="flex items-center gap-1"><Checkbox checked={step.enabled !== false} onCheckedChange={(enabled) => update({ enabled: !!enabled })} /> Actief tonen</label>
+                            <label className="flex items-center gap-1"><Checkbox checked={step.countsTowardProgress !== false} onCheckedChange={(countsTowardProgress) => update({ countsTowardProgress: !!countsTowardProgress })} /> Meetellen in voortgang</label>
+                          </div>
+                          {(editing.construction?.chargerGroups?.length ?? 0) > 0 && <div className="space-y-1"><p className="text-xs text-slate-400">Welke laadgroepen zijn bij deze werkzaamheden betrokken?</p>{editing.construction!.chargerGroups!.map((group) => <label key={group.id} className="flex items-center gap-1 text-xs"><Checkbox checked={(step.chargerGroupIds ?? []).includes(group.id)} onCheckedChange={(checked) => update({ chargerGroupIds: checked ? [...(step.chargerGroupIds ?? []), group.id] : (step.chargerGroupIds ?? []).filter((id) => id !== group.id) })} /> Groep: {group.count} laders ({group.version}, {group.speedKw} kW)</label>)}</div>}
+                        </div>;
+                      })}
                     </div>
                     <div className="rounded-md border border-slate-700 p-2 space-y-2">
                       <Label className="text-xs">Wat wordt aangepast?</Label>
