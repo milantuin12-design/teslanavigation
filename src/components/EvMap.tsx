@@ -343,6 +343,7 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
   const markersRef = useRef<L.LayerGroup>(L.layerGroup());
   const clusterRef = useRef<L.MarkerClusterGroup | null>(null);
   const physicalGroupLayerRef = useRef<L.LayerGroup>(L.layerGroup());
+  const permanentClosureLayerRef = useRef<L.LayerGroup>(L.layerGroup());
   const routeRef = useRef<L.LayerGroup | null>(null);
   const routeVariantsRef = useRef<L.LayerGroup>(L.layerGroup());
   const trafficLayerRef = useRef<L.LayerGroup>(L.layerGroup());
@@ -494,7 +495,11 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
     map.on('zoomend', () => {
       if (map.getZoom() >= 14.5) {
         if (!map.hasLayer(physicalGroupLayerRef.current)) physicalGroupLayerRef.current.addTo(map);
-      } else if (map.hasLayer(physicalGroupLayerRef.current)) map.removeLayer(physicalGroupLayerRef.current);
+        if (!map.hasLayer(permanentClosureLayerRef.current)) permanentClosureLayerRef.current.addTo(map);
+      } else {
+        if (map.hasLayer(physicalGroupLayerRef.current)) map.removeLayer(physicalGroupLayerRef.current);
+        if (map.hasLayer(permanentClosureLayerRef.current)) map.removeLayer(permanentClosureLayerRef.current);
+      }
     });
     routeVariantsRef.current.addTo(map);
     trafficLayerRef.current.addTo(map);
@@ -517,6 +522,7 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
     // Zo verdwijnt de bestaande kaart niet tijdelijk tijdens een gegevensupdate.
     const nextChargerMarkers: L.Marker[] = [];
     const nextPhysicalGroupLayers: L.Layer[] = [];
+    const nextPermanentClosureMarkers: L.Marker[] = [];
     const nextStandaloneMarkers: L.Marker[] = [];
     // Eén lineaire scan vooraf voorkomt een dure superchargers.some()-scan
     // voor iedere marker (kwadratisch werk bij duizenden locaties).
@@ -946,7 +952,7 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
         });
         // Oude permanent gesloten locaties blijven als losse X zichtbaar,
         // ook wanneer omliggende Superchargers in een cluster worden samengevoegd.
-        if (isOldPermanentClosure) nextStandaloneMarkers.push(marker);
+        if (isOldPermanentClosure) nextPermanentClosureMarkers.push(marker);
         else nextChargerMarkers.push(marker);
       } catch { /* skip bad charger */ }
     });
@@ -971,9 +977,15 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
     markersRef.current.clearLayers();
     physicalGroupLayerRef.current.clearLayers();
     nextPhysicalGroupLayers.forEach((layer) => physicalGroupLayerRef.current.addLayer(layer));
+    permanentClosureLayerRef.current.clearLayers();
+    nextPermanentClosureMarkers.forEach((marker) => permanentClosureLayerRef.current.addLayer(marker));
     if (map.getZoom() >= 14.5) {
       if (!map.hasLayer(physicalGroupLayerRef.current)) physicalGroupLayerRef.current.addTo(map);
-    } else if (map.hasLayer(physicalGroupLayerRef.current)) map.removeLayer(physicalGroupLayerRef.current);
+      if (!map.hasLayer(permanentClosureLayerRef.current)) permanentClosureLayerRef.current.addTo(map);
+    } else {
+      if (map.hasLayer(physicalGroupLayerRef.current)) map.removeLayer(physicalGroupLayerRef.current);
+      if (map.hasLayer(permanentClosureLayerRef.current)) map.removeLayer(permanentClosureLayerRef.current);
+    }
     clusterRef.current?.clearLayers();
     if (routeChargersOnly) {
       nextChargerMarkers.forEach((marker) => markersRef.current.addLayer(marker));
