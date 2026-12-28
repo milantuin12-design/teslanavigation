@@ -664,9 +664,9 @@ function AdminPage() {
       stall_types: editing.construction?.chargerGroups?.length
         ? editing.construction.chargerGroups.map((group) => `${group.count} ${group.version} ${group.speedKw}kW`).join(" - ")
         : configSummary(editing.charger_configs).replaceAll(" · ", " - "),
-      max_speed_kw: editing.max_speed_kw ?? (editing.construction?.chargerGroups?.length
-        ? Math.max(...editing.construction.chargerGroups.map((group) => group.speedKw || 0))
-        : maxSpeedFromConfigs(editing.charger_configs)),
+      max_speed_kw: editing.construction?.chargerGroups?.length
+        ? null
+        : editing.max_speed_kw ?? maxSpeedFromConfigs(editing.charger_configs),
       versions: editing.construction?.chargerGroups?.length
         ? [...new Set(editing.construction.chargerGroups.map((group) => group.version))]
         : versionsFromConfigs(editing.charger_configs),
