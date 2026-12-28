@@ -1454,12 +1454,9 @@ function AdminPage() {
                       <strong className="text-sm">Laadgroep {index + 1}</strong>
                       <Button type="button" size="icon" variant="ghost" onClick={() => setEditing({ ...editing, construction: { ...(editing.construction || {}), chargerGroups: groups.filter((_, i) => i !== index) } })}><X className="h-4 w-4 text-red-400" /></Button>
                     </div>
-                    <div className="grid grid-cols-2 gap-2">
-                      <div><Label className="text-xs">Coördinaten (lat,lng)</Label><Input value={group.lat + "," + group.lng} onChange={(e) => {
-                        const pair = e.target.value.split(",").map((part) => Number(part.trim()));
-                        if (pair.length === 2 && pair.every(Number.isFinite)) updateGroup({ lat: pair[0], lng: pair[1] });
-                        else if (e.target.value.trim() === "") updateGroup({ lat: 0, lng: 0 });
-                      }} placeholder="47.1234, 12.1234" className="bg-slate-800 border-slate-700" /></div>
+                    <div className="grid grid-cols-3 gap-2">
+                      <div><Label className="text-xs">Breedtegraad</Label><Input type="number" step="any" value={group.lat} onChange={(e) => updateGroup({ lat: Number(e.target.value) || 0 })} placeholder="47.1234" className="bg-slate-800 border-slate-700" /></div>
+                      <div><Label className="text-xs">Lengtegraad</Label><Input type="number" step="any" value={group.lng} onChange={(e) => updateGroup({ lng: Number(e.target.value) || 0 })} placeholder="12.1234" className="bg-slate-800 border-slate-700" /></div>
                       <div><Label className="text-xs">Aantal laders</Label><Input type="number" min={0} value={group.count} onChange={(e) => updateGroup({ count: Math.max(0, parseInt(e.target.value) || 0) })} className="bg-slate-800 border-slate-700" /></div>
                     </div>
                     <div className="grid grid-cols-3 gap-2">
