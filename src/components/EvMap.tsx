@@ -146,6 +146,19 @@ function estimateFreeStalls(
 }
 
 function chargerIcon(charger: Supercharger, status: ChargerStatus, isFavorite = false, routeUsed = false, statusColorOverride?: string, markerSize = 30) {
+  // Na 14 dagen blijft een permanent gesloten locatie als klein zwart kruis zichtbaar.
+  const permanentClosedAt = charger.permanentlyClosedAt ? new Date(charger.permanentlyClosedAt).getTime() : NaN;
+  const isOldPermanentClosure = charger.status === "permanent_closed"
+    && Number.isFinite(permanentClosedAt)
+    && Date.now() - permanentClosedAt > 14 * 24 * 60 * 60 * 1000;
+  if (isOldPermanentClosure) {
+    return L.divIcon({
+      className: "custom-marker tn-old-permanent-closure",
+      html: '<div title="Permanent gesloten" style="width:14px;height:14px;display:flex;align-items:center;justify-content:center;color:#111827;font:900 17px/14px system-ui;text-shadow:0 1px 2px #fff;">×</div>',
+      iconSize: [14, 14],
+      iconAnchor: [7, 7],
+    });
+  }
   // Kleurlogica ongewijzigd: groen = open, rood = gesloten (openingstijden/sluiting), grijs = niet beschikbaar.
   let color = '#22c55e'; // groen = open/beschikbaar
   if (status === 'Niet beschikbaar' || status === 'Langdurig gesloten') color = '#94a3b8'; // grijs
