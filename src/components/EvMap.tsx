@@ -674,6 +674,14 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
         }
 
         if (charger.status === 'works' || charger.status === 'works_closed') {
+          const workSteps = (charger.works?.steps ?? []).filter((step) => step.enabled !== false && step.label.trim());
+          if (workSteps.length > 0) {
+            popup += `<div style="margin-top:8px;padding-top:6px;border-top:1px dashed #e2e8f0;"><strong>Werkzaamheden</strong><div style="display:grid;gap:3px;margin-top:4px;">${workSteps.map((step) => {
+              const done = !!step.completed;
+              const groupNames = (charger.construction?.chargerGroups ?? []).filter((group) => (step.chargerGroupIds ?? []).includes(group.id)).map((group) => `${group.count} laders`);
+              return `<div style="color:${done ? '#16a34a' : '#64748b'};">${done ? '&#10003;' : '&#9675;'} ${escapeHtml(step.label)}${groupNames.length ? ` <span style="font-size:10px;color:#94a3b8;">(${escapeHtml(groupNames.join(', '))})</span>` : ''}</div>`;
+            }).join('')}</div></div>`;
+          }
           const closedConfigs = normalizeChargerConfigs(charger.works?.closedConfigs);
           if (closedConfigs.length > 0) {
             const total = getTotalStallsFromConfigs(charger.chargerConfigs) ?? charger.totalStalls ?? 0;
@@ -684,6 +692,14 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
         }
 
         if (charger.status === 'construction') {
+          const customSteps = (charger.construction?.customSteps ?? []).filter((step) => step.enabled !== false && step.label.trim());
+          if (customSteps.length > 0) {
+            popup += `<div style="margin-top:8px;padding-top:6px;border-top:1px dashed #e2e8f0;"><strong>Extra bouwstappen</strong><div style="display:grid;gap:3px;margin-top:4px;">${customSteps.map((step) => {
+              const done = !!step.completed;
+              const groupNames = (charger.construction?.chargerGroups ?? []).filter((group) => (step.chargerGroupIds ?? []).includes(group.id)).map((group) => `${group.count} laders`);
+              return `<div style="color:${done ? '#16a34a' : '#64748b'};">${done ? '&#10003;' : '&#9675;'} ${escapeHtml(step.label)}${groupNames.length ? ` <span style="font-size:10px;color:#94a3b8;">(${escapeHtml(groupNames.join(', '))})</span>` : ''}</div>`;
+            }).join('')}</div></div>`;
+          }
           const steps = charger.construction?.steps || [];
           if (steps.length > 0) {
             popup += `<div style="margin-top:8px;padding-top:6px;border-top:1px dashed #e2e8f0;display:grid;gap:2px;">${(Object.keys(constructionStepLabels) as ConstructionStep[]).map((key) => {
