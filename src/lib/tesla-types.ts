@@ -162,6 +162,8 @@ export interface ConstructionInfo {
   operatorName?: string;
   /** Als dit aan staat, is de exploitant gelijk aan de eigenaar. */
   ownerIsOperator?: boolean;
+  /** Physical charger groups at separate coordinates; parent site owns price and navigation. */
+  chargerGroups?: ChargerGroup[];
   /** Tijdelijk bewaarde tarieven zodat gratis laden aan/uit kan zonder bestaande tarieven te verliezen. */
   savedPriceBlocksWhenFree?: PriceBlock[];
 }
