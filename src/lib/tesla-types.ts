@@ -8,6 +8,18 @@ export interface ChargerConfig {
   closureReason?: string;
 }
 
+/** Physical group of chargers inside one Supercharger site. Prices and navigation stay on the parent site. */
+export interface ChargerGroup {
+  id: string;
+  lat: number;
+  lng: number;
+  count: number;
+  version: 'V2' | 'V3' | 'V4' | string;
+  speedKw: number;
+  status: ChargerLifecycleStatus;
+  closureReason?: string;
+}
+
 export type OpeningDayKey = 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun';
 
 export interface OpeningDayHours {
