@@ -481,6 +481,38 @@ async function reverseGeocodeTollPoint(point: [number, number]): Promise<string 
   return place;
 }
 
+// A second pass is important when Photon returns the same large municipality
+// for every motorway sample. Nominatim can resolve a smaller nearby town at
+// zoom 14, giving OpenVan distinct intermediate places along the same route.
+async function reverseGeocodeTollPointNominatim(point: [number, number]): Promise<string | null> {
+  return await queueNominatimRequest(async () => {
+    const url = new URL("https://nominatim.openstreetmap.org/reverse");
+    url.searchParams.set("format", "jsonv2");
+    url.searchParams.set("lat", String(point[1]));
+    url.searchParams.set("lon", String(point[0]));
+    url.searchParams.set("zoom", "14");
+    url.searchParams.set("addressdetails", "1");
+    try {
+      const response = await fetchTollWithTimeout(url, 5000, {
+        "User-Agent": "TeslaNavigation/1.0 (+https://teslanavigation.milantuin12.workers.dev)",
+      });
+      if (!response.ok) return null;
+      const data = await response.json() as {
+        address?: {
+          city?: string; town?: string; village?: string; municipality?: string;
+          hamlet?: string; suburb?: string; country?: string;
+        };
+      };
+      const a = data.address;
+      if (!a?.country) return null;
+      const locality = a.city || a.town || a.village || a.municipality || a.hamlet || a.suburb;
+      return locality ? `${locality}, ${a.country}` : null;
+    } catch {
+      return null;
+    }
+  });
+}
+
 export const fetchRouteTollEstimate = createServerFn({ method: "POST" })
   .inputValidator((raw: unknown) => tollInput.parse(raw))
   .handler(async ({ data }): Promise<RouteTollEstimate> => {
@@ -527,7 +559,14 @@ export const fetchRouteTollEstimate = createServerFn({ method: "POST" })
       // Reverse-geocode through Photon and respect its public-demo fair-use limit.
       const places = (await Promise.all(selected.map(reverseGeocodeTollPoint)))
         .filter((place): place is string => !!place);
-      const waypoints = places.filter((place, index) => places.indexOf(place) === index).slice(0, 10);
+      let waypoints = places.filter((place, index) => places.indexOf(place) === index).slice(0, 10);
+      // If Photon collapses all motorway samples into one city/county, retry
+      // the complete sample set with Nominatim to find distinct nearby towns.
+      if (waypoints.length < 2) {
+        const alternatePlaces = (await Promise.all(selected.map(reverseGeocodeTollPointNominatim)))
+          .filter((place): place is string => !!place);
+        waypoints = alternatePlaces.filter((place, index) => alternatePlaces.indexOf(place) === index).slice(0, 10);
+      }
       if (waypoints.length < 2) {
         return { known: false, hasTolls: false, amounts: {}, providerMessage: "OpenVan kon onvoldoende routeplaatsen herkennen om de tolprijs betrouwbaar te ramen." };
       }
