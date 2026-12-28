@@ -582,7 +582,16 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
           });
         }
         const maxSpeed = parseMaxSpeed(charger.stallTypes, charger.maxSpeedKw, charger.chargerConfigs);
-        const configs = getChargerConfigs(charger);
+        const configuredPhysicalGroups = charger.construction?.chargerGroups ?? [];
+        // Hardware van permanent gesloten fysieke groepen hoort niet meer in
+        // de algemene laadgroepinformatie van de locatie te verschijnen.
+        const configs = configuredPhysicalGroups.length
+          ? normalizeChargerConfigs(configuredPhysicalGroups
+              .filter((group) => group.status !== "permanent_closed")
+              .flatMap((group) => group.configs?.length
+                ? group.configs
+                : [{ count: group.count, version: group.version, speedKw: group.speedKw }]))
+          : getChargerConfigs(charger);
         const usable = isChargerUsable(charger);
         const statusColor = statusColors[status] || (usable
           ? (charger.status === 'works' ? '#b45309' : '#16a34a')
