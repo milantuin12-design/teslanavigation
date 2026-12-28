@@ -13,9 +13,12 @@ export interface ChargerGroup {
   id: string;
   lat: number;
   lng: number;
+  /** Legacy summary fields; configs is authoritative when present. */
   count: number;
   version: 'V2' | 'V3' | 'V4' | string;
   speedKw: number;
+  /** Multiple hardware versions and power ratings within this physical group. */
+  configs?: ChargerConfig[];
   status: ChargerLifecycleStatus;
   closureReason?: string;
 }
