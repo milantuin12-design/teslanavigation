@@ -62,6 +62,17 @@ export function parkingCost(stop: ChargingStop, at?: Date, rates: EuroRates = {}
   if (!c.parkingFee) return null;
   if (Array.isArray(c.parkingBlocks) && c.parkingBlocks.length > 0) {
     const duration = Math.max(0, stop.chargeDurationMin);
+    // If any block has an upper boundary, exactly one duration tier applies.
+    if (c.parkingBlocks.some((block) => block.untilMinutes !== undefined)) {
+      const tier = [...c.parkingBlocks]
+        .sort((a, b) => a.afterMinutes - b.afterMinutes)
+        .find((block) =>
+          duration > block.afterMinutes
+          && (block.untilMinutes == null || duration <= block.untilMinutes)
+        );
+      if (!tier || tier.amount <= 0) return 0;
+      return convertToEuro(tier.amount, tier.currency || "EUR", rates);
+    }
     let totalEuro = 0;
     for (const block of c.parkingBlocks) {
       if (block.amount <= 0 || duration <= block.afterMinutes) continue;
