@@ -202,7 +202,10 @@ async function searchPlaces(query: string, signal?: AbortSignal): Promise<Sugges
   if (query.trim().length < 3) return [];
   try {
     const url = `https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&limit=6&q=${encodeURIComponent(query)}`;
-    const res = await fetch(url, { headers: { Accept: 'application/json' }, signal: signal ?? AbortSignal.timeout(9000) });
+    const requestSignal = signal
+      ? AbortSignal.any([signal, AbortSignal.timeout(9000)])
+      : AbortSignal.timeout(9000);
+    const res = await fetch(url, { headers: { Accept: 'application/json' }, signal: requestSignal });
     if (!res.ok) return [];
     const data = await res.json();
     return (data as { display_name: string; lat: string; lon: string }[]).map((item) => ({
