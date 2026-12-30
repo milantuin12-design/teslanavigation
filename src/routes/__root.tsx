@@ -89,14 +89,14 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Tesla Routeplanner" },
+      { title: "TeslaNavigation · Slim elektrisch onderweg" },
       {
         name: "description",
         content:
           "Plan je Tesla rit met automatische Supercharger stops en navigatie. Is altijd up-to-date",
       },
-      { name: "author", content: "Tesla Routeplanner" },
-      { property: "og:title", content: "Tesla Routeplanner" },
+      { name: "author", content: "TeslaNavigation" },
+      { property: "og:title", content: "TeslaNavigation" },
       {
         property: "og:description",
         content:
@@ -104,8 +104,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
-      { name: "twitter:site", content: "@Lovable" },
-      { name: "twitter:title", content: "Tesla Routeplanner" },
+      { name: "theme-color", content: "#101827" },
+      { name: "twitter:title", content: "TeslaNavigation" },
       {
         name: "twitter:description",
         content:
@@ -137,7 +137,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="nl">
       <head>
         <HeadContent />
       </head>
