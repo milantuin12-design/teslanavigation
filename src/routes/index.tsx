@@ -481,7 +481,7 @@ function Index() {
     // Saved vehicle consumption is a fallback for vehicles without a catalogue
     // profile. Do not silently switch the planner to manual mode: that would
     // override the admin's year-specific Tesla range profile.
-    setTargetArrivalPercent(Math.max(0, Math.min(95, vehicle.arrival_percent ?? 10)));
+    setTargetArrivalPercent(Math.max(0, Math.min(100, vehicle.arrival_percent ?? 10)));
     setTrailerEnabled(!!vehicle.trailer_enabled);
     setTrailerReductionPercent((vehicle.trailer_consumption_increase_percent ?? 0) + (vehicle.roof_or_rack_extra_percent ?? 0) + (vehicle.winter_tires_extra_percent ?? 0));
   };
@@ -3726,7 +3726,7 @@ function Index() {
               vehicleModels={catalogueVehicles}
               onModelChange={(model) => { setSelectedVehicleId(""); setSelectedModel(normalizeTeslaModelName(model)); setAutoConsumption(null); setAutoConsumptionState(null); setAutoRangeKmState(null); }}
               onBatteryChange={setBatteryPercent}
-              onArrivalTargetChange={(value) => setTargetArrivalPercent(Math.max(0, Math.min(95, value)))}
+              onArrivalTargetChange={(value) => setTargetArrivalPercent(Math.max(0, Math.min(100, value)))}
               onChargeTargetChange={setChargeTargetPercent}
               onChargerArrivalTargetChange={setChargerArrivalTarget}
               chargerArrivalTarget={chargerArrivalTarget}
