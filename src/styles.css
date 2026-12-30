@@ -197,3 +197,162 @@
   border-radius: 14px;
   box-shadow: 0 20px 45px -20px rgb(0 0 0 / 0.6);
 }
+
+
+/* ── TeslaNavigation visual refresh ──────────────────────────────
+   Premium dark cockpit, clearer hierarchy, restrained motion.
+   This layer intentionally changes presentation only.
+   ─────────────────────────────────────────────────────────────── */
+:root {
+  --tn-accent: oklch(0.78 0.19 190);
+  --tn-accent-strong: oklch(0.72 0.18 190);
+  --tn-panel: oklch(0.19 0.035 255);
+  --tn-panel-raised: oklch(0.225 0.035 255);
+  --tn-line: oklch(0.36 0.035 255 / 0.58);
+  --tn-muted: oklch(0.72 0.025 250);
+}
+html { scroll-behavior: smooth; }
+body {
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  letter-spacing: -0.012em;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+::selection { background: oklch(0.72 0.18 190 / 0.32); color: white; }
+:focus-visible {
+  outline: 2px solid var(--tn-accent) !important;
+  outline-offset: 3px;
+}
+button, [role="button"], a, input, select, textarea {
+  -webkit-tap-highlight-color: transparent;
+}
+button, [role="button"] {
+  transition: background-color .18s ease, border-color .18s ease, color .18s ease,
+    box-shadow .22s ease, transform .22s cubic-bezier(.2,.8,.2,1);
+}
+button:not(:disabled):active, [role="button"]:active {
+  transform: scale(.985);
+}
+input, select, textarea {
+  transition: border-color .18s ease, box-shadow .18s ease, background-color .18s ease;
+}
+input:focus, select:focus, textarea:focus {
+  border-color: var(--tn-accent) !important;
+  box-shadow: 0 0 0 3px oklch(0.72 0.18 190 / .13) !important;
+}
+[ data-sonner-toaster ] { font-variant-numeric: tabular-nums; }
+
+/* Navigation and main workspace */
+.bg-slate-900 {
+  background-color: oklch(0.145 0.028 255);
+}
+.border-slate-700\/50 { border-color: oklch(0.34 0.035 255 / .55); }
+.bg-slate-800, .bg-slate-800\/70 {
+  background-color: oklch(0.205 0.035 255);
+}
+.bg-slate-800\/70 { backdrop-filter: blur(14px); }
+.text-slate-400 { color: oklch(0.72 0.025 250); }
+.text-slate-300 { color: oklch(0.81 0.02 250); }
+
+/* Reusable elevated surfaces across map, admin and account pages */
+[class*="rounded-2xl"][class*="border"],
+[class*="rounded-xl"][class*="border"] {
+  transition: border-color .2s ease, box-shadow .25s ease, background-color .2s ease;
+}
+[class*="rounded-2xl"][class*="border"]:hover {
+  border-color: oklch(0.55 0.08 205 / .42);
+}
+[class*="shadow-lg"], [class*="shadow-xl"], [class*="shadow-2xl"] {
+  filter: drop-shadow(0 10px 24px oklch(0.04 0.02 255 / .12));
+}
+
+/* Buttons: stronger hierarchy without changing their behavior */
+button[class*="bg-cyan-500"], button[class*="bg-cyan-400"] {
+  box-shadow: 0 5px 18px oklch(0.72 0.18 190 / .16);
+}
+button[class*="bg-cyan-500"]:not(:disabled):hover,
+button[class*="bg-cyan-400"]:not(:disabled):hover {
+  box-shadow: 0 8px 26px oklch(0.72 0.18 190 / .25);
+  filter: brightness(1.07);
+}
+button:disabled { cursor: not-allowed; }
+
+/* Scrollbars */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: oklch(0.48 0.035 250 / .55) transparent;
+}
+*::-webkit-scrollbar { width: 8px; height: 8px; }
+*::-webkit-scrollbar-track { background: transparent; }
+*::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background: oklch(0.48 0.035 250 / .55);
+  background-clip: padding-box;
+}
+*::-webkit-scrollbar-thumb:hover { background-color: var(--tn-accent-strong); }
+
+/* Entrance and feedback motion */
+@keyframes tn-page-enter {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes tn-soft-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 oklch(0.72 0.18 190 / 0); }
+  50% { box-shadow: 0 0 0 5px oklch(0.72 0.18 190 / .08); }
+}
+@keyframes tn-glow-drift {
+  0%, 100% { opacity: .35; transform: translate3d(0,0,0); }
+  50% { opacity: .65; transform: translate3d(0,-3px,0); }
+}
+main, [role="main"] {
+  animation: tn-page-enter .38s cubic-bezier(.2,.8,.2,1) both;
+}
+[aria-busy="true"] { cursor: progress; }
+[data-state="open"][role="dialog"],
+[data-state="open"][role="alertdialog"] {
+  animation: tn-page-enter .2s ease-out both;
+}
+
+/* Tables and data-heavy admin screens */
+table { border-collapse: separate; border-spacing: 0; }
+thead th {
+  color: oklch(0.78 0.025 250);
+  font-size: .72rem;
+  font-weight: 750;
+  letter-spacing: .045em;
+  text-transform: uppercase;
+}
+tbody tr { transition: background-color .16s ease; }
+tbody tr:hover { background: oklch(0.72 0.18 190 / .055); }
+
+/* Leaflet remains crisp above the new surfaces */
+.leaflet-container { font-family: inherit; }
+.leaflet-control, .leaflet-popup-content-wrapper, .leaflet-popup-tip {
+  border-color: oklch(0.34 0.035 255 / .7);
+}
+.leaflet-popup-content-wrapper {
+  background: oklch(0.19 0.035 255);
+  color: oklch(0.96 0.01 250);
+}
+.leaflet-popup-tip { background: oklch(0.19 0.035 255); }
+.leaflet-control a {
+  color: oklch(0.95 0.01 250) !important;
+  background: oklch(0.19 0.035 255 / .96) !important;
+  border-color: oklch(0.36 0.035 255 / .7) !important;
+}
+.leaflet-control a:hover { background: oklch(0.27 0.04 255) !important; }
+
+/* Mobile: keep touch targets comfortable and avoid hover-only effects */
+@media (max-width: 767px) {
+  button, [role="button"] { min-height: 36px; }
+  input, select { min-height: 40px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
