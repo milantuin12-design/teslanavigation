@@ -10,6 +10,9 @@ concurrency:
   group: verify-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: write
+
 jobs:
   verify:
     runs-on: ubuntu-latest
@@ -19,6 +22,18 @@ jobs:
         with:
           node-version: 22
       - run: npm install --no-audit --no-fund
+      - name: Apply consistent formatting to TypeScript sources
+        run: npx prettier --write "**/*.{ts,tsx}"
+      - name: Commit formatting fixes
+        if: github.event_name == 'push'
+        run: |
+          if [ -n "$(git status --porcelain -- '*.ts' '*.tsx')" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -- '**/*.ts' '**/*.tsx'
+            git commit -m "Format TypeScript sources"
+            git push
+          fi
       - name: Run ESLint
         run: npm run lint
       - name: Run automated tests
