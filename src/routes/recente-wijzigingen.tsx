@@ -57,10 +57,33 @@ const fields: Record<string, string> = {
   lng: "locatie",
   city: "plaats",
   country: "land",
+  province: "regio",
+  lat: "locatie",
+  lng: "locatie",
+  stall_types: "laadpuntsoort",
+  opening_time: "openingstijden",
+  closing_time: "openingstijden",
+  trailer_friendly: "aanhangervriendelijkheid",
+  parking_fee: "parkeerkosten",
+  parking_fee_amount: "parkeertarief",
+  parking_free_minutes: "gratis parkeertijd",
+  parking_blocks: "parkeertarieven",
+  price_blocks: "laadtarieven",
+  price_currency: "valuta",
+  price_per_kwh: "kWh-prijs",
+  price_per_kwh_peak: "piekprijs",
+  in_parking_garage: "parkeergarage",
+  owner_id: "eigenaar",
+  low_speed: "laadsnelheid",
+  published: "publicatiestatus",
+  reopen_at: "heropeningsdatum",
+  hidden: "zichtbaarheid",
+  photos: "foto's",
 };
 
 function description(change: Change) {
   if (change.action === "create") return "Nieuwe Supercharger toegevoegd";
+  if (change.action === "delete") return "Supercharger verwijderd";
   const labels = [
     ...new Set(
       Object.keys(change.changed_fields ?? {})
@@ -69,6 +92,16 @@ function description(change: Change) {
     ),
   ];
   return labels.length ? `${labels.slice(0, 3).join(", ")} bijgewerkt` : "Gegevens bijgewerkt";
+}
+
+function displayValue(value: unknown) {
+  if (value === null || value === undefined) return "—";
+  if (typeof value === "boolean") return value ? "Ja" : "Nee";
+  if (typeof value === "object") {
+    const serialized = JSON.stringify(value);
+    return serialized.length > 220 ? serialized.slice(0, 217) + "…" : serialized;
+  }
+  return String(value);
 }
 
 function RecentChanges() {
@@ -156,6 +189,26 @@ function RecentChanges() {
                   <div className="min-w-0 flex-1">
                     <p className="font-semibold break-words">{change.charger_name}</p>
                     <p className="mt-1 text-sm text-muted-foreground">{description(change)}</p>
+                    {Object.keys(change.changed_fields ?? {}).length > 0 && (
+                      <details className="mt-3 rounded-xl border border-border/70 bg-card/60 px-3 py-2">
+                        <summary className="cursor-pointer select-none text-xs font-medium text-cyan-300">
+                          Bekijk {Object.keys(change.changed_fields ?? {}).length} gewijzigde velden
+                        </summary>
+                        <ul className="mt-3 space-y-2">
+                          {Object.entries(change.changed_fields ?? {}).map(([key, raw]) => {
+                            const values = raw && typeof raw === "object" ? raw as { from?: unknown; to?: unknown } : {};
+                            return (
+                              <li key={key} className="grid gap-1 border-t border-border/60 pt-2 text-xs sm:grid-cols-[minmax(120px,0.7fr)_1fr]">
+                                <span className="font-medium text-foreground">{fields[key] || key}</span>
+                                <span className="min-w-0 break-words text-muted-foreground">
+                                  {displayValue(values.from)} <span className="px-1 text-cyan-400">→</span> {displayValue(values.to)}
+                                </span>
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      </details>
+                    )}
                     <time
                       dateTime={change.created_at}
                       className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground"
