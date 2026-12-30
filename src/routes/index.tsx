@@ -5223,10 +5223,10 @@ function Index() {
   // Bij een route worden standaard alleen de gekozen laadstops getoond.
   // "Alles tonen" toont alle normale Superchargers, maar nooit bouwlocaties.
   const mapChargers = useMemo(() => {
-    if (!route || showAllChargers) return visibleChargers;
+    if (!route || showAllChargers || showAllStatuses) return visibleChargers;
     const used = new Set(chargingStops.map((s) => s.charger.id ?? s.charger.name));
     return visibleChargers.filter((c) => used.has(c.id ?? c.name));
-  }, [route, showAllChargers, chargingStops, visibleChargers]);
+  }, [route, showAllChargers, showAllStatuses, chargingStops, visibleChargers]);
 
   const handleRemoveCharger = useCallback(
     (index: number) => {
