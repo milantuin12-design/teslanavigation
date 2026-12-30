@@ -1515,7 +1515,7 @@ function Index() {
       setTimeMode(data.time_mode as TimeMode);
       const payload = (data.payload ?? {}) as { plan?: RoutePlan; settings?: Record<string, unknown>; waypoints?: PlannedWaypoint[]; startLabel?: string; destLabel?: string };
       const st = payload.settings ?? {};
-      if (typeof st.targetArrivalPercent === "number") setTargetArrivalPercent(Math.max(0, Math.min(95, st.targetArrivalPercent)));
+      if (typeof st.targetArrivalPercent === "number") setTargetArrivalPercent(Math.max(0, Math.min(100, st.targetArrivalPercent)));
       if (typeof st.chargeTargetPercent === "number") setChargeTargetPercent(st.chargeTargetPercent);
       if (typeof st.chargerArrivalTarget === "number") setChargerArrivalTarget(st.chargerArrivalTarget);
       if (typeof st.modelYear === "number") setModelYear(st.modelYear);
@@ -2241,7 +2241,7 @@ function Index() {
       modelName: selectedModel,
       // Een aankomstreserve van 100% is fysiek niet haalbaar na een rit.
       // Beperk ook rechtstreeks ingevoerde/oude waarden centraal voor elke routeberekening.
-      targetArrivalPercent: Math.max(0, Math.min(95, targetArrivalPercent)),
+      targetArrivalPercent: Math.max(0, Math.min(100, targetArrivalPercent)),
       weatherMode,
       timeMode,
       minChargerSpeedKw,
