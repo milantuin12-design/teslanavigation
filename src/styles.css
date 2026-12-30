@@ -450,3 +450,33 @@ input::placeholder, textarea::placeholder { color: oklch(0.62 0.025 250); }
     transition-duration: .01ms !important;
   }
 }
+
+
+/* Normalize legacy light utility surfaces so every screen follows one theme */
+.bg-white, .bg-gray-50, .bg-slate-50, .bg-zinc-50 {
+  background-color: oklch(0.19 0.035 255) !important;
+  color: var(--foreground);
+}
+.bg-gray-100, .bg-slate-100, .bg-zinc-100 {
+  background-color: oklch(0.235 0.035 255) !important;
+  color: var(--foreground);
+}
+.text-gray-900, .text-slate-900, .text-zinc-900,
+.text-gray-800, .text-slate-800, .text-zinc-800 {
+  color: oklch(0.94 0.01 250) !important;
+}
+.text-gray-700, .text-slate-700, .text-zinc-700,
+.text-gray-600, .text-slate-600, .text-zinc-600 {
+  color: oklch(0.79 0.02 250) !important;
+}
+.border-gray-100, .border-gray-200, .border-gray-300,
+.border-slate-100, .border-slate-200, .border-zinc-200 {
+  border-color: var(--border) !important;
+}
+.divide-gray-100 > :not(:last-child), .divide-gray-200 > :not(:last-child) {
+  border-color: var(--border) !important;
+}
+.shadow-sm, .shadow-md, .shadow-lg {
+  box-shadow: 0 8px 26px oklch(0.02 0.02 255 / .16), inset 0 1px 0 oklch(1 0 0 / .025);
+}
+[class*="animate-"] { will-change: transform, opacity; }
