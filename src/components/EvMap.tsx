@@ -521,9 +521,10 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
         map.removeLayer(permanentClosureLayerRef.current);
       }
     };
+    // Re-evaluate only after a completed pan/zoom or cluster animation.
+    // Per-marker layeradd events fire thousands of times during bulk updates.
     map.on('zoomend moveend', updateZoomedLayers);
-    cluster.on('animationend layeradd', updateZoomedLayers);
-    map.on('layeradd', updateZoomedLayers);
+    cluster.on('animationend', updateZoomedLayers);
     routeVariantsRef.current.addTo(map);
     trafficLayerRef.current.addTo(map);
     priceHighlightRef.current.addTo(map);
@@ -1019,15 +1020,13 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
       if (nextChargerMarkers.length === 0) {
         activeCluster.clearLayers();
       } else {
-        const previousChunkProgress = activeCluster.options.chunkProgress;
-        activeCluster.options.chunkProgress = (processed, total, elapsed) => {
-          previousChunkProgress?.(processed, total, elapsed);
-          if (processed >= total) {
-            activeCluster.removeLayers(previousClusterMarkers);
-            activeCluster.options.chunkProgress = previousChunkProgress;
-          }
-        };
+        // Replace the cluster set synchronously. Overlapping chunked addLayers()
+        // jobs could finish out of order and remove markers from a newer set.
+        const wasChunkedLoading = activeCluster.options.chunkedLoading;
+        activeCluster.options.chunkedLoading = false;
         activeCluster.addLayers(nextChargerMarkers);
+        activeCluster.removeLayers(previousClusterMarkers);
+        activeCluster.options.chunkedLoading = wasChunkedLoading;
       }
     }
     nextStandaloneMarkers.forEach((marker) => markersRef.current.addLayer(marker));
