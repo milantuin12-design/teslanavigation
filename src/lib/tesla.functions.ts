@@ -910,7 +910,7 @@ export const setRouteFeatureSetting = createServerFn({ method: "POST" })
 
 const chargerHistoryFields = [
   "name", "status", "is_available", "lat", "lng", "country", "province", "city",
-  "total_stalls", "stall_types", "max_speed_kw", "charger_configs", "versions",
+  "total_stalls", "occupied_stalls", "stall_types", "max_speed_kw", "charger_configs", "versions",
   "opening_hours", "opening_time", "closing_time", "trailer_friendly", "parking_fee",
   "parking_fee_amount", "parking_free_minutes", "parking_per_minutes", "parking_per_euro",
   "parking_blocks", "price_currency", "price_per_kwh", "price_per_kwh_peak", "peak_hours",
