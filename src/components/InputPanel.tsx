@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect, useMemo } from 'react';
+import { useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import { useServerFn } from '@tanstack/react-start';
 import { hasAnyVehicleProfile, selectVehicleYearSpec, vehicleKey, type VehicleModel } from '@/lib/vehicle-types';
 import { MapPin, Battery, Zap, Car, Truck, Navigation, ChevronDown, ChevronUp, Plus, X, Locate, Compass, CloudSnow, Sun, Moon, Gauge, LoaderCircle, Lock } from 'lucide-react';
@@ -170,7 +170,7 @@ const coordRegex = /^\s*-?\d+(\.\d+)?\s*,\s*-?\d+(\.\d+)?\s*$/;
 async function geocodeAddress(query: string): Promise<{ lat: number; lng: number } | null> {
   try {
     const url = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&limit=1`;
-    const res = await fetch(url, { headers: { 'Accept': 'application/json' } });
+    const res = await fetch(url, { headers: { 'Accept': 'application/json' }, signal: AbortSignal.timeout(10000) });
     if (res.ok) {
       const data = await res.json();
       if (data && data.length > 0) {
@@ -198,11 +198,11 @@ function parseCoordinateInput(input: string): { lat: number; lng: number } | nul
 
 interface Suggestion { label: string; lat: number; lng: number }
 
-async function searchPlaces(query: string): Promise<Suggestion[]> {
+async function searchPlaces(query: string, signal?: AbortSignal): Promise<Suggestion[]> {
   if (query.trim().length < 3) return [];
   try {
     const url = `https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&limit=6&q=${encodeURIComponent(query)}`;
-    const res = await fetch(url, { headers: { Accept: 'application/json' } });
+    const res = await fetch(url, { headers: { Accept: 'application/json' }, signal: signal ?? AbortSignal.timeout(9000) });
     if (!res.ok) return [];
     const data = await res.json();
     return (data as { display_name: string; lat: string; lon: string }[]).map((item) => ({
@@ -235,12 +235,22 @@ function PlaceField({
 }) {
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
   const [open, setOpen] = useState(false);
+  const requestIdRef = useRef(0);
 
   useEffect(() => {
     if (!open) return;
     if (parseCoordinateInput(value)) { setSuggestions([]); return; }
-    const id = setTimeout(() => { searchPlaces(value).then(setSuggestions); }, 350);
-    return () => clearTimeout(id);
+    const controller = new AbortController();
+    const requestId = ++requestIdRef.current;
+    const id = window.setTimeout(() => {
+      searchPlaces(value, controller.signal).then((results) => {
+        if (!controller.signal.aborted && requestId === requestIdRef.current) setSuggestions(results);
+      });
+    }, 500);
+    return () => {
+      window.clearTimeout(id);
+      controller.abort();
+    };
   }, [value, open]);
 
   return (
@@ -384,22 +394,32 @@ function SelfRouteBuilder({
       localStorage.setItem('teslanavigation:self-route-draft', JSON.stringify({ startText, destText, start, dest, stops }));
     } catch { /* Draft persistence is best-effort; route calculation remains available. */ }
   }, [startText, destText, start, dest, stops]);
-  const findPlaces = async (q: string) => {
+  const findPlaces = async (q: string, signal?: AbortSignal) => {
     if (q.trim().length < 3) return [];
     try {
-      const response = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=5&q=${encodeURIComponent(q)}`, { headers: { Accept: 'application/json' } });
+      const response = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=5&q=${encodeURIComponent(q)}`, { headers: { Accept: 'application/json' }, signal: signal ?? AbortSignal.timeout(9000) });
       if (!response.ok) return [];
       const data = await response.json() as { display_name: string; lat: string; lon: string }[];
       return data.map(item => ({ label: item.display_name, lat: Number(item.lat), lng: Number(item.lon) }));
     } catch { return []; }
   };
   useEffect(() => {
-    const timer = window.setTimeout(() => { findPlaces(startText).then(setStartSuggestions); }, 300);
-    return () => window.clearTimeout(timer);
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => {
+      findPlaces(startText, controller.signal).then((items) => {
+        if (!controller.signal.aborted) setStartSuggestions(items);
+      });
+    }, 500);
+    return () => { window.clearTimeout(timer); controller.abort(); };
   }, [startText]);
   useEffect(() => {
-    const timer = window.setTimeout(() => { findPlaces(destText).then(setDestSuggestions); }, 300);
-    return () => window.clearTimeout(timer);
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => {
+      findPlaces(destText, controller.signal).then((items) => {
+        if (!controller.signal.aborted) setDestSuggestions(items);
+      });
+    }, 500);
+    return () => { window.clearTimeout(timer); controller.abort(); };
   }, [destText]);
   const filteredChargers = useMemo(() => {
     const q = chargerSearch.trim().toLocaleLowerCase();
@@ -539,7 +559,7 @@ function SelfRouteBuilder({
       </div>
       <div className="space-y-2"><label className="block text-xs font-semibold text-slate-300">4. Accu en verbruik</label>
         <div className="grid grid-cols-2 gap-2"><label className="text-[11px] text-slate-400">Accu bij vertrek (%)<input type="number" min="1" max="100" value={batteryPercent} onChange={e => onBatteryChange(Math.max(1, Math.min(100, Number(e.target.value) || 1)))} className="mt-1 w-full rounded border border-slate-600 bg-slate-800 px-2 py-1.5 text-sm text-white"/></label>
-          <label className="text-[11px] text-slate-400">Accu bij aankomst (%)<input type="number" min="0" max="95" value={arrivalTarget} onChange={e => onArrivalTargetChange(Math.max(0, Math.min(95, Number(e.target.value) || 0)))} className="mt-1 w-full rounded border border-slate-600 bg-slate-800 px-2 py-1.5 text-sm text-white"/></label>
+          <label className="text-[11px] text-slate-400">Accu bij aankomst (%)<input type="number" min="0" max="100" value={arrivalTarget} onChange={e => onArrivalTargetChange(Math.max(0, Math.min(100, Number(e.target.value) || 0)))} className="mt-1 w-full rounded border border-slate-600 bg-slate-800 px-2 py-1.5 text-sm text-white"/></label>
         </div>
         <div className="flex flex-wrap items-center gap-3 text-xs text-slate-300"><label className="flex items-center gap-1.5"><input type="radio" checked={consumptionMode === 'auto'} onChange={() => onConsumptionModeChange('auto')}/>Automatisch verbruik</label><label className="flex items-center gap-1.5"><input type="radio" checked={consumptionMode === 'manual'} onChange={() => onConsumptionModeChange('manual')}/>Zelf instellen</label></div>
         {consumptionMode === 'manual' && <label className="block text-[11px] text-slate-400">Verbruik (kWh/100 km)<input type="number" min="5" max="60" step="0.5" value={manualConsumptionKWh100} onChange={e => onManualConsumptionChange(Math.max(5, Math.min(60, Number(e.target.value) || 5)))} className="mt-1 w-full rounded border border-slate-600 bg-slate-800 px-2 py-1.5 text-sm text-white"/></label>}
