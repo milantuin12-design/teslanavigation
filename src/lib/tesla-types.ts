@@ -277,6 +277,8 @@ export interface ParkingFeeBlock {
   amount: number;
   currency: string;
   repeat?: boolean;
+  /** Upper boundary for a fixed duration tier; null means no upper boundary. */
+  untilMinutes?: number | null;
 }
 
 export interface ChargerBusySlot {
