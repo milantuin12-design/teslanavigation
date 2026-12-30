@@ -1712,7 +1712,7 @@ function AdminPage() {
                     </div>;
                   })}
                   {(editing.parking_blocks ?? []).length === 0 && <p className="text-xs text-slate-500">Nog geen tariefstappen toegevoegd.</p>}
-                  <p className="text-[11px] text-slate-400">Voorbeeld: starttarief 2 EUR (periode 0), eerste uur 2,50 EUR (vanaf 0, periode 60), daarna 5 EUR per uur (vanaf 60, periode 60, herhalen aan).</p>
+                  <p className="text-[11px] text-slate-400">Gebruik ‘Vanaf’ en ‘Tot’ voor staffels waarbij maar één tarief geldt. Bijvoorbeeld: 0–60 min €3, 60–240 min €5, 240–480 min €10 en vanaf 480 min €24. Laat ‘Tot’ leeg voor de laatste staffel. Zonder bovengrens blijven bestaande vaste en herhalende tarieven werken.</p>
                 </div>
               )}
               <div className="space-y-3 text-xs rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3">
