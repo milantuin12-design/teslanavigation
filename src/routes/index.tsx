@@ -1135,9 +1135,8 @@ function Index() {
   }, [chargerFilters, rememberFilters]);
   const [reportTarget, setReportTarget] = useState<ReportTarget | null>(null);
 
-  // Toon alle Admin-locaties standaard, inclusief bouw- en vergunningslocaties.
-  // De gebruiker kan deze locaties desgewenst verbergen via de kaartknop.
-  const [showDevelopmentChargers, setShowDevelopmentChargers] = useState(true);
+  // Standaard worden alleen bruikbare Superchargers getoond; bouwlocaties en permanent gesloten locaties verschijnen via Toon Alles.
+  const [showAllStatuses, setShowAllStatuses] = useState(false);
   const [showAllChargers, setShowAllChargers] = useState(false);
   const [mapType, setMapType] = useState<"road" | "satellite">("satellite");
   const [mapZoom, setMapZoom] = useState(7);
@@ -1336,17 +1335,17 @@ function Index() {
       .sort((a, b) => a.currency.localeCompare(b.currency) || a.average - b.average);
   }, [countryPricesOpen, superchargers, departureDate, selectedModel, packKWh, carMaxKwOverride]);
 
-  // Ontwikkellocaties blijven standaard zichtbaar; de knop "Alles tonen" kan ze verbergen/terugzetten.
-  const isDevelopmentCharger = (charger: Supercharger) =>
-    charger.status === "construction" || charger.status === "permit";
+  // Bruikbare Superchargers sluiten uitsluitend locaties in aanbouw en permanent gesloten locaties uit.
+  const isUnavailableForDefaultMap = (charger: Supercharger) =>
+    charger.status === "construction" || charger.status === "permanent_closed";
   const visibleChargers = useMemo(
     () =>
       superchargers.filter(
         (charger) =>
           matchesChargerFilters(charger, chargerFilters) &&
-          (showDevelopmentChargers || !isDevelopmentCharger(charger)),
+          (showAllStatuses || !isUnavailableForDefaultMap(charger)),
       ),
-    [superchargers, chargerFilters, showDevelopmentChargers],
+    [superchargers, chargerFilters, showAllStatuses],
   );
   const favoriteChargers = useMemo(
     () =>
@@ -5750,15 +5749,26 @@ function Index() {
             {!superchargerLabOpen && (
               <div className="absolute top-3 right-3 z-[1000] flex flex-col items-end gap-2">
                 <div className="flex items-center gap-2">
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    aria-pressed={!showDevelopmentChargers}
-                    className={`dark bg-background/90 text-foreground border-border shadow-lg ${!showDevelopmentChargers ? "ring-2 ring-blue-500" : ""}`}
-                    onClick={() => setShowDevelopmentChargers((v) => !v)}
-                  >
-                    {showDevelopmentChargers ? "Verberg bouwlocaties" : "Toon bouwlocaties"}
-                  </Button>
+                  <div className="flex items-center rounded-lg border border-border bg-background/90 p-1 shadow-lg">
+                    <Button
+                      size="sm"
+                      variant={!showAllStatuses ? "default" : "ghost"}
+                      aria-pressed={!showAllStatuses}
+                      className={!showAllStatuses ? "bg-blue-600 text-white hover:bg-blue-700" : "dark text-foreground"}
+                      onClick={() => setShowAllStatuses(false)}
+                    >
+                      Toon Bruikbare Superchargers
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant={showAllStatuses ? "default" : "ghost"}
+                      aria-pressed={showAllStatuses}
+                      className={showAllStatuses ? "bg-blue-600 text-white hover:bg-blue-700" : "dark text-foreground"}
+                      onClick={() => setShowAllStatuses(true)}
+                    >
+                      Toon Alles
+                    </Button>
+                  </div>
                   <Button
                     size="sm"
                     variant="outline"
