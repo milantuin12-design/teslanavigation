@@ -656,6 +656,7 @@ const adminRawColumns = new Set([
   "province",
   "city",
   "total_stalls",
+  "occupied_stalls",
   "stall_types",
   "max_speed_kw",
   "versions",
