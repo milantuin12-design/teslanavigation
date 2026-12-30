@@ -64,6 +64,25 @@ const actionLabels: Record<string, string> = {
 };
 
 const STATUS_KEYS = Object.keys(lifecycleLabels) as (keyof typeof lifecycleLabels)[];
+const FIELD_LABELS: Record<string, string> = {
+  name: "Naam", status: "Status", is_available: "Beschikbaarheid",
+  lat: "Breedtegraad", lng: "Lengtegraad", country: "Land", province: "Regio",
+  city: "Plaats", total_stalls: "Aantal laadpunten", stall_types: "Laadpuntsoort",
+  max_speed_kw: "Maximaal laadvermogen", charger_configs: "Laadpuntconfiguratie",
+  versions: "Supercharger-versie", opening_hours: "Openingstijden",
+  opening_time: "Openingstijd", closing_time: "Sluitingstijd",
+  trailer_friendly: "Aanhangervriendelijk", parking_fee: "Parkeerkosten",
+  parking_fee_amount: "Parkeertarief", parking_free_minutes: "Gratis parkeertijd",
+  parking_per_minutes: "Parkeerinterval", parking_per_euro: "Kosten per interval",
+  parking_blocks: "Parkeertarieven", price_currency: "Valuta",
+  price_per_kwh: "Prijs per kWh", price_per_kwh_peak: "Piekprijs per kWh",
+  peak_hours: "Piekuren", in_parking_garage: "Parkeergarage",
+  construction: "Bouwstatus en extra gegevens", works: "Werkzaamheden",
+  closure: "Sluitingsgegevens", planned_upgrade: "Geplande uitbreiding",
+  owner_id: "Eigenaar", low_speed: "Lage laadsnelheid", published: "Gepubliceerd",
+  reopen_at: "Heropeningsdatum", stall_states: "Status per laadpunt",
+  hidden: "Verborgen", photos: "Foto's",
+};
 
 function fmt(value: unknown) {
   if (value === null || value === undefined) return "—";
@@ -220,9 +239,7 @@ function ChangesPage() {
         ) : (
           <div className="space-y-3">
             {rows.map((row) => {
-              const fields = Object.entries(row.changed_fields || {}).filter(
-                ([k]) => k === "status",
-              );
+              const fields = Object.entries(row.changed_fields || {});
               if (editId === row.id) {
                 return (
                   <div
@@ -290,7 +307,7 @@ function ChangesPage() {
                       {actionLabels[row.action] || row.action}
                     </div>
                     <div className="flex gap-2 text-xs">
-                      <button
+                      {row.changed_fields?.status && <button
                         className="text-blue-300 hover:underline"
                         onClick={() => {
                           setEditId(row.id);
@@ -302,7 +319,7 @@ function ChangesPage() {
                         }}
                       >
                         Aanpassen
-                      </button>
+                      </button>}
                       <button
                         className="text-red-400 hover:underline"
                         onClick={() => removeRow(row.id)}
@@ -313,12 +330,19 @@ function ChangesPage() {
                   </div>
                   {fields.length > 0 && (
                     <ul className="mt-2 space-y-1 text-sm">
-                      {fields.map(([key, change]) => (
-                        <li key={key} className="text-slate-300">
-                          <span className="text-slate-400">Status:</span> {fmt(change?.from)} →{" "}
-                          <span className="text-white">{fmt(change?.to)}</span>
-                        </li>
-                      ))}
+                      {fields.map(([key, rawChange]) => {
+                        const change = rawChange as { from?: unknown; to?: unknown };
+                        return (
+                          <li key={key} className="rounded-md border border-slate-700/70 bg-slate-900/60 p-2 text-slate-300">
+                            <span className="font-medium text-cyan-200">{FIELD_LABELS[key] || key}</span>
+                            <div className="mt-1 grid grid-cols-[1fr_auto_1fr] items-start gap-2 text-xs">
+                              <span className="break-all text-slate-400">{fmt(change?.from)}</span>
+                              <span className="text-cyan-400">→</span>
+                              <span className="break-all text-white">{fmt(change?.to)}</span>
+                            </div>
+                          </li>
+                        );
+                      })}
                     </ul>
                   )}
                 </div>
