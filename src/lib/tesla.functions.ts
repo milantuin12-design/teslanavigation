@@ -908,6 +908,42 @@ export const setRouteFeatureSetting = createServerFn({ method: "POST" })
     return { feature: data.feature, enabled: data.enabled };
   });
 
+const chargerHistoryFields = [
+  "name", "status", "is_available", "lat", "lng", "country", "province", "city",
+  "total_stalls", "stall_types", "max_speed_kw", "charger_configs", "versions",
+  "opening_hours", "opening_time", "closing_time", "trailer_friendly", "parking_fee",
+  "parking_fee_amount", "parking_free_minutes", "parking_per_minutes", "parking_per_euro",
+  "parking_blocks", "price_currency", "price_per_kwh", "price_per_kwh_peak", "peak_hours",
+  "in_parking_garage", "construction", "works", "closure", "planned_upgrade", "owner_id",
+  "low_speed", "published", "reopen_at", "stall_states", "hidden", "photos",
+] as const;
+
+function historyValue(value: unknown): string {
+  if (typeof value === "string") {
+    try { return JSON.stringify(JSON.parse(value)); } catch { return value; }
+  }
+  try { return JSON.stringify(value ?? null); } catch { return String(value); }
+}
+
+async function recordTeslaChargerHistory(
+  db: ReturnType<typeof import("./d1.server").getD1>,
+  input: { id: string; name: string; action: "create" | "update" | "delete"; before?: Record<string, unknown> | null; after?: Record<string, unknown> | null },
+) {
+  const changed: Record<string, { from: unknown; to: unknown }> = {};
+  for (const field of chargerHistoryFields) {
+    const from = input.before?.[field] ?? null;
+    const to = input.after?.[field] ?? null;
+    const differs = input.action === "create" ? to !== null
+      : input.action === "delete" ? from !== null
+      : historyValue(from) !== historyValue(to);
+    if (differs) changed[field] = { from, to };
+  }
+  if (input.action === "update" && Object.keys(changed).length === 0) return;
+  await db.prepare(
+    "INSERT INTO charger_changes (id,charger_id,charger_name,action,changed_fields,created_at) VALUES (?,?,?,?,?,CURRENT_TIMESTAMP)",
+  ).bind(crypto.randomUUID(), input.id, input.name, input.action, JSON.stringify(changed)).run();
+}
+
 export const upsertSupercharger = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => chargerInput.parse(input))
   .handler(async ({ data }) => {
@@ -917,6 +953,9 @@ export const upsertSupercharger = createServerFn({ method: "POST" })
     const { getD1 } = await import("./d1.server");
     const configs = normalizeChargerConfigs(data.chargerConfigs);
     const id = data.id ?? crypto.randomUUID();
+    const db = getD1();
+    const before = await db.prepare("SELECT * FROM superchargers WHERE id=?")
+      .bind(id).first<Record<string, unknown>>();
     const payload: Record<string, unknown> = {
       id,
       name: data.name,
@@ -976,7 +1015,7 @@ export const upsertSupercharger = createServerFn({ method: "POST" })
       .filter((key) => key !== "id")
       .map((key) => key + "=excluded." + key)
       .join(",");
-    await getD1()
+    await db
       .prepare(
         "INSERT INTO superchargers (" +
           columns.join(",") +
@@ -987,7 +1026,14 @@ export const upsertSupercharger = createServerFn({ method: "POST" })
       )
       .bind(...Object.values(payload))
       .run();
-    await getD1()
+    await recordTeslaChargerHistory(db, {
+      id,
+      name: data.name,
+      action: before ? "update" : "create",
+      before: before ?? null,
+      after: { ...before, ...payload },
+    });
+    await db
       .prepare(
         "INSERT INTO admin_audit_log (id,user_id,action,target_count,details) VALUES (?,?,?,?,?)",
       )
@@ -1009,12 +1055,22 @@ export const deleteSupercharger = createServerFn({ method: "POST" })
     const user = await getCurrentD1User();
     if (!user?.is_admin) throw new Error("Alleen een beheerder kan Superchargers verwijderen.");
     const { getD1 } = await import("./d1.server");
-    const result = await getD1()
+    const db = getD1();
+    const before = await db.prepare("SELECT * FROM superchargers WHERE id=?")
+      .bind(data.id).first<Record<string, unknown>>();
+    const result = await db
       .prepare("DELETE FROM superchargers WHERE id=?")
       .bind(data.id)
       .run();
     if (!result.meta?.changes) throw new Error("Supercharger niet gevonden.");
-    await getD1()
+    if (before) await recordTeslaChargerHistory(db, {
+      id: data.id,
+      name: String(before.name ?? "Onbekende locatie"),
+      action: "delete",
+      before,
+      after: null,
+    });
+    await db
       .prepare(
         "INSERT INTO admin_audit_log (id,user_id,action,target_count,details) VALUES (?,?,?,?,?)",
       )
