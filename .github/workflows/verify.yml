@@ -23,7 +23,8 @@ jobs:
           node-version: 22
       - run: npm install --no-audit --no-fund
       - name: Apply consistent formatting and safe ESLint fixes
-        run: npx prettier --write "**/*.{js,jsx,ts,tsx,mjs,cjs}"
+        run: |
+          npx prettier --write "**/*.{js,jsx,ts,tsx,mjs,cjs}"
           npx eslint . --fix
       - name: Commit formatting fixes
         if: github.event_name == 'push'
