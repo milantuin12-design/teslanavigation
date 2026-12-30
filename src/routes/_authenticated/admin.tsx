@@ -1693,7 +1693,7 @@ function AdminPage() {
                 <div className="ml-6 rounded-xl border border-amber-500/30 bg-amber-500/5 p-3 space-y-3">
                   <div className="flex items-center justify-between gap-2">
                     <div><Label className="text-sm font-semibold">🅿️ Parkeertarieven per stap</Label><p className="text-[11px] text-slate-400">Iedere stap heeft een eigen valuta. Periode 0 = eenmalig vast bedrag.</p></div>
-                    <Button type="button" size="sm" variant="outline" onClick={() => setEditing({ ...editing, parking_blocks: [...(editing.parking_blocks ?? []), { label: "Nieuw tarief", afterMinutes: 0, durationMinutes: 60, amount: 0, currency: "EUR", repeat: false }] })}>+ Tariefstap</Button>
+                    <Button type="button" size="sm" variant="outline" onClick={() => setEditing({ ...editing, parking_blocks: [...(editing.parking_blocks ?? []), { label: "Nieuw tijdsblok", afterMinutes: 0, durationMinutes: 60, amount: 0, currency: "EUR", repeat: false, untilMinutes: null }] })}>+ Tariefstap</Button>
                   </div>
                   {(editing.parking_blocks ?? []).map((block: ParkingFeeBlock, idx: number) => {
                     const blocks = [...(editing.parking_blocks ?? [])];
@@ -1702,6 +1702,7 @@ function AdminPage() {
                       <div className="flex items-center gap-2"><Input className="h-8 flex-1 bg-slate-800 border-slate-600" placeholder="Bijv. Starttarief / eerste uur / daarna" value={block.label ?? ""} onChange={(e) => update({ label: e.target.value })} /><Button type="button" size="sm" variant="ghost" className="text-red-400" onClick={() => setEditing({ ...editing, parking_blocks: blocks.filter((_, i) => i !== idx) })}>✕</Button></div>
                       <div className="grid grid-cols-2 md:grid-cols-4 gap-2 text-xs">
                         <label>Vanaf (min)<Input type="number" min="0" className="mt-1 h-8 bg-slate-800 border-slate-600" value={block.afterMinutes} onChange={(e) => update({ afterMinutes: Math.max(0, Number(e.target.value) || 0) })} /></label>
+                        <label>Tot (min; leeg = onbeperkt)<Input type="number" min="0" className="mt-1 h-8 bg-slate-800 border-slate-600" placeholder="Geen maximum" value={block.untilMinutes ?? ""} onChange={(e) => update({ untilMinutes: e.target.value === "" ? null : Math.max(0, Number(e.target.value) || 0) })} /></label>
                         <label>Periode (min)<Input type="number" min="0" className="mt-1 h-8 bg-slate-800 border-slate-600" value={block.durationMinutes} onChange={(e) => update({ durationMinutes: Math.max(0, Number(e.target.value) || 0) })} /></label>
                         <label>Bedrag<Input type="number" min="0" step="0.01" className="mt-1 h-8 bg-slate-800 border-slate-600" value={block.amount} onChange={(e) => update({ amount: Math.max(0, Number(e.target.value) || 0) })} /></label>
                         <label>Valuta<select className="mt-1 h-8 w-full rounded-md border border-slate-600 bg-slate-800 px-2" value={block.currency || "EUR"} onChange={(e) => update({ currency: e.target.value })}>{["EUR","CHF","GBP","USD","NOK","SEK","DKK","PLN","CZK","HUF","RON","BGN","TRY","ISK"].map((code) => <option key={code} value={code}>{code}</option>)}</select></label>
