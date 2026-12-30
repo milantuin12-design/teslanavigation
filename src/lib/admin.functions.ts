@@ -730,10 +730,43 @@ export const adminListSuperchargers = createServerFn({ method: "POST" })
 const chargerHistoryTrackedFields = [
   "name",
   "status",
+  "is_available",
+  "lat",
+  "lng",
+  "country",
+  "province",
+  "city",
   "total_stalls",
+  "stall_types",
   "max_speed_kw",
   "charger_configs",
   "versions",
+  "opening_hours",
+  "opening_time",
+  "closing_time",
+  "trailer_friendly",
+  "parking_fee",
+  "parking_fee_amount",
+  "parking_free_minutes",
+  "parking_per_minutes",
+  "parking_per_euro",
+  "parking_blocks",
+  "price_currency",
+  "price_per_kwh",
+  "price_per_kwh_peak",
+  "peak_hours",
+  "in_parking_garage",
+  "construction",
+  "works",
+  "closure",
+  "planned_upgrade",
+  "owner_id",
+  "low_speed",
+  "published",
+  "reopen_at",
+  "stall_states",
+  "hidden",
+  "photos",
 ] as const;
 function historyComparable(value: unknown): string {
   if (typeof value === "string") {
@@ -803,7 +836,7 @@ export const adminRawUpsertCharger = createServerFn({ method: "POST" })
     const db = getD1();
     const before = await db
       .prepare(
-        "SELECT id,name,status,total_stalls,max_speed_kw,charger_configs,versions FROM superchargers WHERE id=?",
+        "SELECT * FROM superchargers WHERE id=?",
       )
       .bind(String(row.id))
       .first<Record<string, unknown>>();
@@ -874,7 +907,7 @@ export const adminBulkRawUpdate = createServerFn({ method: "POST" })
       const ids = data.ids.slice(i, i + 300);
       const rows = await db
         .prepare(
-          "SELECT id,name,status,total_stalls,max_speed_kw,charger_configs,versions FROM superchargers WHERE id IN (" +
+          "SELECT * FROM superchargers WHERE id IN (" +
             ids.map(() => "?").join(",") +
             ")",
         )
@@ -1481,7 +1514,11 @@ export const adminListChargerChanges = createServerFn({ method: "GET" })
               })()
             : r.changed_fields,
       }))
-      .filter((r: any) => r.action !== "update" || !!r.changed_fields?.status)
+      .filter((r) => {
+        if (r.action !== "update") return true;
+        const fields = r.changed_fields;
+        return !!fields && typeof fields === "object" && Object.keys(fields).length > 0;
+      })
       .slice(0, data.limit);
   });
 export const adminUpdateChargerChange = createServerFn({ method: "POST" })
@@ -1527,17 +1564,14 @@ export const listPublicChargerHistory = createServerFn({ method: "GET" })
       SELECT h.id, h.charger_id, h.charger_name, h.action, h.changed_fields, h.created_at
       FROM charger_changes h
       LEFT JOIN superchargers s ON s.id = h.charger_id
-      WHERE (s.id IS NULL AND h.action = 'delete') OR (s.hidden IS NULL OR s.hidden = 0)
-        AND (
-          h.action IN ('create','delete')
-          OR (h.action='update' AND (
-            LOWER(COALESCE(h.changed_fields, '')) LIKE '%status%'
-            OR LOWER(COALESCE(h.changed_fields, '')) LIKE '%total_stalls%'
-            OR LOWER(COALESCE(h.changed_fields, '')) LIKE '%max_speed_kw%'
-            OR LOWER(COALESCE(h.changed_fields, '')) LIKE '%charger_configs%'
-            OR LOWER(COALESCE(h.changed_fields, '')) LIKE '%versions%'
-          ))
-        )
+      WHERE (
+        (s.id IS NULL AND h.action = 'delete')
+        OR (s.id IS NOT NULL AND COALESCE(s.hidden, 0) = 0)
+      )
+      AND (
+        h.action IN ('create','delete')
+        OR (h.action='update' AND COALESCE(h.changed_fields, '{}') NOT IN ('{}','null',''))
+      )
       ORDER BY h.created_at DESC LIMIT ?
     `,
       )
