@@ -4,7 +4,10 @@ import { getD1, getCloudflareEnv } from "./d1.server";
 import { FALLBACK_LANGUAGES } from "./i18n";
 
 type WorkersAiBinding = {
-  run(model: string, input: { text: string; source_lang: string; target_lang: string }): Promise<{
+  run(
+    model: string,
+    input: { text: string; source_lang: string; target_lang: string },
+  ): Promise<{
     translated_text?: string;
     translation?: string;
   }>;
@@ -12,11 +15,24 @@ type WorkersAiBinding = {
 
 async function ensureFallbackLanguages() {
   const db = getD1();
-  await db.batch(FALLBACK_LANGUAGES.map((language) =>
-    db.prepare(`INSERT INTO languages (code,name,native_name,enabled,is_default,rtl,sort_order)
-      VALUES (?,?,?,?,?,?,?) ON CONFLICT(code) DO NOTHING`)
-      .bind(language.code, language.name, language.nativeName, 1, language.isDefault ? 1 : 0, language.rtl ? 1 : 0, language.sortOrder),
-  ));
+  await db.batch(
+    FALLBACK_LANGUAGES.map((language) =>
+      db
+        .prepare(
+          `INSERT INTO languages (code,name,native_name,enabled,is_default,rtl,sort_order)
+      VALUES (?,?,?,?,?,?,?) ON CONFLICT(code) DO NOTHING`,
+        )
+        .bind(
+          language.code,
+          language.name,
+          language.nativeName,
+          1,
+          language.isDefault ? 1 : 0,
+          language.rtl ? 1 : 0,
+          language.sortOrder,
+        ),
+    ),
+  );
 }
 
 /**
@@ -26,7 +42,12 @@ async function ensureFallbackLanguages() {
  */
 export const translateTexts = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) =>
-    z.object({ lang: z.string().min(2).max(5), texts: z.array(z.string().min(1).max(400)).max(30) }).parse(input),
+    z
+      .object({
+        lang: z.string().min(2).max(5),
+        texts: z.array(z.string().min(1).max(400)).max(30),
+      })
+      .parse(input),
   )
   .handler(async ({ data }): Promise<Record<string, string>> => {
     const out: Record<string, string> = {};
@@ -39,9 +60,10 @@ export const translateTexts = createServerFn({ method: "POST" })
     const db = getD1();
     await ensureFallbackLanguages();
     const placeholders = texts.map(() => "?").join(",");
-    const cached = await db.prepare(
-      `SELECT key,value FROM translations WHERE lang_code=? AND key IN (${placeholders})`,
-    ).bind(lang, ...texts).all<{ key: string; value: string }>();
+    const cached = await db
+      .prepare(`SELECT key,value FROM translations WHERE lang_code=? AND key IN (${placeholders})`)
+      .bind(lang, ...texts)
+      .all<{ key: string; value: string }>();
     for (const row of cached.results ?? []) out[row.key] = row.value;
 
     const missing = texts.filter((text) => !out[text]);
@@ -72,11 +94,16 @@ export const translateTexts = createServerFn({ method: "POST" })
     await Promise.all(Array.from({ length: Math.min(5, missing.length) }, () => worker()));
 
     if (generated.length > 0) {
-      await db.batch(generated.map(({ key, value }) =>
-        db.prepare(`INSERT INTO translations (id,lang_code,key,value)
-          VALUES (?,?,?,?) ON CONFLICT(lang_code,key) DO NOTHING`)
-          .bind(crypto.randomUUID(), lang, key, value),
-      ));
+      await db.batch(
+        generated.map(({ key, value }) =>
+          db
+            .prepare(
+              `INSERT INTO translations (id,lang_code,key,value)
+          VALUES (?,?,?,?) ON CONFLICT(lang_code,key) DO NOTHING`,
+            )
+            .bind(crypto.randomUUID(), lang, key, value),
+        ),
+      );
     }
     return out;
   });
@@ -87,9 +114,10 @@ export const getLanguageTranslations = createServerFn({ method: "GET" })
     const lang = data.lang.split("-")[0].toLowerCase();
     if (lang === "nl") return {};
     try {
-      const rows = await getD1().prepare(
-        "SELECT key,value FROM translations WHERE lang_code=? ORDER BY key",
-      ).bind(lang).all<{ key: string; value: string }>();
+      const rows = await getD1()
+        .prepare("SELECT key,value FROM translations WHERE lang_code=? ORDER BY key")
+        .bind(lang)
+        .all<{ key: string; value: string }>();
       return Object.fromEntries((rows.results ?? []).map((row) => [row.key, row.value]));
     } catch {
       return {};
@@ -99,9 +127,19 @@ export const getLanguageTranslations = createServerFn({ method: "GET" })
 export const getEnabledLanguages = createServerFn({ method: "GET" }).handler(async () => {
   try {
     await ensureFallbackLanguages();
-    const rows = await getD1().prepare(
-      "SELECT code,name,native_name,enabled,is_default,rtl,sort_order FROM languages WHERE enabled=1 ORDER BY sort_order,name",
-    ).all<{ code: string; name: string; native_name: string; enabled: number; is_default: number; rtl: number; sort_order: number }>();
+    const rows = await getD1()
+      .prepare(
+        "SELECT code,name,native_name,enabled,is_default,rtl,sort_order FROM languages WHERE enabled=1 ORDER BY sort_order,name",
+      )
+      .all<{
+        code: string;
+        name: string;
+        native_name: string;
+        enabled: number;
+        is_default: number;
+        rtl: number;
+        sort_order: number;
+      }>();
     if (rows.results?.length) {
       return rows.results.map((row) => ({
         ...row,

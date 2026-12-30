@@ -70,7 +70,9 @@ export const COUNTRY_LANGUAGES: Record<string, string[]> = {
 
 export function languagesForCountry(country?: string | null): string[] {
   if (!country) return [DEFAULT_LANGUAGE];
-  return COUNTRY_LANGUAGES[country] ?? COUNTRY_LANGUAGES[country.toUpperCase()] ?? [DEFAULT_LANGUAGE];
+  return (
+    COUNTRY_LANGUAGES[country] ?? COUNTRY_LANGUAGES[country.toUpperCase()] ?? [DEFAULT_LANGUAGE]
+  );
 }
 
 export function getStoredLanguage(): string {

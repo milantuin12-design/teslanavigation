@@ -16,7 +16,6 @@ import { SystemCurrencyProvider } from "@/lib/system-currency";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 
-
 function NotFoundComponent() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
@@ -58,7 +57,9 @@ function ErrorComponent({ error, reset }: { error: any; reset: () => void }) {
         <div className="mt-3 rounded-lg border border-border bg-muted/40 p-3 text-left">
           <p className="text-xs font-medium text-muted-foreground">Technische foutmelding</p>
           <p className="mt-1 break-words text-xs text-foreground" role="alert">
-            {error instanceof Error ? `${error.name}: ${error.message}` : String(error ?? "Onbekende fout")}
+            {error instanceof Error
+              ? `${error.name}: ${error.message}`
+              : String(error ?? "Onbekende fout")}
           </p>
         </div>
         <div className="mt-6 flex flex-wrap justify-center gap-2">
@@ -89,17 +90,37 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "Tesla Routeplanner" },
-      { name: "description", content: "Plan je Tesla rit met automatische Supercharger stops en navigatie. Is altijd up-to-date" },
+      {
+        name: "description",
+        content:
+          "Plan je Tesla rit met automatische Supercharger stops en navigatie. Is altijd up-to-date",
+      },
       { name: "author", content: "Tesla Routeplanner" },
       { property: "og:title", content: "Tesla Routeplanner" },
-      { property: "og:description", content: "Plan je Tesla rit met automatische Supercharger stops en navigatie. Is altijd up-to-date" },
+      {
+        property: "og:description",
+        content:
+          "Plan je Tesla rit met automatische Supercharger stops en navigatie. Is altijd up-to-date",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       { name: "twitter:site", content: "@Lovable" },
       { name: "twitter:title", content: "Tesla Routeplanner" },
-      { name: "twitter:description", content: "Plan je Tesla rit met automatische Supercharger stops en navigatie. Is altijd up-to-date" },
-      { property: "og:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/982430a1-7875-40c9-aba8-24968651a043" },
-      { name: "twitter:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/982430a1-7875-40c9-aba8-24968651a043" },
+      {
+        name: "twitter:description",
+        content:
+          "Plan je Tesla rit met automatische Supercharger stops en navigatie. Is altijd up-to-date",
+      },
+      {
+        property: "og:image",
+        content:
+          "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/982430a1-7875-40c9-aba8-24968651a043",
+      },
+      {
+        name: "twitter:image",
+        content:
+          "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/982430a1-7875-40c9-aba8-24968651a043",
+      },
     ],
     links: [
       {
@@ -141,4 +162,3 @@ function RootComponent() {
     </QueryClientProvider>
   );
 }
-

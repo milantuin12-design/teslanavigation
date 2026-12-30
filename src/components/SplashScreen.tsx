@@ -35,26 +35,57 @@ export default function SplashScreen({ show }: { show: boolean }) {
         <div className="tn-splash-mark relative mb-8 grid h-28 w-28 place-items-center rounded-[2rem] border border-sky-300/25 bg-sky-400/[0.08] shadow-[0_0_70px_rgba(14,165,233,0.22)]">
           <div className="tn-splash-mark-ring absolute inset-[-9px] rounded-[2.35rem] border border-sky-300/20" />
           <div className="tn-splash-mark-ring tn-splash-mark-ring-two absolute inset-[-18px] rounded-[2.8rem] border border-blue-400/10" />
-          <Zap className="tn-splash-zap h-14 w-14 fill-sky-300 text-sky-200 drop-shadow-[0_0_18px_rgba(56,189,248,0.9)]" strokeWidth={1.5} />
+          <Zap
+            className="tn-splash-zap h-14 w-14 fill-sky-300 text-sky-200 drop-shadow-[0_0_18px_rgba(56,189,248,0.9)]"
+            strokeWidth={1.5}
+          />
           <span className="absolute -right-2 -top-2 grid h-8 w-8 place-items-center rounded-full border border-white/20 bg-slate-900 text-sky-200 shadow-lg">
             <Navigation size={15} />
           </span>
         </div>
 
         <div className="tn-splash-copy">
-          <p className="mb-3 text-[10px] font-bold uppercase tracking-[0.48em] text-sky-300/80">Jouw reis. Slimmer gepland.</p>
+          <p className="mb-3 text-[10px] font-bold uppercase tracking-[0.48em] text-sky-300/80">
+            Jouw reis. Slimmer gepland.
+          </p>
           <h1 className="text-4xl font-black tracking-[-0.055em] sm:text-5xl">
             TESLA <span className="tn-splash-title-accent">NAVIGATION</span>
           </h1>
-          <p className="mt-4 text-sm text-slate-300 sm:text-base">Elke kilometer begint met een slimme route.</p>
+          <p className="mt-4 text-sm text-slate-300 sm:text-base">
+            Elke kilometer begint met een slimme route.
+          </p>
         </div>
 
         <div className="tn-splash-route relative mt-10 h-28 w-full max-w-[390px]">
-          <svg viewBox="0 0 390 112" className="absolute inset-0 h-full w-full overflow-visible" fill="none" aria-hidden="true">
-            <path d="M18 83 C65 83 56 26 112 26 S163 91 218 76 S278 17 322 35 S353 78 372 27" stroke="rgba(100,116,139,.35)" strokeWidth="3" strokeLinecap="round" strokeDasharray="5 9" />
-            <path className="tn-splash-route-line" d="M18 83 C65 83 56 26 112 26 S163 91 218 76 S278 17 322 35 S353 78 372 27" stroke="url(#tn-route-gradient)" strokeWidth="3.5" strokeLinecap="round" />
+          <svg
+            viewBox="0 0 390 112"
+            className="absolute inset-0 h-full w-full overflow-visible"
+            fill="none"
+            aria-hidden="true"
+          >
+            <path
+              d="M18 83 C65 83 56 26 112 26 S163 91 218 76 S278 17 322 35 S353 78 372 27"
+              stroke="rgba(100,116,139,.35)"
+              strokeWidth="3"
+              strokeLinecap="round"
+              strokeDasharray="5 9"
+            />
+            <path
+              className="tn-splash-route-line"
+              d="M18 83 C65 83 56 26 112 26 S163 91 218 76 S278 17 322 35 S353 78 372 27"
+              stroke="url(#tn-route-gradient)"
+              strokeWidth="3.5"
+              strokeLinecap="round"
+            />
             <defs>
-              <linearGradient id="tn-route-gradient" x1="18" y1="83" x2="372" y2="27" gradientUnits="userSpaceOnUse">
+              <linearGradient
+                id="tn-route-gradient"
+                x1="18"
+                y1="83"
+                x2="372"
+                y2="27"
+                gradientUnits="userSpaceOnUse"
+              >
                 <stop stopColor="#38bdf8" />
                 <stop offset=".55" stopColor="#2563eb" />
                 <stop offset="1" stopColor="#a5f3fc" />
@@ -67,16 +98,30 @@ export default function SplashScreen({ show }: { show: boolean }) {
             <circle cx="372" cy="27" r="6" fill="#a5f3fc" />
             <circle cx="372" cy="27" r="12" stroke="#a5f3fc" strokeOpacity=".4" />
           </svg>
-          <div className="tn-splash-pin tn-splash-pin-one"><MapPin size={17} /></div>
-          <div className="tn-splash-pin tn-splash-pin-two"><BatteryCharging size={17} /></div>
-          <div className="tn-splash-pin tn-splash-pin-three"><Navigation size={17} /></div>
-          <div className="tn-splash-car"><Route size={17} /></div>
+          <div className="tn-splash-pin tn-splash-pin-one">
+            <MapPin size={17} />
+          </div>
+          <div className="tn-splash-pin tn-splash-pin-two">
+            <BatteryCharging size={17} />
+          </div>
+          <div className="tn-splash-pin tn-splash-pin-three">
+            <Navigation size={17} />
+          </div>
+          <div className="tn-splash-car">
+            <Route size={17} />
+          </div>
         </div>
 
         <div className="mt-7 flex flex-wrap justify-center gap-2">
-          <span className="tn-splash-chip"><Zap size={12} /> Superchargers</span>
-          <span className="tn-splash-chip"><Route size={12} /> Slimme routes</span>
-          <span className="tn-splash-chip"><MapPin size={12} /> Heel Europa</span>
+          <span className="tn-splash-chip">
+            <Zap size={12} /> Superchargers
+          </span>
+          <span className="tn-splash-chip">
+            <Route size={12} /> Slimme routes
+          </span>
+          <span className="tn-splash-chip">
+            <MapPin size={12} /> Heel Europa
+          </span>
         </div>
 
         <div className="mt-9 w-56">
@@ -90,7 +135,9 @@ export default function SplashScreen({ show }: { show: boolean }) {
         </div>
       </div>
 
-      <div className="absolute bottom-7 text-[9px] font-semibold uppercase tracking-[0.42em] text-slate-600">POWERED BY THE ROAD AHEAD</div>
+      <div className="absolute bottom-7 text-[9px] font-semibold uppercase tracking-[0.42em] text-slate-600">
+        POWERED BY THE ROAD AHEAD
+      </div>
 
       <style>{`
         .tn-splash-grid {

@@ -1,4 +1,10 @@
-export type VehiclePhoto = { url: string; credit: string; license: string; sourceUrl: string; licenseUrl: string };
+export type VehiclePhoto = {
+  url: string;
+  credit: string;
+  license: string;
+  sourceUrl: string;
+  licenseUrl: string;
+};
 
 /**
  * Reusable Tesla vehicle photos. The images are Wikimedia Commons photographs,
@@ -12,7 +18,8 @@ const PHOTOS: Array<{ model: string; photo: VehiclePhoto }> = [
       url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c4/Tesla_Model_3_%282023%29_IAA_2023_1X7A0711.jpg/960px-Tesla_Model_3_%282023%29_IAA_2023_1X7A0711.jpg",
       credit: "Alexander-93 / Wikimedia Commons",
       license: "CC BY-SA 4.0",
-      sourceUrl: "https://commons.wikimedia.org/wiki/File:Tesla_Model_3_(2023)_IAA_2023_1X7A0711.jpg",
+      sourceUrl:
+        "https://commons.wikimedia.org/wiki/File:Tesla_Model_3_(2023)_IAA_2023_1X7A0711.jpg",
       licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/",
     },
   },
@@ -22,7 +29,8 @@ const PHOTOS: Array<{ model: string; photo: VehiclePhoto }> = [
       url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b6/2021_Tesla_Model_S_P2_Long_Range_front_right_view.jpg/960px-2021_Tesla_Model_S_P2_Long_Range_front_right_view.jpg",
       credit: "Dllu / Wikimedia Commons",
       license: "CC BY-SA 4.0",
-      sourceUrl: "https://commons.wikimedia.org/wiki/File:2021_Tesla_Model_S_P2_Long_Range_front_right_view.jpg",
+      sourceUrl:
+        "https://commons.wikimedia.org/wiki/File:2021_Tesla_Model_S_P2_Long_Range_front_right_view.jpg",
       licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/",
     },
   },
@@ -49,7 +57,10 @@ const PHOTOS: Array<{ model: string; photo: VehiclePhoto }> = [
 ];
 
 export function getDefaultVehiclePhoto(modelName: string | null | undefined): VehiclePhoto | null {
-  const normalized = String(modelName ?? "").toLowerCase().replace(/\s+/g, " ").trim();
+  const normalized = String(modelName ?? "")
+    .toLowerCase()
+    .replace(/\s+/g, " ")
+    .trim();
   const match = PHOTOS.find(({ model }) => normalized === model || normalized.includes(model));
   return match?.photo ?? null;
 }

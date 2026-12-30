@@ -12,9 +12,14 @@ export const Route = createFileRoute("/_authenticated")({
       headers: { Accept: "application/json" },
     });
     if (response.status === 401) throw redirect({ to: "/auth" });
-    const result = await response.json().catch(() => null) as
-      | { id: string; email: string; display_name: string | null; gender?: string | null; is_admin: boolean; error?: string }
-      | null;
+    const result = (await response.json().catch(() => null)) as {
+      id: string;
+      email: string;
+      display_name: string | null;
+      gender?: string | null;
+      is_admin: boolean;
+      error?: string;
+    } | null;
     if (!response.ok) {
       throw new Error(result?.error || "Je sessie kon niet worden gecontroleerd.");
     }

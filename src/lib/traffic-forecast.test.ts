@@ -47,5 +47,4 @@ describe("locatie- en vakantieprognose voor vrije Supercharger-laadplekken", () 
     expect(holiday?.category).toBe("holiday");
     expect(holiday!.level).toBeGreaterThan(normal!.level);
   });
-
 });

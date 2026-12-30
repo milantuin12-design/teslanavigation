@@ -1,8 +1,29 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import type { ChargerConfig, ChargerLifecycleStatus, ClosureInfo, ConstructionInfo, OpeningHours, PlannedUpgrade, PriceBlock, ParkingFeeBlock, StallState, Supercharger, VotingInfo, WorksInfo, TrafficForecast } from "./tesla-types";
+import type {
+  ChargerConfig,
+  ChargerLifecycleStatus,
+  ClosureInfo,
+  ConstructionInfo,
+  OpeningHours,
+  PlannedUpgrade,
+  PriceBlock,
+  ParkingFeeBlock,
+  StallState,
+  Supercharger,
+  VotingInfo,
+  WorksInfo,
+  TrafficForecast,
+} from "./tesla-types";
 import tariffDataset from "@/data/supercharger-tariffs.json";
-import { getMaxSpeedFromConfigs, getTotalStallsFromConfigs, getVersionsFromConfigs, normalizeChargerConfigs, normalizeOpeningHours, parseChargerConfigsFromLegacy } from "./tesla-utils";
+import {
+  getMaxSpeedFromConfigs,
+  getTotalStallsFromConfigs,
+  getVersionsFromConfigs,
+  normalizeChargerConfigs,
+  normalizeOpeningHours,
+  parseChargerConfigsFromLegacy,
+} from "./tesla-utils";
 import { createRegionalTrafficForecast } from "./traffic-forecast";
 
 function normalizeStallData(totalStalls?: number | null, stallTypes?: string | null) {
@@ -17,8 +38,8 @@ function normalizeStallData(totalStalls?: number | null, stallTypes?: string | n
   }, 0);
 
   return {
-    totalStalls: parsedTotal > 0 ? parsedTotal : totalStalls ?? undefined,
-    stallTypes: uniqueParts.length > 0 ? uniqueParts.join(", ") : stallTypes ?? undefined,
+    totalStalls: parsedTotal > 0 ? parsedTotal : (totalStalls ?? undefined),
+    stallTypes: uniqueParts.length > 0 ? uniqueParts.join(", ") : (stallTypes ?? undefined),
   };
 }
 
@@ -80,22 +101,59 @@ type Row = {
   traffic_forecast?: TrafficForecast | null;
 };
 
-const LIFECYCLE: ChargerLifecycleStatus[] = ['operational', 'construction', 'works', 'works_closed', 'temp_closed', 'long_closed', 'voting', 'plan', 'permit', 'expanding', 'permanent_closed', 'unknown'];
+const LIFECYCLE: ChargerLifecycleStatus[] = [
+  "operational",
+  "construction",
+  "works",
+  "works_closed",
+  "temp_closed",
+  "long_closed",
+  "voting",
+  "plan",
+  "permit",
+  "expanding",
+  "permanent_closed",
+  "unknown",
+];
 
-type OwnerRow = { name: string; logo_url: string | null; description: string | null; website: string | null; contact: string | null; notes: string | null };
+type OwnerRow = {
+  name: string;
+  logo_url: string | null;
+  description: string | null;
+  website: string | null;
+  contact: string | null;
+  notes: string | null;
+};
 
 type NetworkLocation = Pick<Supercharger, "id" | "lat" | "lng">;
 
-function rowToCharger(row: Row, owners?: Map<string, OwnerRow>, network: NetworkLocation[] = []): Supercharger {
+function rowToCharger(
+  row: Row,
+  owners?: Map<string, OwnerRow>,
+  network: NetworkLocation[] = [],
+): Supercharger {
   const normalized = normalizeStallData(row.total_stalls, row.stall_types);
-  const chargerConfigs = normalizeChargerConfigs(row.charger_configs).length > 0
-    ? normalizeChargerConfigs(row.charger_configs)
-    : parseChargerConfigsFromLegacy(row.stall_types, row.total_stalls, row.max_speed_kw, row.versions);
-  let status = (LIFECYCLE as string[]).includes(row.status ?? '') ? (row.status as ChargerLifecycleStatus) : 'operational';
+  const chargerConfigs =
+    normalizeChargerConfigs(row.charger_configs).length > 0
+      ? normalizeChargerConfigs(row.charger_configs)
+      : parseChargerConfigsFromLegacy(
+          row.stall_types,
+          row.total_stalls,
+          row.max_speed_kw,
+          row.versions,
+        );
+  let status = (LIFECYCLE as string[]).includes(row.status ?? "")
+    ? (row.status as ChargerLifecycleStatus)
+    : "operational";
   // Tijdelijke admin-statussen lopen automatisch af op het ingestelde moment.
-  const temporaryStatus = status === 'temp_closed' || status === 'long_closed' || status === 'works_closed' || status === 'unknown';
-  const autoReopened = temporaryStatus && !!row.reopen_at && new Date(row.reopen_at).getTime() <= Date.now();
-  if (autoReopened) status = 'operational';
+  const temporaryStatus =
+    status === "temp_closed" ||
+    status === "long_closed" ||
+    status === "works_closed" ||
+    status === "unknown";
+  const autoReopened =
+    temporaryStatus && !!row.reopen_at && new Date(row.reopen_at).getTime() <= Date.now();
+  if (autoReopened) status = "operational";
   const owner = row.owner_id ? owners?.get(row.owner_id) : undefined;
   return {
     id: row.id,
@@ -111,15 +169,21 @@ function rowToCharger(row: Row, owners?: Map<string, OwnerRow>, network: Network
     // max_speed_kw is an effective site limit and may deliberately be lower
     // than the hardware rating in charger_configs.
     maxSpeedKw: row.max_speed_kw ?? getMaxSpeedFromConfigs(chargerConfigs) ?? undefined,
-    versions: getVersionsFromConfigs(chargerConfigs).length > 0 ? getVersionsFromConfigs(chargerConfigs) : row.versions ?? [],
+    versions:
+      getVersionsFromConfigs(chargerConfigs).length > 0
+        ? getVersionsFromConfigs(chargerConfigs)
+        : (row.versions ?? []),
     chargerConfigs,
     openingHours: normalizeOpeningHours(row.opening_hours, row.opening_time, row.closing_time),
     openingTime: row.opening_time,
     closingTime: row.closing_time,
     trailerFriendly: !!row.trailer_friendly,
-    trailerFriendlyStalls: row.construction?.trailerFriendlyStalls != null
-      ? Math.max(0, Math.floor(Number(row.construction.trailerFriendlyStalls) || 0))
-      : (row.trailer_friendly ? 1 : 0),
+    trailerFriendlyStalls:
+      row.construction?.trailerFriendlyStalls != null
+        ? Math.max(0, Math.floor(Number(row.construction.trailerFriendlyStalls) || 0))
+        : row.trailer_friendly
+          ? 1
+          : 0,
     isAvailable: autoReopened ? true : row.is_available !== false,
     parkingFee: !!row.parking_fee,
     parkingFeeAmount: row.parking_fee_amount ?? null,
@@ -127,7 +191,7 @@ function rowToCharger(row: Row, owners?: Map<string, OwnerRow>, network: Network
     parkingPerMinutes: row.parking_per_minutes ?? null,
     parkingPerEuro: row.parking_per_euro ?? null,
     parkingBlocks: Array.isArray(row.parking_blocks) ? row.parking_blocks : null,
-    priceCurrency: row.price_currency ?? 'EUR',
+    priceCurrency: row.price_currency ?? "EUR",
     pricePerKwh: row.price_per_kwh ?? null,
     pricePerKwhPeak: row.price_per_kwh_peak ?? null,
     peakHours: row.peak_hours ?? null,
@@ -136,18 +200,32 @@ function rowToCharger(row: Row, owners?: Map<string, OwnerRow>, network: Network
     status,
     construction: row.construction ?? {},
     trafficForecast: (() => {
-      const generated = createRegionalTrafficForecast({
-        id: row.id, name: row.name, city: row.city ?? undefined, province: row.province ?? undefined,
-        country: row.country ?? undefined, totalStalls: getTotalStallsFromConfigs(chargerConfigs) ?? normalized.totalStalls,
-        lat: row.lat, lng: row.lng,
-      }, network);
+      const generated = createRegionalTrafficForecast(
+        {
+          id: row.id,
+          name: row.name,
+          city: row.city ?? undefined,
+          province: row.province ?? undefined,
+          country: row.country ?? undefined,
+          totalStalls: getTotalStallsFromConfigs(chargerConfigs) ?? normalized.totalStalls,
+          lat: row.lat,
+          lng: row.lng,
+        },
+        network,
+      );
       const stored = row.construction?.trafficForecast ?? row.traffic_forecast;
       // Automatisch gegenereerde profielen worden steeds vernieuwd met de nieuwste
       // stationspecifieke meetgegevens; handmatig door de beheerder ingestelde profielen blijven intact.
       const forecast = stored?.source === "admin" ? stored : generated;
-      return forecast?.source === "regional-estimate" ? { ...forecast, holidayPeriods: [] } : forecast;
+      return forecast?.source === "regional-estimate"
+        ? { ...forecast, holidayPeriods: [] }
+        : forecast;
     })(),
-    siteAmenities: Array.isArray(row.construction?.siteAmenities) ? row.construction.siteAmenities.filter((item: unknown): item is string => typeof item === "string") : [],
+    siteAmenities: Array.isArray(row.construction?.siteAmenities)
+      ? row.construction.siteAmenities.filter(
+          (item: unknown): item is string => typeof item === "string",
+        )
+      : [],
     works: row.works ?? {},
     closure: row.closure ?? {},
     ownerId: row.owner_id,
@@ -164,13 +242,12 @@ function rowToCharger(row: Row, owners?: Map<string, OwnerRow>, network: Network
     plannedUpgrade: row.planned_upgrade ?? {},
     stallStates: Array.isArray(row.stall_states) ? row.stall_states : [],
     permanentlyClosedAt: row.permanently_closed_at ?? null,
-    dataSource: row.data_source === 'automatic' ? 'automatic' : 'manual',
+    dataSource: row.data_source === "automatic" ? "automatic" : "manual",
     voting: row.voting ?? {},
     hidden: !!row.hidden,
     photos: row.photos ?? [],
   };
 }
-
 
 type TariffOverride = {
   country: string;
@@ -182,7 +259,12 @@ type TariffOverride = {
 };
 
 function normalizeTariffMatch(value: string) {
-  return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  return value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
 }
 
 function applyTariffOverride(row: Row): Row {
@@ -191,8 +273,7 @@ function applyTariffOverride(row: Row): Row {
   // Only saved time blocks count as a complete tariff.
   // Legacy price_per_kwh values are hidden in admin and must be upgraded
   // from the published time-block dataset whenever a matching station exists.
-  const hasSavedTariff =
-    Array.isArray(row.price_blocks) && row.price_blocks.length > 0;
+  const hasSavedTariff = Array.isArray(row.price_blocks) && row.price_blocks.length > 0;
   if (hasSavedTariff || row.status !== "operational") return row;
   const tariffs = (tariffDataset as unknown as { tariffs: TariffOverride[] }).tariffs;
   const country = normalizeTariffMatch(row.country ?? "");
@@ -208,7 +289,7 @@ function applyTariffOverride(row: Row): Row {
   if (!match) return row;
   return {
     ...row,
-    price_currency: match.currency ?? 'EUR',
+    price_currency: match.currency ?? "EUR",
     price_per_kwh: null,
     price_per_kwh_peak: null,
     peak_hours: null,
@@ -257,40 +338,69 @@ export const listSuperchargers = createServerFn({ method: "GET" }).handler(
       const pageSize = 1000;
       const rows: Row[] = [];
       const jsonFields = new Set([
-        "versions", "opening_hours", "charger_configs", "construction", "works",
-        "closure", "planned_upgrade", "stall_states", "traffic_forecast",
-        "photos", "price_blocks", "parking_blocks", "voting",
+        "versions",
+        "opening_hours",
+        "charger_configs",
+        "construction",
+        "works",
+        "closure",
+        "planned_upgrade",
+        "stall_states",
+        "traffic_forecast",
+        "photos",
+        "price_blocks",
+        "parking_blocks",
+        "voting",
       ]);
       const booleanFields = new Set([
-        "trailer_friendly", "is_available", "parking_fee", "in_parking_garage",
-        "low_speed", "published", "hidden",
+        "trailer_friendly",
+        "is_available",
+        "parking_fee",
+        "in_parking_garage",
+        "low_speed",
+        "published",
+        "hidden",
       ]);
       for (let from = 0; ; from += pageSize) {
-        const page = await db.prepare(
-          "SELECT * FROM superchargers WHERE COALESCE(published, 1) != 0 AND COALESCE(hidden, 0) = 0 ORDER BY name COLLATE NOCASE LIMIT ? OFFSET ?"
-        ).bind(pageSize, from).all<Record<string, unknown>>();
-        if (!Array.isArray(page?.results)) throw new Error("Cloudflare D1 gaf geen geldige resultaten terug voor de Supercharger-lijst.");
+        const page = await db
+          .prepare(
+            "SELECT * FROM superchargers WHERE COALESCE(published, 1) != 0 AND COALESCE(hidden, 0) = 0 ORDER BY name COLLATE NOCASE LIMIT ? OFFSET ?",
+          )
+          .bind(pageSize, from)
+          .all<Record<string, unknown>>();
+        if (!Array.isArray(page?.results))
+          throw new Error(
+            "Cloudflare D1 gaf geen geldige resultaten terug voor de Supercharger-lijst.",
+          );
         const decoded = page.results.map((source) => {
           const row: Record<string, unknown> = { ...source };
           for (const field of jsonFields) {
             if (typeof row[field] === "string") {
-              try { row[field] = JSON.parse(row[field] as string); } catch { /* keep malformed data visible for repair */ }
+              try {
+                row[field] = JSON.parse(row[field] as string);
+              } catch {
+                /* keep malformed data visible for repair */
+              }
             }
           }
           for (const field of booleanFields) {
-            if (row[field] !== null && row[field] !== undefined) row[field] = Number(row[field]) === 1;
+            if (row[field] !== null && row[field] !== undefined)
+              row[field] = Number(row[field]) === 1;
           }
           return row as unknown as Row;
         });
         rows.push(...decoded);
         if (decoded.length < pageSize) break;
       }
-      const ownerResult = await db.prepare(
-        "SELECT id,name,logo_url,description,website,contact,notes FROM charger_owners ORDER BY name COLLATE NOCASE"
-      ).all<OwnerRow & { id: string }>();
+      const ownerResult = await db
+        .prepare(
+          "SELECT id,name,logo_url,description,website,contact,notes FROM charger_owners ORDER BY name COLLATE NOCASE",
+        )
+        .all<OwnerRow & { id: string }>();
       const winterSportsMode = await getD1AdminSetting("winter_sports_mode");
       const holidayPeriodMode = await getD1AdminSetting("holiday_period_mode");
-      if (!Array.isArray(ownerResult?.results)) throw new Error("Cloudflare D1 gaf geen geldige resultaten terug voor de eigenaarslijst.");
+      if (!Array.isArray(ownerResult?.results))
+        throw new Error("Cloudflare D1 gaf geen geldige resultaten terug voor de eigenaarslijst.");
       return {
         rows,
         ownerRows: ownerResult.results,
@@ -305,83 +415,174 @@ export const listSuperchargers = createServerFn({ method: "GET" }).handler(
       // Voor tarieven is de GitHub-dataset leidend zodra daarin een tarief staat:
       // zo worden oude cloudtarieven vervangen door de nieuwste Find Us-tarieven.
       const localById = new Map(localRows.map((row) => [row.id, row]));
-      const network: NetworkLocation[] = result.rows.map((row) => ({ id: row.id, lat: row.lat, lng: row.lng }));
+      const network: NetworkLocation[] = result.rows.map((row) => ({
+        id: row.id,
+        lat: row.lat,
+        lng: row.lng,
+      }));
       return result.rows.map((row) => {
         const local = localById.get(row.id);
-        const merged: Row = !local ? row : (() => {
-          const cloudHasTariff =
-            (Array.isArray(row.price_blocks) && row.price_blocks.length > 0) ||
-            typeof row.price_per_kwh === "number";
-          const localHasTariff =
-            (Array.isArray(local.price_blocks) && local.price_blocks.length > 0) ||
-            typeof local.price_per_kwh === "number";
-          const useLocalTariff = !cloudHasTariff && localHasTariff;
-          return {
-            ...row,
-            // Cloud admin-data may contain an empty photos array while the bundled
-            // dataset still has the original location photos. Never erase those photos.
-            photos: Array.isArray(row.photos) && row.photos.length > 0
-              ? row.photos
-              : (Array.isArray(local.photos) ? local.photos : []),
-            price_per_kwh: useLocalTariff ? local.price_per_kwh ?? null : row.price_per_kwh ?? null,
-            price_per_kwh_peak: useLocalTariff ? local.price_per_kwh_peak ?? null : row.price_per_kwh_peak ?? null,
-            peak_hours: useLocalTariff ? local.peak_hours ?? null : row.peak_hours ?? null,
-            price_blocks: useLocalTariff
-              ? (Array.isArray(local.price_blocks) ? (local.price_blocks as PriceBlock[]) : null)
-              : (Array.isArray(row.price_blocks) && row.price_blocks.length > 0
-                  ? row.price_blocks
-                  : Array.isArray(local.price_blocks)
+        const merged: Row = !local
+          ? row
+          : (() => {
+              const cloudHasTariff =
+                (Array.isArray(row.price_blocks) && row.price_blocks.length > 0) ||
+                typeof row.price_per_kwh === "number";
+              const localHasTariff =
+                (Array.isArray(local.price_blocks) && local.price_blocks.length > 0) ||
+                typeof local.price_per_kwh === "number";
+              const useLocalTariff = !cloudHasTariff && localHasTariff;
+              return {
+                ...row,
+                // Cloud admin-data may contain an empty photos array while the bundled
+                // dataset still has the original location photos. Never erase those photos.
+                photos:
+                  Array.isArray(row.photos) && row.photos.length > 0
+                    ? row.photos
+                    : Array.isArray(local.photos)
+                      ? local.photos
+                      : [],
+                price_per_kwh: useLocalTariff
+                  ? (local.price_per_kwh ?? null)
+                  : (row.price_per_kwh ?? null),
+                price_per_kwh_peak: useLocalTariff
+                  ? (local.price_per_kwh_peak ?? null)
+                  : (row.price_per_kwh_peak ?? null),
+                peak_hours: useLocalTariff ? (local.peak_hours ?? null) : (row.peak_hours ?? null),
+                price_blocks: useLocalTariff
+                  ? Array.isArray(local.price_blocks)
                     ? (local.price_blocks as PriceBlock[])
-                    : null),
-          };
-        })();
-        return { ...rowToCharger(applyTariffOverride(merged), owners, network), winterSportsMode: result.winterSportsMode, holidayPeriodMode: result.holidayPeriodMode };
+                    : null
+                  : Array.isArray(row.price_blocks) && row.price_blocks.length > 0
+                    ? row.price_blocks
+                    : Array.isArray(local.price_blocks)
+                      ? (local.price_blocks as PriceBlock[])
+                      : null,
+              };
+            })();
+        return {
+          ...rowToCharger(applyTariffOverride(merged), owners, network),
+          winterSportsMode: result.winterSportsMode,
+          holidayPeriodMode: result.holidayPeriodMode,
+        };
       });
     } catch (error) {
       // De kaart blijft bruikbaar als Supabase tijdelijk onbereikbaar is.
       // De lokale dataset bevat de volledige meegeleverde Superchargerbasis.
-      console.error("[TeslaNavigation] Cloudflare D1-data ophalen mislukt; toon lokale Superchargerdataset:", error);
+      console.error(
+        "[TeslaNavigation] Cloudflare D1-data ophalen mislukt; toon lokale Superchargerdataset:",
+        error,
+      );
       if (!localRows.length) {
         throw new Error("Supabase is niet bereikbaar en de lokale Superchargerdataset is leeg.");
       }
-      const network: NetworkLocation[] = localRows.map((row) => ({ id: row.id, lat: row.lat, lng: row.lng }));
+      const network: NetworkLocation[] = localRows.map((row) => ({
+        id: row.id,
+        lat: row.lat,
+        lng: row.lng,
+      }));
       return localRows.map((row) => rowToCharger(applyTariffOverride(row), owners, network));
     }
-  }
+  },
 );
 
 /** Additieve D1-import: werkt bestaande Superchargers bij en verwijdert nooit gegevens. */
 export const importSuperchargers = createServerFn({ method: "POST" })
-  .inputValidator((input: unknown) => z.object({ chargers: z.array(z.record(z.unknown())).min(1).max(20000) }).parse(input))
+  .inputValidator((input: unknown) =>
+    z.object({ chargers: z.array(z.record(z.unknown())).min(1).max(20000) }).parse(input),
+  )
   .handler(async ({ data }) => {
     const user = await (await import("./auth-d1.server")).getCurrentD1User();
-    if (!user?.is_admin) throw new Error("Alleen een ingelogde beheerder mag Superchargers importeren.");
+    if (!user?.is_admin)
+      throw new Error("Alleen een ingelogde beheerder mag Superchargers importeren.");
     const { getD1 } = await import("./d1.server");
-    const allowed = new Set(SELECT_COLS.split(",").concat(["notes","hidden","photos","price_blocks","parking_blocks","occupied_stalls","last_updated","updated_at","voting"]));
-    const jsonColumns = new Set(["versions","opening_hours","charger_configs","construction","works","closure","planned_upgrade","stall_states","traffic_forecast","photos","price_blocks","parking_blocks","voting"]);
+    const allowed = new Set(
+      SELECT_COLS.split(",").concat([
+        "notes",
+        "hidden",
+        "photos",
+        "price_blocks",
+        "parking_blocks",
+        "occupied_stalls",
+        "last_updated",
+        "updated_at",
+        "voting",
+      ]),
+    );
+    const jsonColumns = new Set([
+      "versions",
+      "opening_hours",
+      "charger_configs",
+      "construction",
+      "works",
+      "closure",
+      "planned_upgrade",
+      "stall_states",
+      "traffic_forecast",
+      "photos",
+      "price_blocks",
+      "parking_blocks",
+      "voting",
+    ]);
     const db = getD1();
     let imported = 0;
-    for (let i=0;i<data.chargers.length;i+=100) {
-      const statements = data.chargers.slice(i,i+100).map(raw => {
-        const row:Record<string,unknown>={};
-        for(const [key,value] of Object.entries(raw)) if(allowed.has(key)&&value!==undefined) {
-          row[key]=jsonColumns.has(key)&&value!==null&&typeof value!=="string"?JSON.stringify(value):typeof value==="boolean"?(value?1:0):value;
-        }
-        if(!row.id) row.id=crypto.randomUUID();
-        if(!row.data_source) row.data_source="manual";
-        if(typeof row.name!=="string"||typeof row.lat!=="number"||typeof row.lng!=="number"||typeof row.country!=="string") return null;
-        const entries=Object.entries(row); const columns=entries.map(([k])=>k);
-        const updates=columns.filter(k=>k!=="id").map(k=>`${k}=excluded.${k}`).join(",");
-        return db.prepare(`INSERT INTO superchargers (${columns.join(",")}) VALUES (${columns.map(()=>"?").join(",")}) ON CONFLICT(id) DO UPDATE SET ${updates||"id=excluded.id"}`)
-          .bind(...entries.map(([k,v])=>v));
-      }).filter((x):x is NonNullable<typeof x>=>x!==null);
-      if(statements.length) { await db.batch(statements); imported+=statements.length; }
+    for (let i = 0; i < data.chargers.length; i += 100) {
+      const statements = data.chargers
+        .slice(i, i + 100)
+        .map((raw) => {
+          const row: Record<string, unknown> = {};
+          for (const [key, value] of Object.entries(raw))
+            if (allowed.has(key) && value !== undefined) {
+              row[key] =
+                jsonColumns.has(key) && value !== null && typeof value !== "string"
+                  ? JSON.stringify(value)
+                  : typeof value === "boolean"
+                    ? value
+                      ? 1
+                      : 0
+                    : value;
+            }
+          if (!row.id) row.id = crypto.randomUUID();
+          if (!row.data_source) row.data_source = "manual";
+          if (
+            typeof row.name !== "string" ||
+            typeof row.lat !== "number" ||
+            typeof row.lng !== "number" ||
+            typeof row.country !== "string"
+          )
+            return null;
+          const entries = Object.entries(row);
+          const columns = entries.map(([k]) => k);
+          const updates = columns
+            .filter((k) => k !== "id")
+            .map((k) => `${k}=excluded.${k}`)
+            .join(",");
+          return db
+            .prepare(
+              `INSERT INTO superchargers (${columns.join(",")}) VALUES (${columns.map(() => "?").join(",")}) ON CONFLICT(id) DO UPDATE SET ${updates || "id=excluded.id"}`,
+            )
+            .bind(...entries.map(([k, v]) => v));
+        })
+        .filter((x): x is NonNullable<typeof x> => x !== null);
+      if (statements.length) {
+        await db.batch(statements);
+        imported += statements.length;
+      }
     }
-    await db.prepare("INSERT INTO admin_audit_log (id,user_id,action,target_count,details) VALUES (?,?,?,?,?)")
-      .bind(crypto.randomUUID(),user.id,"supercharger_import",imported,JSON.stringify({source:"admin-import"})).run();
+    await db
+      .prepare(
+        "INSERT INTO admin_audit_log (id,user_id,action,target_count,details) VALUES (?,?,?,?,?)",
+      )
+      .bind(
+        crypto.randomUUID(),
+        user.id,
+        "supercharger_import",
+        imported,
+        JSON.stringify({ source: "admin-import" }),
+      )
+      .run();
     return { imported };
   });
-
 
 const chargerInput = z.object({
   id: z.string().uuid().optional(),
@@ -393,21 +594,29 @@ const chargerInput = z.object({
   stallTypes: z.string().max(500).optional(),
   maxSpeedKw: z.number().int().min(0).max(1000).optional(),
   versions: z.array(z.string()).default([]),
-  chargerConfigs: z.array(z.object({
-    count: z.number().int().min(1).max(500),
-    version: z.string().min(1).max(10),
-    speedKw: z.number().int().min(1).max(1000),
-  })).default([]),
+  chargerConfigs: z
+    .array(
+      z.object({
+        count: z.number().int().min(1).max(500),
+        version: z.string().min(1).max(10),
+        speedKw: z.number().int().min(1).max(1000),
+      }),
+    )
+    .default([]),
   openingTime: z.string().nullable().optional(),
   closingTime: z.string().nullable().optional(),
-  openingHours: z.object({
-    mode: z.enum(["24_7", "weekly"]),
-    days: z.record(z.object({
-      closed: z.boolean().optional(),
-      open: z.string(),
-      close: z.string(),
-    })),
-  }).optional(),
+  openingHours: z
+    .object({
+      mode: z.enum(["24_7", "weekly"]),
+      days: z.record(
+        z.object({
+          closed: z.boolean().optional(),
+          open: z.string(),
+          close: z.string(),
+        }),
+      ),
+    })
+    .optional(),
   trailerFriendly: z.boolean().default(false),
   isAvailable: z.boolean().default(true),
   parkingFee: z.boolean().default(false),
@@ -415,78 +624,191 @@ const chargerInput = z.object({
   parkingFreeMinutes: z.number().int().min(0).max(1440).nullable().optional(),
   parkingPerMinutes: z.number().int().min(1).max(1440).nullable().optional(),
   parkingPerEuro: z.number().min(0).max(1000).nullable().optional(),
-  parkingBlocks: z.array(z.object({ label: z.string().max(80).optional(), afterMinutes: z.number().int().min(0).max(100000), durationMinutes: z.number().int().min(0).max(100000), amount: z.number().min(0).max(100000), currency: z.string().regex(/^[A-Z]{3}$/), repeat: z.boolean().optional() })).max(20).nullable().optional(),
+  parkingBlocks: z
+    .array(
+      z.object({
+        label: z.string().max(80).optional(),
+        afterMinutes: z.number().int().min(0).max(100000),
+        durationMinutes: z.number().int().min(0).max(100000),
+        amount: z.number().min(0).max(100000),
+        currency: z.string().regex(/^[A-Z]{3}$/),
+        repeat: z.boolean().optional(),
+      }),
+    )
+    .max(20)
+    .nullable()
+    .optional(),
   pricePerKwh: z.number().min(0).max(10).nullable().optional(),
   pricePerKwhPeak: z.number().min(0).max(10).nullable().optional(),
   peakHours: z.string().max(120).nullable().optional(),
-  priceBlocks: z.array(z.object({
-    type: z.enum(["kwh", "power"]).optional(),
-    days: z.string().max(40).optional(),
-    from: z.string().max(5).optional(),
-    to: z.string().max(5).optional(),
-    pricePerKwh: z.number().min(0).max(10).optional(),
-    minKw: z.number().min(0).max(1000).optional(),
-    maxKw: z.number().min(0).max(1000).nullable().optional(),
-    pricePerMinute: z.number().min(0).max(100).optional(),
-  }).refine((block) => block.type === "power" ? typeof block.pricePerMinute === "number" : typeof block.pricePerKwh === "number", {
-    message: "Een kWh-blok vereist pricePerKwh; een vermogensblok vereist pricePerMinute.",
-  })).max(24).nullable().optional(),
+  priceBlocks: z
+    .array(
+      z
+        .object({
+          type: z.enum(["kwh", "power"]).optional(),
+          days: z.string().max(40).optional(),
+          from: z.string().max(5).optional(),
+          to: z.string().max(5).optional(),
+          pricePerKwh: z.number().min(0).max(10).optional(),
+          minKw: z.number().min(0).max(1000).optional(),
+          maxKw: z.number().min(0).max(1000).nullable().optional(),
+          pricePerMinute: z.number().min(0).max(100).optional(),
+        })
+        .refine(
+          (block) =>
+            block.type === "power"
+              ? typeof block.pricePerMinute === "number"
+              : typeof block.pricePerKwh === "number",
+          {
+            message: "Een kWh-blok vereist pricePerKwh; een vermogensblok vereist pricePerMinute.",
+          },
+        ),
+    )
+    .max(24)
+    .nullable()
+    .optional(),
   inParkingGarage: z.boolean().default(false),
   province: z.string().max(100).optional(),
   city: z.string().max(100).optional(),
-  status: z.enum(["operational", "construction", "works", "works_closed", "temp_closed", "long_closed", "voting", "plan", "permit", "expanding", "permanent_closed", "unknown"]).default("operational"),
-  stallStates: z.array(z.object({ stall: z.number().int().min(1).max(500), condition: z.enum(["available", "defect", "blocked", "maintenance", "other"]), note: z.string().max(300).optional(), until: z.string().max(40).nullable().optional() })).max(500).optional(),
+  status: z
+    .enum([
+      "operational",
+      "construction",
+      "works",
+      "works_closed",
+      "temp_closed",
+      "long_closed",
+      "voting",
+      "plan",
+      "permit",
+      "expanding",
+      "permanent_closed",
+      "unknown",
+    ])
+    .default("operational"),
+  stallStates: z
+    .array(
+      z.object({
+        stall: z.number().int().min(1).max(500),
+        condition: z.enum(["available", "defect", "blocked", "maintenance", "other"]),
+        note: z.string().max(300).optional(),
+        until: z.string().max(40).nullable().optional(),
+      }),
+    )
+    .max(500)
+    .optional(),
   dataSource: z.enum(["manual", "automatic"]).optional(),
   hidden: z.boolean().optional(),
   photos: z.array(z.string().url().max(1000)).max(20).optional(),
-  voting: z.object({ votes: z.number().int().min(0).optional(), rank: z.number().int().min(0).optional(), url: z.string().max(500).optional() }).optional(),
-  construction: z.object({
-    plannedStalls: z.number().int().min(0).max(500).optional(),
-    version: z.string().max(10).optional(),
-    speedKw: z.number().int().min(0).max(1000).optional(),
-    expectedOpen: z.string().max(40).optional(),
-    expectedOpenMonth: z.string().max(60).optional(),
-    progress: z.enum(["planned", "permit", "groundwork", "cabling", "installing", "testing"]).optional(),
-    steps: z.array(z.string().max(40)).optional(),
-    configs: z.array(z.object({ count: z.number().int().min(1).max(500), version: z.string().min(1).max(10), speedKw: z.number().int().min(1).max(1000) })).optional(),
-    notes: z.string().max(500).optional(),
-    trailerFriendlyStalls: z.number().int().min(0).max(100).optional(),
-    trailerStallsPerSpace: z.number().int().min(1).max(8).optional(),
-  }).default({}),
-  works: z.object({
-    closedStalls: z.number().int().min(0).max(500).optional(),
-    reason: z.string().max(300).optional(),
-    expectedEnd: z.string().max(40).optional(),
-    notes: z.string().max(500).optional(),
-    closedConfigs: z.array(z.object({ count: z.number().int().min(1).max(500), version: z.string().min(1).max(10), speedKw: z.number().int().min(1).max(1000) })).optional(),
-    openConfigs: z.array(z.object({ count: z.number().int().min(1).max(500), version: z.string().min(1).max(10), speedKw: z.number().int().min(1).max(1000) })).optional(),
-  }).default({}),
-  closure: z.object({
-    reason: z.string().max(300).optional(),
-    from: z.string().max(40).optional(),
-    until: z.string().max(40).optional(),
-    notes: z.string().max(500).optional(),
-  }).default({}),
+  voting: z
+    .object({
+      votes: z.number().int().min(0).optional(),
+      rank: z.number().int().min(0).optional(),
+      url: z.string().max(500).optional(),
+    })
+    .optional(),
+  construction: z
+    .object({
+      plannedStalls: z.number().int().min(0).max(500).optional(),
+      version: z.string().max(10).optional(),
+      speedKw: z.number().int().min(0).max(1000).optional(),
+      expectedOpen: z.string().max(40).optional(),
+      expectedOpenMonth: z.string().max(60).optional(),
+      progress: z
+        .enum(["planned", "permit", "groundwork", "cabling", "installing", "testing"])
+        .optional(),
+      steps: z.array(z.string().max(40)).optional(),
+      configs: z
+        .array(
+          z.object({
+            count: z.number().int().min(1).max(500),
+            version: z.string().min(1).max(10),
+            speedKw: z.number().int().min(1).max(1000),
+          }),
+        )
+        .optional(),
+      notes: z.string().max(500).optional(),
+      trailerFriendlyStalls: z.number().int().min(0).max(100).optional(),
+      trailerStallsPerSpace: z.number().int().min(1).max(8).optional(),
+    })
+    .default({}),
+  works: z
+    .object({
+      closedStalls: z.number().int().min(0).max(500).optional(),
+      reason: z.string().max(300).optional(),
+      expectedEnd: z.string().max(40).optional(),
+      notes: z.string().max(500).optional(),
+      closedConfigs: z
+        .array(
+          z.object({
+            count: z.number().int().min(1).max(500),
+            version: z.string().min(1).max(10),
+            speedKw: z.number().int().min(1).max(1000),
+          }),
+        )
+        .optional(),
+      openConfigs: z
+        .array(
+          z.object({
+            count: z.number().int().min(1).max(500),
+            version: z.string().min(1).max(10),
+            speedKw: z.number().int().min(1).max(1000),
+          }),
+        )
+        .optional(),
+    })
+    .default({}),
+  closure: z
+    .object({
+      reason: z.string().max(300).optional(),
+      from: z.string().max(40).optional(),
+      until: z.string().max(40).optional(),
+      notes: z.string().max(500).optional(),
+    })
+    .default({}),
   ownerId: z.string().uuid().nullable().optional(),
   lowSpeed: z.boolean().default(false),
   published: z.boolean().default(true),
   notes: z.string().max(1000).nullable().optional(),
   reopenAt: z.string().nullable().optional(),
-  plannedUpgrade: z.object({
-    label: z.string().max(120).optional(),
-    fromConfigs: z.array(z.object({ count: z.number().int().min(1).max(500), version: z.string().min(1).max(10), speedKw: z.number().int().min(1).max(1000) })).optional(),
-    toConfigs: z.array(z.object({ count: z.number().int().min(1).max(500), version: z.string().min(1).max(10), speedKw: z.number().int().min(1).max(1000) })).optional(),
-    expected: z.string().max(60).optional(),
-  }).default({}),
+  plannedUpgrade: z
+    .object({
+      label: z.string().max(120).optional(),
+      fromConfigs: z
+        .array(
+          z.object({
+            count: z.number().int().min(1).max(500),
+            version: z.string().min(1).max(10),
+            speedKw: z.number().int().min(1).max(1000),
+          }),
+        )
+        .optional(),
+      toConfigs: z
+        .array(
+          z.object({
+            count: z.number().int().min(1).max(500),
+            version: z.string().min(1).max(10),
+            speedKw: z.number().int().min(1).max(1000),
+          }),
+        )
+        .optional(),
+      expected: z.string().max(60).optional(),
+    })
+    .default({}),
 });
-
-
 
 async function getD1AdminSetting(action: string): Promise<boolean> {
   const { getD1 } = await import("./d1.server");
-  const row = await getD1().prepare("SELECT details FROM admin_audit_log WHERE action=? ORDER BY created_at DESC LIMIT 1").bind(action).first<{details:string}>();
+  const row = await getD1()
+    .prepare("SELECT details FROM admin_audit_log WHERE action=? ORDER BY created_at DESC LIMIT 1")
+    .bind(action)
+    .first<{ details: string }>();
   if (!row?.details) return false;
-  try { return JSON.parse(row.details).enabled === true; } catch { return false; }
+  try {
+    return JSON.parse(row.details).enabled === true;
+  } catch {
+    return false;
+  }
 }
 async function setD1AdminSetting(action: string, enabled: boolean) {
   const { getCurrentD1User } = await import("./auth-d1.server");
@@ -494,20 +816,28 @@ async function setD1AdminSetting(action: string, enabled: boolean) {
   if (!user) throw new Error("Je bent niet ingelogd.");
   if (!user.is_admin) throw new Error("Alleen een beheerder kan deze instelling wijzigen.");
   const { getD1 } = await import("./d1.server");
-  await getD1().prepare("INSERT INTO admin_audit_log (id,user_id,action,target_count,details) VALUES (?,?,?,?,?)")
-    .bind(crypto.randomUUID(), user.id, action, 0, JSON.stringify({enabled})).run();
-  return {enabled};
+  await getD1()
+    .prepare(
+      "INSERT INTO admin_audit_log (id,user_id,action,target_count,details) VALUES (?,?,?,?,?)",
+    )
+    .bind(crypto.randomUUID(), user.id, action, 0, JSON.stringify({ enabled }))
+    .run();
+  return { enabled };
 }
 
-export const getWinterSportsMode = createServerFn({ method: "GET" }).handler(async () => getD1AdminSetting("winter_sports_mode"));
+export const getWinterSportsMode = createServerFn({ method: "GET" }).handler(async () =>
+  getD1AdminSetting("winter_sports_mode"),
+);
 export const setWinterSportsMode = createServerFn({ method: "POST" })
-  .inputValidator((input: unknown) => z.object({enabled:z.boolean()}).parse(input))
-  .handler(async ({data}) => setD1AdminSetting("winter_sports_mode",data.enabled));
+  .inputValidator((input: unknown) => z.object({ enabled: z.boolean() }).parse(input))
+  .handler(async ({ data }) => setD1AdminSetting("winter_sports_mode", data.enabled));
 
-export const getHolidayPeriodMode = createServerFn({ method: "GET" }).handler(async () => getD1AdminSetting("holiday_period_mode"));
+export const getHolidayPeriodMode = createServerFn({ method: "GET" }).handler(async () =>
+  getD1AdminSetting("holiday_period_mode"),
+);
 export const setHolidayPeriodMode = createServerFn({ method: "POST" })
-  .inputValidator((input: unknown) => z.object({enabled:z.boolean()}).parse(input))
-  .handler(async ({data}) => setD1AdminSetting("holiday_period_mode",data.enabled));
+  .inputValidator((input: unknown) => z.object({ enabled: z.boolean() }).parse(input))
+  .handler(async ({ data }) => setD1AdminSetting("holiday_period_mode", data.enabled));
 
 export type RouteFeatureSettings = {
   selfRouteEnabled: boolean;
@@ -521,44 +851,61 @@ const routeFeatureActions = {
   cheapestRouteEnabled: "route_feature_cheapest_route",
 } as const;
 
-export const getRouteFeatureSettings = createServerFn({ method: "GET" }).handler(async (): Promise<RouteFeatureSettings> => {
-  const { getD1 } = await import("./d1.server");
-  const rows = await getD1().prepare(
-    "SELECT action,details FROM admin_audit_log WHERE action IN (?,?,?) ORDER BY created_at DESC, rowid DESC"
-  ).bind(...Object.values(routeFeatureActions)).all<{action:string;details:string}>();
-  const result: RouteFeatureSettings = {
-    selfRouteEnabled: true,
-    trafficFilesEnabled: true,
-    cheapestRouteEnabled: false,
-  };
-  const seen = new Set<string>();
-  for (const row of rows.results ?? []) {
-    if (seen.has(row.action)) continue;
-    seen.add(row.action);
-    try {
-      const enabled = JSON.parse(row.details ?? "{}").enabled === true;
-      if (row.action === routeFeatureActions.selfRouteEnabled) result.selfRouteEnabled = enabled;
-      if (row.action === routeFeatureActions.trafficFilesEnabled) result.trafficFilesEnabled = enabled;
-      if (row.action === routeFeatureActions.cheapestRouteEnabled) result.cheapestRouteEnabled = enabled;
-    } catch { /* keep safe default */ }
-  }
-  return result;
-});
+export const getRouteFeatureSettings = createServerFn({ method: "GET" }).handler(
+  async (): Promise<RouteFeatureSettings> => {
+    const { getD1 } = await import("./d1.server");
+    const rows = await getD1()
+      .prepare(
+        "SELECT action,details FROM admin_audit_log WHERE action IN (?,?,?) ORDER BY created_at DESC, rowid DESC",
+      )
+      .bind(...Object.values(routeFeatureActions))
+      .all<{ action: string; details: string }>();
+    const result: RouteFeatureSettings = {
+      selfRouteEnabled: true,
+      trafficFilesEnabled: true,
+      cheapestRouteEnabled: false,
+    };
+    const seen = new Set<string>();
+    for (const row of rows.results ?? []) {
+      if (seen.has(row.action)) continue;
+      seen.add(row.action);
+      try {
+        const enabled = JSON.parse(row.details ?? "{}").enabled === true;
+        if (row.action === routeFeatureActions.selfRouteEnabled) result.selfRouteEnabled = enabled;
+        if (row.action === routeFeatureActions.trafficFilesEnabled)
+          result.trafficFilesEnabled = enabled;
+        if (row.action === routeFeatureActions.cheapestRouteEnabled)
+          result.cheapestRouteEnabled = enabled;
+      } catch {
+        /* keep safe default */
+      }
+    }
+    return result;
+  },
+);
 
 export const setRouteFeatureSetting = createServerFn({ method: "POST" })
-  .inputValidator((input: unknown) => z.object({
-    feature: z.enum(["selfRouteEnabled","trafficFilesEnabled","cheapestRouteEnabled"]),
-    enabled: z.boolean(),
-  }).parse(input))
-  .handler(async ({data}) => {
+  .inputValidator((input: unknown) =>
+    z
+      .object({
+        feature: z.enum(["selfRouteEnabled", "trafficFilesEnabled", "cheapestRouteEnabled"]),
+        enabled: z.boolean(),
+      })
+      .parse(input),
+  )
+  .handler(async ({ data }) => {
     const { getCurrentD1User } = await import("./auth-d1.server");
     const user = await getCurrentD1User();
     if (!user?.is_admin) throw new Error("Alleen een beheerder kan routefuncties wijzigen.");
     const { getD1 } = await import("./d1.server");
     const action = routeFeatureActions[data.feature];
-    await getD1().prepare("INSERT INTO admin_audit_log (id,user_id,action,target_count,details) VALUES (?,?,?,?,?)")
-      .bind(crypto.randomUUID(), user.id, action, 0, JSON.stringify({enabled:data.enabled})).run();
-    return { feature:data.feature, enabled:data.enabled };
+    await getD1()
+      .prepare(
+        "INSERT INTO admin_audit_log (id,user_id,action,target_count,details) VALUES (?,?,?,?,?)",
+      )
+      .bind(crypto.randomUUID(), user.id, action, 0, JSON.stringify({ enabled: data.enabled }))
+      .run();
+    return { feature: data.feature, enabled: data.enabled };
   });
 
 export const upsertSupercharger = createServerFn({ method: "POST" })
@@ -577,11 +924,22 @@ export const upsertSupercharger = createServerFn({ method: "POST" })
       lng: data.lng,
       country: data.country,
       total_stalls: getTotalStallsFromConfigs(configs) ?? data.totalStalls ?? null,
-      stall_types: configs.map((config) => config.count + "x" + config.version + " " + config.speedKw + "kW").join(" - ") || data.stallTypes || null,
+      stall_types:
+        configs
+          .map((config) => config.count + "x" + config.version + " " + config.speedKw + "kW")
+          .join(" - ") ||
+        data.stallTypes ||
+        null,
       max_speed_kw: getMaxSpeedFromConfigs(configs) ?? data.maxSpeedKw ?? null,
-      versions: JSON.stringify(getVersionsFromConfigs(configs).length > 0 ? getVersionsFromConfigs(configs) : data.versions),
+      versions: JSON.stringify(
+        getVersionsFromConfigs(configs).length > 0
+          ? getVersionsFromConfigs(configs)
+          : data.versions,
+      ),
       charger_configs: JSON.stringify(configs),
-      opening_hours: JSON.stringify(normalizeOpeningHours(data.openingHours, data.openingTime, data.closingTime)),
+      opening_hours: JSON.stringify(
+        normalizeOpeningHours(data.openingHours, data.openingTime, data.closingTime),
+      ),
       opening_time: data.openingTime || null,
       closing_time: data.closingTime || null,
       trailer_friendly: data.trailerFriendly ? 1 : 0,
@@ -614,11 +972,33 @@ export const upsertSupercharger = createServerFn({ method: "POST" })
       ...(data.voting ? { voting: JSON.stringify(data.voting) } : {}),
     };
     const columns = Object.keys(payload);
-    const updates = columns.filter((key) => key !== "id").map((key) => key + "=excluded." + key).join(",");
-    await getD1().prepare("INSERT INTO superchargers (" + columns.join(",") + ") VALUES (" + columns.map(() => "?").join(",") + ") ON CONFLICT(id) DO UPDATE SET " + updates)
-      .bind(...Object.values(payload)).run();
-    await getD1().prepare("INSERT INTO admin_audit_log (id,user_id,action,target_count,details) VALUES (?,?,?,?,?)")
-      .bind(crypto.randomUUID(), user.id, "supercharger_upsert", 1, JSON.stringify({id,name:data.name})).run();
+    const updates = columns
+      .filter((key) => key !== "id")
+      .map((key) => key + "=excluded." + key)
+      .join(",");
+    await getD1()
+      .prepare(
+        "INSERT INTO superchargers (" +
+          columns.join(",") +
+          ") VALUES (" +
+          columns.map(() => "?").join(",") +
+          ") ON CONFLICT(id) DO UPDATE SET " +
+          updates,
+      )
+      .bind(...Object.values(payload))
+      .run();
+    await getD1()
+      .prepare(
+        "INSERT INTO admin_audit_log (id,user_id,action,target_count,details) VALUES (?,?,?,?,?)",
+      )
+      .bind(
+        crypto.randomUUID(),
+        user.id,
+        "supercharger_upsert",
+        1,
+        JSON.stringify({ id, name: data.name }),
+      )
+      .run();
     return { id };
   });
 
@@ -629,15 +1009,27 @@ export const deleteSupercharger = createServerFn({ method: "POST" })
     const user = await getCurrentD1User();
     if (!user?.is_admin) throw new Error("Alleen een beheerder kan Superchargers verwijderen.");
     const { getD1 } = await import("./d1.server");
-    const result = await getD1().prepare("DELETE FROM superchargers WHERE id=?").bind(data.id).run();
+    const result = await getD1()
+      .prepare("DELETE FROM superchargers WHERE id=?")
+      .bind(data.id)
+      .run();
     if (!result.meta?.changes) throw new Error("Supercharger niet gevonden.");
-    await getD1().prepare("INSERT INTO admin_audit_log (id,user_id,action,target_count,details) VALUES (?,?,?,?,?)")
-      .bind(crypto.randomUUID(), user.id, "supercharger_delete", 1, JSON.stringify({id:data.id})).run();
+    await getD1()
+      .prepare(
+        "INSERT INTO admin_audit_log (id,user_id,action,target_count,details) VALUES (?,?,?,?,?)",
+      )
+      .bind(crypto.randomUUID(), user.id, "supercharger_delete", 1, JSON.stringify({ id: data.id }))
+      .run();
     return { ok: true };
   });
 
 export const refreshAvailability = createServerFn({ method: "POST" })
-  .inputValidator((input: unknown) => z.object({}).optional().parse(input ?? {}))
+  .inputValidator((input: unknown) =>
+    z
+      .object({})
+      .optional()
+      .parse(input ?? {}),
+  )
   .handler(async () => {
     return {
       updated: 0,
@@ -649,87 +1041,263 @@ export const refreshAvailability = createServerFn({ method: "POST" })
     };
   });
 
-
 export const SITE_FEATURES = [
-  { id:"map", category:"Kaart", name:"Superchargerkaart", description:"De interactieve kaart met laadlocaties." },
-  { id:"map_filters", category:"Kaart", name:"Kaartfilters", description:"Filteren op locatie, vermogen, voorzieningen en beschikbaarheid." },
-  { id:"charger_details", category:"Kaart", name:"Supercharger-details", description:"Locatiegegevens, tarieven en laadstatus bekijken." },
-  { id:"favorites", category:"Kaart", name:"Favoriete Superchargers", description:"Locaties als favoriet opslaan." },
-  { id:"route_calculation", category:"Routes", name:"Routeberekening", description:"Routes berekenen naar een bestemming." },
-  { id:"self_route", category:"Routes", name:"Zelf route maken", description:"Zelf laadstops en routepunten samenstellen." },
-  { id:"traffic_files", category:"Routes", name:"Files meenemen in routeberekening", description:"Verkeersvertraging op de route meenemen." },
-  { id:"toll", category:"Routes", name:"Tolgeld berekenen", description:"Tolramingen meenemen in routekosten." },
-  { id:"cheapest_route", category:"Routes", name:"Goedkoopste route", description:"Routes vergelijken op totale kosten." },
-  { id:"saved_routes", category:"Routes", name:"Routes opslaan", description:"Eigen routes bewaren en opnieuw openen." },
-  { id:"route_sharing", category:"Routes", name:"Routes delen", description:"Routes delen of naar een Tesla sturen." },
-  { id:"ferries", category:"Routes", name:"Veerboten", description:"Veerbootverbindingen in routes verwerken." },
-  { id:"charging_stops", category:"Laden", name:"Laadstops en laadplanning", description:"Laadstops en laadduur berekenen." },
-  { id:"live_availability", category:"Laden", name:"Beschikbaarheid laadplekken", description:"Beschikbare en bezette laadplekken tonen." },
-  { id:"charging_prices", category:"Laden", name:"Laadprijzen", description:"kWh- en minuutprijzen tonen." },
-  { id:"price_comparison", category:"Laden", name:"Prijsvergelijking", description:"Laadtarieven vergelijken." },
-  { id:"parking_costs", category:"Laden", name:"Parkeerkosten", description:"Parkeertarieven berekenen." },
-  { id:"vehicle_selection", category:"Voertuigen", name:"Voertuigselectie", description:"Tesla-model, uitvoering en bouwjaar kiezen." },
-  { id:"vehicle_specs", category:"Voertuigen", name:"Voertuigspecificaties", description:"Accu-, verbruiks- en bereikgegevens tonen." },
-  { id:"multiple_vehicles", category:"Voertuigen", name:"Meerdere voertuigen", description:"Meerdere auto's beheren." },
-  { id:"discover", category:"Ontdekken", name:"Ontdekken", description:"Ontdekpagina en bijbehorende functies." },
-  { id:"charger_compare", category:"Ontdekken", name:"Superchargers vergelijken", description:"Laadlocaties naast elkaar vergelijken." },
-  { id:"charger_reports", category:"Overige functies", name:"Fout melden", description:"Fouten en wijzigingen melden." },
-  { id:"notifications", category:"Meldingen", name:"Meldingen", description:"Meldingen en waarschuwingen ontvangen." },
-  { id:"admin_chat", category:"Meldingen", name:"Chat met admin", description:"Berichten met de beheerder uitwisselen." },
-  { id:"account_profile", category:"Gebruikers", name:"Profielinstellingen", description:"Naam, profielfoto en persoonlijke voorkeuren." },
-  { id:"account_settings", category:"Gebruikers", name:"Accountinstellingen", description:"Persoonlijke accountinstellingen beheren." },
-  { id:"language", category:"Gebruikers", name:"Taalkeuze", description:"De taal van de applicatie wijzigen." },
-  { id:"map_theme", category:"Gebruikers", name:"Kaartthema", description:"Licht en donker kaartthema kiezen." },
+  {
+    id: "map",
+    category: "Kaart",
+    name: "Superchargerkaart",
+    description: "De interactieve kaart met laadlocaties.",
+  },
+  {
+    id: "map_filters",
+    category: "Kaart",
+    name: "Kaartfilters",
+    description: "Filteren op locatie, vermogen, voorzieningen en beschikbaarheid.",
+  },
+  {
+    id: "charger_details",
+    category: "Kaart",
+    name: "Supercharger-details",
+    description: "Locatiegegevens, tarieven en laadstatus bekijken.",
+  },
+  {
+    id: "favorites",
+    category: "Kaart",
+    name: "Favoriete Superchargers",
+    description: "Locaties als favoriet opslaan.",
+  },
+  {
+    id: "route_calculation",
+    category: "Routes",
+    name: "Routeberekening",
+    description: "Routes berekenen naar een bestemming.",
+  },
+  {
+    id: "self_route",
+    category: "Routes",
+    name: "Zelf route maken",
+    description: "Zelf laadstops en routepunten samenstellen.",
+  },
+  {
+    id: "traffic_files",
+    category: "Routes",
+    name: "Files meenemen in routeberekening",
+    description: "Verkeersvertraging op de route meenemen.",
+  },
+  {
+    id: "toll",
+    category: "Routes",
+    name: "Tolgeld berekenen",
+    description: "Tolramingen meenemen in routekosten.",
+  },
+  {
+    id: "cheapest_route",
+    category: "Routes",
+    name: "Goedkoopste route",
+    description: "Routes vergelijken op totale kosten.",
+  },
+  {
+    id: "saved_routes",
+    category: "Routes",
+    name: "Routes opslaan",
+    description: "Eigen routes bewaren en opnieuw openen.",
+  },
+  {
+    id: "route_sharing",
+    category: "Routes",
+    name: "Routes delen",
+    description: "Routes delen of naar een Tesla sturen.",
+  },
+  {
+    id: "ferries",
+    category: "Routes",
+    name: "Veerboten",
+    description: "Veerbootverbindingen in routes verwerken.",
+  },
+  {
+    id: "charging_stops",
+    category: "Laden",
+    name: "Laadstops en laadplanning",
+    description: "Laadstops en laadduur berekenen.",
+  },
+  {
+    id: "live_availability",
+    category: "Laden",
+    name: "Beschikbaarheid laadplekken",
+    description: "Beschikbare en bezette laadplekken tonen.",
+  },
+  {
+    id: "charging_prices",
+    category: "Laden",
+    name: "Laadprijzen",
+    description: "kWh- en minuutprijzen tonen.",
+  },
+  {
+    id: "price_comparison",
+    category: "Laden",
+    name: "Prijsvergelijking",
+    description: "Laadtarieven vergelijken.",
+  },
+  {
+    id: "parking_costs",
+    category: "Laden",
+    name: "Parkeerkosten",
+    description: "Parkeertarieven berekenen.",
+  },
+  {
+    id: "vehicle_selection",
+    category: "Voertuigen",
+    name: "Voertuigselectie",
+    description: "Tesla-model, uitvoering en bouwjaar kiezen.",
+  },
+  {
+    id: "vehicle_specs",
+    category: "Voertuigen",
+    name: "Voertuigspecificaties",
+    description: "Accu-, verbruiks- en bereikgegevens tonen.",
+  },
+  {
+    id: "multiple_vehicles",
+    category: "Voertuigen",
+    name: "Meerdere voertuigen",
+    description: "Meerdere auto's beheren.",
+  },
+  {
+    id: "discover",
+    category: "Ontdekken",
+    name: "Ontdekken",
+    description: "Ontdekpagina en bijbehorende functies.",
+  },
+  {
+    id: "charger_compare",
+    category: "Ontdekken",
+    name: "Superchargers vergelijken",
+    description: "Laadlocaties naast elkaar vergelijken.",
+  },
+  {
+    id: "charger_reports",
+    category: "Overige functies",
+    name: "Fout melden",
+    description: "Fouten en wijzigingen melden.",
+  },
+  {
+    id: "notifications",
+    category: "Meldingen",
+    name: "Meldingen",
+    description: "Meldingen en waarschuwingen ontvangen.",
+  },
+  {
+    id: "admin_chat",
+    category: "Meldingen",
+    name: "Chat met admin",
+    description: "Berichten met de beheerder uitwisselen.",
+  },
+  {
+    id: "account_profile",
+    category: "Gebruikers",
+    name: "Profielinstellingen",
+    description: "Naam, profielfoto en persoonlijke voorkeuren.",
+  },
+  {
+    id: "account_settings",
+    category: "Gebruikers",
+    name: "Accountinstellingen",
+    description: "Persoonlijke accountinstellingen beheren.",
+  },
+  {
+    id: "language",
+    category: "Gebruikers",
+    name: "Taalkeuze",
+    description: "De taal van de applicatie wijzigen.",
+  },
+  {
+    id: "map_theme",
+    category: "Gebruikers",
+    name: "Kaartthema",
+    description: "Licht en donker kaartthema kiezen.",
+  },
 ] as const;
 
-export type SiteFeatureId = typeof SITE_FEATURES[number]["id"];
+export type SiteFeatureId = (typeof SITE_FEATURES)[number]["id"];
 export type SiteFeatureState = { enabled: boolean; reason: string };
 export type SiteFeatureSettings = Record<SiteFeatureId, SiteFeatureState>;
 
 const siteFeatureAction = (id: SiteFeatureId) => "site_feature_" + id;
 
-export const getSiteFeatureSettings = createServerFn({ method: "GET" }).handler(async (): Promise<SiteFeatureSettings> => {
-  const { getD1 } = await import("./d1.server");
-  const ids = SITE_FEATURES.map((feature) => feature.id);
-  const rows = await getD1().prepare(
-    "SELECT action,details FROM admin_audit_log WHERE action IN (" + ids.map(() => "?").join(",") + ") ORDER BY created_at DESC,rowid DESC"
-  ).bind(...ids.map(siteFeatureAction)).all<{action:string;details:string}>();
-  const result = Object.fromEntries(SITE_FEATURES.map((feature) => [feature.id,{enabled:feature.id !== "cheapest_route",reason:""}])) as SiteFeatureSettings;
-  const seen = new Set<string>();
-  for (const row of rows.results ?? []) {
-    if (seen.has(row.action)) continue;
-    seen.add(row.action);
-    const id = ids.find((candidate) => siteFeatureAction(candidate) === row.action);
-    if (!id) continue;
-    try {
-      const details = JSON.parse(row.details ?? "{}");
-      result[id] = { enabled: details.enabled !== false, reason: typeof details.reason === "string" ? details.reason : "" };
-    } catch { /* retain defaults */ }
-  }
-  return result;
-});
+export const getSiteFeatureSettings = createServerFn({ method: "GET" }).handler(
+  async (): Promise<SiteFeatureSettings> => {
+    const { getD1 } = await import("./d1.server");
+    const ids = SITE_FEATURES.map((feature) => feature.id);
+    const rows = await getD1()
+      .prepare(
+        "SELECT action,details FROM admin_audit_log WHERE action IN (" +
+          ids.map(() => "?").join(",") +
+          ") ORDER BY created_at DESC,rowid DESC",
+      )
+      .bind(...ids.map(siteFeatureAction))
+      .all<{ action: string; details: string }>();
+    const result = Object.fromEntries(
+      SITE_FEATURES.map((feature) => [
+        feature.id,
+        { enabled: feature.id !== "cheapest_route", reason: "" },
+      ]),
+    ) as SiteFeatureSettings;
+    const seen = new Set<string>();
+    for (const row of rows.results ?? []) {
+      if (seen.has(row.action)) continue;
+      seen.add(row.action);
+      const id = ids.find((candidate) => siteFeatureAction(candidate) === row.action);
+      if (!id) continue;
+      try {
+        const details = JSON.parse(row.details ?? "{}");
+        result[id] = {
+          enabled: details.enabled !== false,
+          reason: typeof details.reason === "string" ? details.reason : "",
+        };
+      } catch {
+        /* retain defaults */
+      }
+    }
+    return result;
+  },
+);
 
 export const setSiteFeatureSetting = createServerFn({ method: "POST" })
-  .inputValidator((input: unknown) => z.object({
-    feature: z.enum(SITE_FEATURES.map((feature) => feature.id) as [SiteFeatureId,...SiteFeatureId[]]),
-    enabled: z.boolean(),
-    reason: z.string().max(500).default(""),
-  }).parse(input))
-  .handler(async ({data}) => {
+  .inputValidator((input: unknown) =>
+    z
+      .object({
+        feature: z.enum(
+          SITE_FEATURES.map((feature) => feature.id) as [SiteFeatureId, ...SiteFeatureId[]],
+        ),
+        enabled: z.boolean(),
+        reason: z.string().max(500).default(""),
+      })
+      .parse(input),
+  )
+  .handler(async ({ data }) => {
     const { getCurrentD1User } = await import("./auth-d1.server");
     const user = await getCurrentD1User();
     if (!user?.is_admin) throw new Error("Alleen een beheerder kan functies wijzigen.");
     const { getD1 } = await import("./d1.server");
-    const details = JSON.stringify({enabled:data.enabled,reason:data.reason.trim()});
-    await getD1().prepare("INSERT INTO admin_audit_log (id,user_id,action,target_count,details) VALUES (?,?,?,?,?)")
-      .bind(crypto.randomUUID(),user.id,siteFeatureAction(data.feature),0,details).run();
-    const legacyAction: Partial<Record<SiteFeatureId,string>> = {
+    const details = JSON.stringify({ enabled: data.enabled, reason: data.reason.trim() });
+    await getD1()
+      .prepare(
+        "INSERT INTO admin_audit_log (id,user_id,action,target_count,details) VALUES (?,?,?,?,?)",
+      )
+      .bind(crypto.randomUUID(), user.id, siteFeatureAction(data.feature), 0, details)
+      .run();
+    const legacyAction: Partial<Record<SiteFeatureId, string>> = {
       self_route: "route_feature_self_route",
       traffic_files: "route_feature_traffic_files",
       cheapest_route: "route_feature_cheapest_route",
     };
     const legacy = legacyAction[data.feature];
-    if (legacy) await getD1().prepare("INSERT INTO admin_audit_log (id,user_id,action,target_count,details) VALUES (?,?,?,?,?)")
-      .bind(crypto.randomUUID(),user.id,legacy,0,details).run();
-    return { feature:data.feature, enabled:data.enabled, reason:data.reason.trim() };
+    if (legacy)
+      await getD1()
+        .prepare(
+          "INSERT INTO admin_audit_log (id,user_id,action,target_count,details) VALUES (?,?,?,?,?)",
+        )
+        .bind(crypto.randomUUID(), user.id, legacy, 0, details)
+        .run();
+    return { feature: data.feature, enabled: data.enabled, reason: data.reason.trim() };
   });

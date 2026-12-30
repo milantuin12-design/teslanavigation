@@ -1,7 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { getLanguageTranslations, getEnabledLanguages } from "@/lib/translate.functions";
 import { translateTexts } from "@/lib/translate.functions";
-import { DEFAULT_LANGUAGE, FALLBACK_LANGUAGES, getStoredLanguage, setStoredLanguage, type AppLanguage } from "@/lib/i18n";
+import {
+  DEFAULT_LANGUAGE,
+  FALLBACK_LANGUAGES,
+  getStoredLanguage,
+  setStoredLanguage,
+  type AppLanguage,
+} from "@/lib/i18n";
 import { Globe } from "lucide-react";
 
 const CACHE_PREFIX = "tn-i18n-v3-";
@@ -18,10 +24,18 @@ export function changeLanguage(code: string) {
 }
 
 function loadCache(lang: string): Record<string, string> {
-  try { return JSON.parse(localStorage.getItem(CACHE_PREFIX + lang) || "{}"); } catch { return {}; }
+  try {
+    return JSON.parse(localStorage.getItem(CACHE_PREFIX + lang) || "{}");
+  } catch {
+    return {};
+  }
 }
 function saveCache(lang: string, map: Record<string, string>) {
-  try { localStorage.setItem(CACHE_PREFIX + lang, JSON.stringify(map)); } catch { /* vol */ }
+  try {
+    localStorage.setItem(CACHE_PREFIX + lang, JSON.stringify(map));
+  } catch {
+    /* vol */
+  }
 }
 
 /** Vertaalt alle zichtbare teksten in de app naar de gekozen taal (Nederlands = origineel). */
@@ -35,7 +49,9 @@ export function LanguageProvider() {
     setLang(stored);
     const fn = (l: string) => setLang(l);
     listeners.add(fn);
-    return () => { listeners.delete(fn); };
+    return () => {
+      listeners.delete(fn);
+    };
   }, []);
 
   useEffect(() => {
@@ -46,9 +62,15 @@ export function LanguageProvider() {
 
     let map = loadCache(lang);
     // Admin-aanpassingen ophalen (overschrijven cache)
-    void getLanguageTranslations({ data: { lang } }).then((translations) => {
-      if (Object.keys(translations).length) { Object.assign(map, translations); saveCache(lang, map); apply(document.body); }
-    }).catch(() => {});
+    void getLanguageTranslations({ data: { lang } })
+      .then((translations) => {
+        if (Object.keys(translations).length) {
+          Object.assign(map, translations);
+          saveCache(lang, map);
+          apply(document.body);
+        }
+      })
+      .catch(() => {});
 
     const pending = new Set<string>();
     // Ontbrekende vertalingen alleen voor deze sessie onthouden. Sla nooit
@@ -71,7 +93,9 @@ export function LanguageProvider() {
         }
         saveCache(lang, map);
         apply(document.body);
-      } catch { batch.forEach((t) => missing.add(t)); }
+      } catch {
+        batch.forEach((t) => missing.add(t));
+      }
       busy = false;
       if (pending.size) timer = setTimeout(flush, 300);
     };
@@ -89,7 +113,10 @@ export function LanguageProvider() {
       const key = src.trim();
       if (key.length < 2 || !/[a-zA-Z]/.test(key)) return;
       const tr = map[key];
-      if (tr === undefined) { if (!missing.has(key)) pending.add(key); return; }
+      if (tr === undefined) {
+        if (!missing.has(key)) pending.add(key);
+        return;
+      }
       const next = src.replace(key, tr);
       if (node.nodeValue !== next) node.nodeValue = next;
     };
@@ -101,35 +128,55 @@ export function LanguageProvider() {
         if (!v) continue;
         const srcAttr = `data-i18n-${attr}`;
         let src = el.getAttribute(srcAttr);
-        if (!src || (v !== src && v !== map[src])) { src = v; el.setAttribute(srcAttr, v); }
+        if (!src || (v !== src && v !== map[src])) {
+          src = v;
+          el.setAttribute(srcAttr, v);
+        }
         const tr = map[src.trim()];
-        if (tr === undefined) { if (/[a-zA-Z]/.test(src) && !missing.has(src.trim())) pending.add(src.trim()); }
-        else if (v !== tr) el.setAttribute(attr, tr);
+        if (tr === undefined) {
+          if (/[a-zA-Z]/.test(src) && !missing.has(src.trim())) pending.add(src.trim());
+        } else if (v !== tr) el.setAttribute(attr, tr);
       }
     };
 
     function apply(root: Node) {
-      if (root.nodeType === Node.TEXT_NODE) { translateNode(root as Text); }
-      else if (root.nodeType === Node.ELEMENT_NODE) {
+      if (root.nodeType === Node.TEXT_NODE) {
+        translateNode(root as Text);
+      } else if (root.nodeType === Node.ELEMENT_NODE) {
         const el = root as Element;
-        if (SKIP.has(el.tagName.toUpperCase()) || el.closest("[data-no-translate],.leaflet-tile-pane")) return;
+        if (
+          SKIP.has(el.tagName.toUpperCase()) ||
+          el.closest("[data-no-translate],.leaflet-tile-pane")
+        )
+          return;
         translateAttr(el);
-        const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT, {
-          acceptNode: (n) => {
-            if (n.nodeType !== Node.ELEMENT_NODE) return NodeFilter.FILTER_ACCEPT;
-            const child = n as Element;
-            return SKIP.has(child.tagName.toUpperCase()) || child.hasAttribute("data-no-translate") || child.closest("[data-no-translate],.leaflet-tile-pane")
-              ? NodeFilter.FILTER_REJECT
-              : NodeFilter.FILTER_ACCEPT;
+        const walker = document.createTreeWalker(
+          el,
+          NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT,
+          {
+            acceptNode: (n) => {
+              if (n.nodeType !== Node.ELEMENT_NODE) return NodeFilter.FILTER_ACCEPT;
+              const child = n as Element;
+              return SKIP.has(child.tagName.toUpperCase()) ||
+                child.hasAttribute("data-no-translate") ||
+                child.closest("[data-no-translate],.leaflet-tile-pane")
+                ? NodeFilter.FILTER_REJECT
+                : NodeFilter.FILTER_ACCEPT;
+            },
           },
-        });
+        );
         let n: Node | null = walker.nextNode();
         while (n) {
-          if (n.nodeType === Node.TEXT_NODE) translateNode(n as Text); else translateAttr(n as Element);
+          if (n.nodeType === Node.TEXT_NODE) translateNode(n as Text);
+          else translateAttr(n as Element);
           n = walker.nextNode();
         }
       }
-      if (pending.size && !timer) timer = setTimeout(() => { timer = null; flush(); }, 250);
+      if (pending.size && !timer)
+        timer = setTimeout(() => {
+          timer = null;
+          flush();
+        }, 250);
     }
 
     apply(document.body);
@@ -140,8 +187,17 @@ export function LanguageProvider() {
         else m.addedNodes.forEach((n) => apply(n));
       }
     });
-    obs.observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["placeholder", "title", "aria-label"] });
-    return () => { obs.disconnect(); if (timer) clearTimeout(timer); };
+    obs.observe(document.body, {
+      subtree: true,
+      childList: true,
+      characterData: true,
+      attributes: true,
+      attributeFilter: ["placeholder", "title", "aria-label"],
+    });
+    return () => {
+      obs.disconnect();
+      if (timer) clearTimeout(timer);
+    };
   }, [lang]);
 
   return null;
@@ -155,16 +211,43 @@ export function LanguageSwitcher() {
     setLang(getStoredLanguage());
     const fn = (l: string) => setLang(l);
     listeners.add(fn);
-    void getEnabledLanguages().then((data) => {
-      if (data.length) setLangs(data.map((l) => ({ code: l.code, name: l.name, nativeName: l.native_name, enabled: l.enabled, isDefault: l.is_default, rtl: l.rtl, sortOrder: l.sort_order })));
-    }).catch(() => {});
-    return () => { listeners.delete(fn); };
+    void getEnabledLanguages()
+      .then((data) => {
+        if (data.length)
+          setLangs(
+            data.map((l) => ({
+              code: l.code,
+              name: l.name,
+              nativeName: l.native_name,
+              enabled: l.enabled,
+              isDefault: l.is_default,
+              rtl: l.rtl,
+              sortOrder: l.sort_order,
+            })),
+          );
+      })
+      .catch(() => {});
+    return () => {
+      listeners.delete(fn);
+    };
   }, []);
   return (
-    <label className="glass-panel flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs" data-no-translate>
+    <label
+      className="glass-panel flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs"
+      data-no-translate
+    >
       <Globe className="h-3.5 w-3.5 opacity-70" />
-      <select value={lang} onChange={(e) => changeLanguage(e.target.value)} className="bg-transparent outline-none" aria-label="Language">
-        {langs.map((l) => <option key={l.code} value={l.code} className="text-black">{l.nativeName}</option>)}
+      <select
+        value={lang}
+        onChange={(e) => changeLanguage(e.target.value)}
+        className="bg-transparent outline-none"
+        aria-label="Language"
+      >
+        {langs.map((l) => (
+          <option key={l.code} value={l.code} className="text-black">
+            {l.nativeName}
+          </option>
+        ))}
       </select>
     </label>
   );

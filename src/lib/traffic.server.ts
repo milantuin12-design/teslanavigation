@@ -3,10 +3,19 @@ import { z } from "zod";
 export const trafficInput = z.object({
   origin: z.object({ lat: z.number(), lng: z.number() }),
   destination: z.object({ lat: z.number(), lng: z.number() }),
-  waypoints: z.array(z.object({ lat: z.number(), lng: z.number() })).max(20).default([]),
-  routeCoordinates: z.array(z.tuple([z.number().min(-180).max(180), z.number().min(-90).max(90)])).min(2).max(100000),
+  waypoints: z
+    .array(z.object({ lat: z.number(), lng: z.number() }))
+    .max(20)
+    .default([]),
+  routeCoordinates: z
+    .array(z.tuple([z.number().min(-180).max(180), z.number().min(-90).max(90)]))
+    .min(2)
+    .max(100000),
   baseDistanceKm: z.number().positive().max(50000),
-  baseTimeMin: z.number().positive().max(60 * 24 * 30),
+  baseTimeMin: z
+    .number()
+    .positive()
+    .max(60 * 24 * 30),
   avoidHighways: z.boolean().default(false),
   alternatives: z.boolean().default(true),
 });
@@ -38,12 +47,15 @@ export function decodeTrafficPolyline(encoded: string): [number, number][] {
   }
   return coords;
 }
- 
+
 export const tollInput = z.object({
-  segments: z.array(
-    z.array(z.tuple([
-      z.number().min(-180).max(180),
-      z.number().min(-90).max(90),
-    ])).min(2).max(20000)
-  ).min(1).max(8),
+  segments: z
+    .array(
+      z
+        .array(z.tuple([z.number().min(-180).max(180), z.number().min(-90).max(90)]))
+        .min(2)
+        .max(20000),
+    )
+    .min(1)
+    .max(8),
 });

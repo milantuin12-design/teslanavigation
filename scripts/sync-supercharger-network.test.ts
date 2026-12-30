@@ -6,7 +6,7 @@ describe("Supercharger network sync safety", () => {
     const source = fs.readFileSync("scripts/sync-supercharger-network.mjs", "utf8");
     expect(source).toContain('if (match.data_source !== "automatic")');
     expect(source).toContain("protected: true");
-    expect(source).toContain('match.source_ref = sourceRef');
+    expect(source).toContain("match.source_ref = sourceRef");
     expect(source.indexOf('if (match.data_source !== "automatic")')).toBeLessThan(
       source.indexOf("match.source_ref = sourceRef"),
     );

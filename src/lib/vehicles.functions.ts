@@ -37,29 +37,34 @@ function toVehicle(row: Row): VehicleModel {
     yearFrom: row.year_from,
     yearTo: row.year_to,
     maxChargeKw: row.max_charge_kw,
-    connectors: Array.isArray(row.connectors) && row.connectors.length > 0 ? row.connectors : ["Type 2", "CCS"],
+    connectors:
+      Array.isArray(row.connectors) && row.connectors.length > 0
+        ? row.connectors
+        : ["Type 2", "CCS"],
     imageUrl: row.image_url,
     notes: row.notes,
     published: row.published !== false,
   };
 }
 
-export const listVehicleModels = createServerFn({ method: "GET" }).handler(async (): Promise<VehicleModel[]> => {
-  try {
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data, error } = await supabaseAdmin
-      .from("vehicle_models")
-      .select(COLS)
-      .order("brand")
-      .order("model")
-      .order("trim");
-    if (error) throw new Error(error.message);
-    return ((data as unknown as Row[]) ?? []).map(toVehicle);
-  } catch {
-    // Externe/cloud-storing mag de app nooit onbruikbaar maken.
-    return [];
-  }
-});
+export const listVehicleModels = createServerFn({ method: "GET" }).handler(
+  async (): Promise<VehicleModel[]> => {
+    try {
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      const { data, error } = await supabaseAdmin
+        .from("vehicle_models")
+        .select(COLS)
+        .order("brand")
+        .order("model")
+        .order("trim");
+      if (error) throw new Error(error.message);
+      return ((data as unknown as Row[]) ?? []).map(toVehicle);
+    } catch {
+      // Externe/cloud-storing mag de app nooit onbruikbaar maken.
+      return [];
+    }
+  },
+);
 
 const vehicleInput = z.object({
   id: z.string().uuid().optional(),
@@ -81,7 +86,10 @@ const vehicleInput = z.object({
 
 async function assertAdmin(context: { supabase: unknown; userId: string }) {
   const sb = context.supabase as {
-    rpc: (fn: "has_role", args: { _user_id: string; _role: "admin" | "user" }) => PromiseLike<{ data: boolean | null; error: { message: string } | null }>;
+    rpc: (
+      fn: "has_role",
+      args: { _user_id: string; _role: "admin" | "user" },
+    ) => PromiseLike<{ data: boolean | null; error: { message: string } | null }>;
   };
   const { data, error } = await sb.rpc("has_role", { _user_id: context.userId, _role: "admin" });
   if (error) throw new Error(error.message);
@@ -110,11 +118,18 @@ export const upsertVehicleModel = createServerFn({ method: "POST" })
       published: data.published,
     };
     if (data.id) {
-      const { error } = await context.supabase.from("vehicle_models").update(payload).eq("id", data.id);
+      const { error } = await context.supabase
+        .from("vehicle_models")
+        .update(payload)
+        .eq("id", data.id);
       if (error) throw new Error(error.message);
       return { id: data.id };
     }
-    const { data: inserted, error } = await context.supabase.from("vehicle_models").insert(payload).select("id").single();
+    const { data: inserted, error } = await context.supabase
+      .from("vehicle_models")
+      .insert(payload)
+      .select("id")
+      .single();
     if (error) throw new Error(error.message);
     return { id: (inserted as { id: string }).id };
   });
@@ -143,22 +158,33 @@ export const lookupLicensePlate = createServerFn({ method: "POST" })
         signal: controller.signal,
       });
       clearTimeout(timer);
-      if (!res.ok) return { ...base, message: "Kentekenregister niet bereikbaar. Kies je auto handmatig." };
-      const rows = (await res.json()) as { merk?: string; handelsbenaming?: string; datum_eerste_toelating?: string; massa_ledig_voertuig?: string; variant?: string; uitvoering?: string }[];
+      if (!res.ok)
+        return { ...base, message: "Kentekenregister niet bereikbaar. Kies je auto handmatig." };
+      const rows = (await res.json()) as {
+        merk?: string;
+        handelsbenaming?: string;
+        datum_eerste_toelating?: string;
+        massa_ledig_voertuig?: string;
+        variant?: string;
+        uitvoering?: string;
+      }[];
       if (!Array.isArray(rows) || rows.length === 0) {
         return { ...base, message: "Kenteken niet gevonden. Kies je auto handmatig." };
       }
       const row = rows[0];
       const brand = (row.merk || "").trim();
       const tradeName = (row.handelsbenaming || "").trim();
-      const year = row.datum_eerste_toelating ? Number(String(row.datum_eerste_toelating).slice(0, 4)) : undefined;
+      const year = row.datum_eerste_toelating
+        ? Number(String(row.datum_eerste_toelating).slice(0, 4))
+        : undefined;
 
       let matchedVehicleId: string | null = null;
       try {
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
         const { data: vehicles } = await supabaseAdmin.from("vehicle_models").select(COLS);
         const list = ((vehicles as unknown as Row[]) ?? []).map(toVehicle);
-        const haystack = `${brand} ${tradeName} ${row.variant ?? ""} ${row.uitvoering ?? ""}`.toUpperCase();
+        const haystack =
+          `${brand} ${tradeName} ${row.variant ?? ""} ${row.uitvoering ?? ""}`.toUpperCase();
         // Aandrijving schatten op leeggewicht (RDW kent geen AWD/RWD-veld).
         const mass = Number(row.massa_ledig_voertuig || 0);
         const isY = /MODEL\s*Y/.test(haystack);
@@ -169,7 +195,10 @@ export const lookupLicensePlate = createServerFn({ method: "POST" })
         else if (mass > 0 && isY) drive = mass >= 1960 ? "AWD" : "RWD";
         let bestScore = 0;
         for (const v of list) {
-          const words = `${v.brand} ${v.model} ${v.trim ?? ""}`.toUpperCase().split(/\s+/).filter(Boolean);
+          const words = `${v.brand} ${v.model} ${v.trim ?? ""}`
+            .toUpperCase()
+            .split(/\s+/)
+            .filter(Boolean);
           let score = words.reduce((sum, w) => sum + (haystack.includes(w) ? w.length : 0), 0);
           const label = `${v.model} ${v.trim ?? ""}`.toUpperCase();
           const vAwd = /AWD|DUAL|PERFORMANCE|LONG\s*RANGE/.test(label);
@@ -195,7 +224,9 @@ export const lookupLicensePlate = createServerFn({ method: "POST" })
         tradeName,
         year,
         matchedVehicleId,
-        message: matchedVehicleId ? undefined : "Voertuig gevonden, maar geen model in de lijst. Kies handmatig.",
+        message: matchedVehicleId
+          ? undefined
+          : "Voertuig gevonden, maar geen model in de lijst. Kies handmatig.",
       };
     } catch {
       return { ...base, message: "Kentekencheck mislukt. Kies je auto handmatig." };

@@ -1,5 +1,12 @@
 import { useState } from "react";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+  DialogDescription,
+} from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -44,13 +51,15 @@ export default function ReportChargerDialog({
     }
     setSaving(true);
     try {
-      await submitChargerReport({ data: {
-        charger_id: target?.id ?? null,
-        charger_name: target?.name ?? null,
-        contact_email: email.trim() || null,
-        category,
-        message: trimmed.slice(0, 2000),
-      } });
+      await submitChargerReport({
+        data: {
+          charger_id: target?.id ?? null,
+          charger_name: target?.name ?? null,
+          contact_email: email.trim() || null,
+          category,
+          message: trimmed.slice(0, 2000),
+        },
+      });
     } catch (error) {
       setSaving(false);
       toast.error(error instanceof Error ? error.message : "Melding versturen mislukt");
@@ -81,7 +90,9 @@ export default function ReportChargerDialog({
               className="w-full mt-1 bg-slate-800 border border-slate-700 rounded-md px-3 py-2 text-sm"
             >
               {CATEGORIES.map((c) => (
-                <option key={c.value} value={c.value}>{c.label}</option>
+                <option key={c.value} value={c.value}>
+                  {c.label}
+                </option>
               ))}
             </select>
           </div>
@@ -108,7 +119,9 @@ export default function ReportChargerDialog({
           </div>
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={onClose}>Annuleren</Button>
+          <Button variant="outline" onClick={onClose}>
+            Annuleren
+          </Button>
           <Button onClick={submit} disabled={saving} className="bg-red-600 hover:bg-red-700">
             {saving ? "Versturen…" : "Versturen"}
           </Button>

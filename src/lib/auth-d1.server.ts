@@ -30,8 +30,18 @@ async function passwordHash(
   if (!Number.isInteger(iterations) || iterations < 1 || iterations > ITERATIONS) {
     throw new Error("Ongeldige PBKDF2-instelling voor Cloudflare Workers.");
   }
-  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveBits"]);
-  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt, iterations }, key, 256);
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(password),
+    "PBKDF2",
+    false,
+    ["deriveBits"],
+  );
+  const bits = await crypto.subtle.deriveBits(
+    { name: "PBKDF2", hash: "SHA-256", salt, iterations },
+    key,
+    256,
+  );
   return `pbkdf2-sha256$${iterations}$${bytesToBase64(salt)}$${bytesToBase64(new Uint8Array(bits))}`;
 }
 async function verifyPassword(password: string, stored: string): Promise<boolean> {
@@ -50,7 +60,16 @@ async function verifyPassword(password: string, stored: string): Promise<boolean
     expectedText = stored.slice(43);
   }
   const iterations = Number(rounds);
-  if (algorithm !== "pbkdf2-sha256" || !/^\d+$/.test(rounds) || !Number.isInteger(iterations) || iterations < 1 || iterations > ITERATIONS || !saltText || !expectedText) return false;
+  if (
+    algorithm !== "pbkdf2-sha256" ||
+    !/^\d+$/.test(rounds) ||
+    !Number.isInteger(iterations) ||
+    iterations < 1 ||
+    iterations > ITERATIONS ||
+    !saltText ||
+    !expectedText
+  )
+    return false;
   let actualBytes: Uint8Array;
   let expectedBytes: Uint8Array;
   try {
@@ -66,25 +85,48 @@ async function verifyPassword(password: string, stored: string): Promise<boolean
   return diff === 0;
 }
 function setSessionCookie(token: string) {
-  setCookie(COOKIE, token, { httpOnly: true, secure: true, sameSite: "lax", path: "/", maxAge: SESSION_SECONDS });
+  setCookie(COOKIE, token, {
+    httpOnly: true,
+    secure: true,
+    sameSite: "lax",
+    path: "/",
+    maxAge: SESSION_SECONDS,
+  });
 }
 function clearSessionCookie() {
   deleteCookie(COOKIE, { httpOnly: true, secure: true, sameSite: "lax", path: "/" });
 }
 
-export type D1User = { id: string; email: string; display_name: string | null; gender: string | null; is_admin: boolean };
+export type D1User = {
+  id: string;
+  email: string;
+  display_name: string | null;
+  gender: string | null;
+  is_admin: boolean;
+};
 
 export async function getCurrentD1User(): Promise<D1User | null> {
   const token = getCookie(COOKIE);
   if (!token) return null;
   const db = getD1();
   const tokenHash = await sha256(token);
-  const row = await db.prepare(`
+  const row = await db
+    .prepare(
+      `
     SELECT u.id, u.email, u.display_name, u.gender,
       EXISTS(SELECT 1 FROM user_roles r WHERE r.user_id = u.id AND r.role = 'admin') AS is_admin
     FROM sessions s JOIN users u ON u.id = s.user_id
     WHERE s.token_hash = ? AND s.expires_at > CURRENT_TIMESTAMP AND u.blocked = 0
-  `).bind(tokenHash).first<{id:string;email:string;display_name:string|null;gender:string|null;is_admin:number}>();
+  `,
+    )
+    .bind(tokenHash)
+    .first<{
+      id: string;
+      email: string;
+      display_name: string | null;
+      gender: string | null;
+      is_admin: number;
+    }>();
   if (!row) return null;
   return { ...row, is_admin: row.is_admin === true || Number(row.is_admin) === 1 };
 }
@@ -92,13 +134,17 @@ export async function getCurrentD1User(): Promise<D1User | null> {
 export async function registerD1User(emailInput: string, password: string) {
   const email = emailInput.trim().toLowerCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error("Vul een geldig e-mailadres in.");
-  if (password.length < 10 || password.length > 200) throw new Error("Gebruik een wachtwoord van minimaal 10 tekens.");
+  if (password.length < 10 || password.length > 200)
+    throw new Error("Gebruik een wachtwoord van minimaal 10 tekens.");
   const db = getD1();
   const existing = await db.prepare("SELECT id FROM users WHERE email = ?").bind(email).first();
   if (existing) throw new Error("Er bestaat al een account met dit e-mailadres.");
   const id = crypto.randomUUID();
   const hash = await passwordHash(password);
-  await db.prepare("INSERT INTO users (id,email,password_hash,email_verified) VALUES (?,?,?,1)").bind(id,email,hash).run();
+  await db
+    .prepare("INSERT INTO users (id,email,password_hash,email_verified) VALUES (?,?,?,1)")
+    .bind(id, email, hash)
+    .run();
   await createSession(id);
   return { id, email, is_admin: false };
 }
@@ -106,7 +152,10 @@ export async function registerD1User(emailInput: string, password: string) {
 export async function loginD1User(emailInput: string, password: string) {
   const email = emailInput.trim().toLowerCase();
   const db = getD1();
-  const row = await db.prepare("SELECT id,email,password_hash,blocked FROM users WHERE email = ?").bind(email).first<{id:string;email:string;password_hash:string;blocked:number}>();
+  const row = await db
+    .prepare("SELECT id,email,password_hash,blocked FROM users WHERE email = ?")
+    .bind(email)
+    .first<{ id: string; email: string; password_hash: string; blocked: number }>();
   if (!row || row.blocked || !(await verifyPassword(password, row.password_hash))) {
     throw new Error("E-mailadres of wachtwoord is onjuist.");
   }
@@ -118,9 +167,14 @@ async function createSession(userId: string) {
   const db = getD1();
   const token = randomToken();
   const tokenHash = await sha256(token);
-  const expiresAt = new Date(Date.now() + SESSION_SECONDS * 1000).toISOString().slice(0, 19).replace("T", " ");
-  await db.prepare("INSERT INTO sessions (id,user_id,token_hash,expires_at) VALUES (?,?,?,?)")
-    .bind(crypto.randomUUID(), userId, tokenHash, expiresAt).run();
+  const expiresAt = new Date(Date.now() + SESSION_SECONDS * 1000)
+    .toISOString()
+    .slice(0, 19)
+    .replace("T", " ");
+  await db
+    .prepare("INSERT INTO sessions (id,user_id,token_hash,expires_at) VALUES (?,?,?,?)")
+    .bind(crypto.randomUUID(), userId, tokenHash, expiresAt)
+    .run();
   setSessionCookie(token);
 }
 
@@ -128,18 +182,22 @@ export async function logoutD1User() {
   const token = getCookie(COOKIE);
   if (token) {
     const db = getD1();
-    await db.prepare("DELETE FROM sessions WHERE token_hash = ?").bind(await sha256(token)).run();
+    await db
+      .prepare("DELETE FROM sessions WHERE token_hash = ?")
+      .bind(await sha256(token))
+      .run();
   }
   clearSessionCookie();
 }
-
 
 /** Reset an existing account using the private bootstrap secret during initial setup. */
 export async function resetD1Password(emailInput: string, password: string, token: string) {
   const env = (await import("./d1.server")).getCloudflareEnv();
   const configured = env.ADMIN_BOOTSTRAP_TOKEN;
   if (typeof configured !== "string" || configured.length < 32) {
-    throw new Error("Wachtwoordherstel is niet beschikbaar: de tijdelijke Cloudflare-code ontbreekt.");
+    throw new Error(
+      "Wachtwoordherstel is niet beschikbaar: de tijdelijke Cloudflare-code ontbreekt.",
+    );
   }
   const a = new TextEncoder().encode(token);
   const b = new TextEncoder().encode(configured);
@@ -149,9 +207,13 @@ export async function resetD1Password(emailInput: string, password: string, toke
   if (mismatch !== 0) throw new Error("De Cloudflare-code is onjuist.");
   const email = emailInput.trim().toLowerCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error("Vul een geldig e-mailadres in.");
-  if (password.length < 10 || password.length > 200) throw new Error("Gebruik minimaal 10 tekens voor je nieuwe wachtwoord.");
+  if (password.length < 10 || password.length > 200)
+    throw new Error("Gebruik minimaal 10 tekens voor je nieuwe wachtwoord.");
   const db = getD1();
-  const user = await db.prepare("SELECT id FROM users WHERE email = ? AND blocked = 0").bind(email).first<{id:string}>();
+  const user = await db
+    .prepare("SELECT id FROM users WHERE email = ? AND blocked = 0")
+    .bind(email)
+    .first<{ id: string }>();
   if (!user) throw new Error("Er is geen actief account met dit e-mailadres gevonden.");
   const hash = await passwordHash(password);
   await db.prepare("UPDATE users SET password_hash = ? WHERE id = ?").bind(hash, user.id).run();
@@ -177,8 +239,10 @@ export async function claimInitialD1Admin(token: string) {
   let mismatch = 0;
   for (let i = 0; i < a.length; i++) mismatch |= a[i] ^ b[i];
   if (mismatch !== 0) throw new Error("De beheerderscode is onjuist.");
-  await db.prepare("INSERT INTO user_roles (id,user_id,role) VALUES (?,?, 'admin')")
-    .bind(crypto.randomUUID(), user.id).run();
+  await db
+    .prepare("INSERT INTO user_roles (id,user_id,role) VALUES (?,?, 'admin')")
+    .bind(crypto.randomUUID(), user.id)
+    .run();
   return { ok: true };
 }
 
@@ -190,19 +254,25 @@ export async function changeD1Password(currentPassword: string, newPassword: str
     throw new Error("Gebruik een nieuw wachtwoord van minimaal 10 tekens.");
   }
   const db = getD1();
-  const row = await db.prepare("SELECT password_hash FROM users WHERE id = ? AND blocked = 0")
-    .bind(user.id).first<{ password_hash: string }>();
+  const row = await db
+    .prepare("SELECT password_hash FROM users WHERE id = ? AND blocked = 0")
+    .bind(user.id)
+    .first<{ password_hash: string }>();
   if (!row || !(await verifyPassword(currentPassword, row.password_hash))) {
     throw new Error("Je huidige wachtwoord is onjuist.");
   }
   const hash = await passwordHash(newPassword);
-  await db.prepare("UPDATE users SET password_hash = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?")
-    .bind(hash, user.id).run();
+  await db
+    .prepare("UPDATE users SET password_hash = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?")
+    .bind(hash, user.id)
+    .run();
   const token = getCookie(COOKIE);
   if (token) {
     const currentHash = await sha256(token);
-    await db.prepare("DELETE FROM sessions WHERE user_id = ? AND token_hash != ?")
-      .bind(user.id, currentHash).run();
+    await db
+      .prepare("DELETE FROM sessions WHERE user_id = ? AND token_hash != ?")
+      .bind(user.id, currentHash)
+      .run();
   }
   return { ok: true };
 }

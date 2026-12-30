@@ -44,8 +44,14 @@ export function withTimeout<T>(p: PromiseLike<T>, ms = 1000): Promise<T> {
   return new Promise<T>((resolve, reject) => {
     const t = setTimeout(() => reject(new Error("cloud timeout")), ms);
     Promise.resolve(p).then(
-      (v) => { clearTimeout(t); resolve(v); },
-      (e) => { clearTimeout(t); reject(e); },
+      (v) => {
+        clearTimeout(t);
+        resolve(v);
+      },
+      (e) => {
+        clearTimeout(t);
+        reject(e);
+      },
     );
   });
 }
@@ -156,7 +162,8 @@ export function importLocalData(text: string): { routes: number } {
   const incoming = Array.isArray(parsed.routes) ? parsed.routes : [];
   const existing = getLocalRoutes();
   const byId = new Map(existing.map((r) => [r.id, r] as const));
-  for (const route of incoming) if (route && route.id) byId.set(route.id, { ...byId.get(route.id), ...route });
+  for (const route of incoming)
+    if (route && route.id) byId.set(route.id, { ...byId.get(route.id), ...route });
   writeLocal(LOCAL_KEYS.routes, Array.from(byId.values()));
   if (parsed.settings) setLocalSettings(parsed.settings);
   if (parsed.language) writeLocal(LOCAL_KEYS.language, parsed.language);

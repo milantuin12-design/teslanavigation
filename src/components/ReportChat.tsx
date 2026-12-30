@@ -25,12 +25,16 @@ export function ReportChat({ reportId, asAdmin }: { reportId: string; asAdmin: b
     try {
       const data = await listReportMessages({ data: { reportId } });
       setMessages(data as ReportMessage[]);
-    } catch { /* geen toegang of tijdelijk offline */ }
+    } catch {
+      /* geen toegang of tijdelijk offline */
+    }
   }, [reportId]);
 
   useEffect(() => {
     void load();
-    const refresh = window.setInterval(() => { void load(); }, 10000);
+    const refresh = window.setInterval(() => {
+      void load();
+    }, 10000);
     return () => window.clearInterval(refresh);
   }, [reportId, load]);
 
@@ -60,7 +64,10 @@ export function ReportChat({ reportId, asAdmin }: { reportId: string; asAdmin: b
       <div className="max-h-60 overflow-y-auto space-y-2 pr-1">
         {messages.length === 0 && <p className="text-sm text-slate-500">Nog geen berichten.</p>}
         {messages.map((m) => (
-          <div key={m.id} className={`flex ${m.is_admin === asAdmin ? "justify-end" : "justify-start"}`}>
+          <div
+            key={m.id}
+            className={`flex ${m.is_admin === asAdmin ? "justify-end" : "justify-start"}`}
+          >
             <div
               className={`max-w-[80%] rounded-lg px-3 py-2 text-sm ${
                 m.is_admin ? "bg-blue-600/80 text-white" : "bg-slate-700 text-slate-100"
@@ -68,7 +75,8 @@ export function ReportChat({ reportId, asAdmin }: { reportId: string; asAdmin: b
             >
               <div className="whitespace-pre-wrap break-words">{m.body}</div>
               <div className="text-[10px] opacity-70 mt-1">
-                {m.is_admin ? "Beheer" : "Melder"} · {new Date(m.created_at).toLocaleString("nl-NL")}
+                {m.is_admin ? "Beheer" : "Melder"} ·{" "}
+                {new Date(m.created_at).toLocaleString("nl-NL")}
               </div>
             </div>
           </div>
@@ -83,7 +91,12 @@ export function ReportChat({ reportId, asAdmin }: { reportId: string; asAdmin: b
           placeholder="Schrijf een bericht…"
           className="bg-slate-900 border-slate-700"
         />
-        <Button size="sm" onClick={send} disabled={sending || !text.trim()} className="bg-blue-600 hover:bg-blue-700">
+        <Button
+          size="sm"
+          onClick={send}
+          disabled={sending || !text.trim()}
+          className="bg-blue-600 hover:bg-blue-700"
+        >
           <Send className="w-4 h-4" />
         </Button>
       </div>

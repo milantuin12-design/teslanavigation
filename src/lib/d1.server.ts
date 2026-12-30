@@ -46,7 +46,9 @@ export function getCloudflareEnv(): Record<string, unknown> {
 export function getD1(): D1Database {
   const db = getCloudflareEnv().DB as D1Database | undefined;
   if (!db) {
-    throw new Error("Cloudflare D1-binding ontbreekt. Controleer DB in wrangler.toml en publiceer de Worker opnieuw.");
+    throw new Error(
+      "Cloudflare D1-binding ontbreekt. Controleer DB in wrangler.toml en publiceer de Worker opnieuw.",
+    );
   }
   return db;
 }

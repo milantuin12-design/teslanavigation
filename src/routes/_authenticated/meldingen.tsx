@@ -13,7 +13,11 @@ export const Route = createFileRoute("/_authenticated/meldingen")({
   head: () => ({
     meta: [
       { title: "Meldingen beheren — Admin" },
-      { name: "description", content: "Bekijk en behandel meldingen van gebruikers over Superchargers, inclusief foto's en statussen." },
+      {
+        name: "description",
+        content:
+          "Bekijk en behandel meldingen van gebruikers over Superchargers, inclusief foto's en statussen.",
+      },
     ],
   }),
   component: MeldingenPage,
@@ -26,7 +30,9 @@ function MeldingenError({ error }: { error: any }) {
     <div className="min-h-screen bg-slate-900 text-white p-8">
       <h1 className="text-2xl font-bold">Er ging iets mis</h1>
       <p className="mt-2 text-slate-400">{error.message}</p>
-      <Link to="/admin" className="text-red-400 mt-4 inline-block">← Terug naar admin</Link>
+      <Link to="/admin" className="text-red-400 mt-4 inline-block">
+        ← Terug naar admin
+      </Link>
     </div>
   );
 }
@@ -35,7 +41,9 @@ function MeldingenNotFound() {
   return (
     <div className="min-h-screen bg-slate-900 text-white p-8">
       <h1 className="text-2xl font-bold">Niet gevonden</h1>
-      <Link to="/admin" className="text-red-400 mt-4 inline-block">← Terug naar admin</Link>
+      <Link to="/admin" className="text-red-400 mt-4 inline-block">
+        ← Terug naar admin
+      </Link>
     </div>
   );
 }
@@ -49,7 +57,12 @@ const STATUS_FILTERS = [
 ] as const;
 
 const STATUS_OPTIONS = ["new", "seen", "in_progress", "resolved"] as const;
-const statusLabels: Record<string, string> = { new: "Nieuw", seen: "Gezien", in_progress: "In behandeling", resolved: "Opgelost" };
+const statusLabels: Record<string, string> = {
+  new: "Nieuw",
+  seen: "Gezien",
+  in_progress: "In behandeling",
+  resolved: "Opgelost",
+};
 
 function ReportPhotos({ photos }: { photos: string[] | null }) {
   const [urls, setUrls] = useState<string[]>([]);
@@ -80,7 +93,11 @@ function ReportPhotos({ photos }: { photos: string[] | null }) {
     <div className="flex gap-2 flex-wrap mt-2">
       {urls.map((url, i) => (
         <a key={i} href={url} target="_blank" rel="noreferrer">
-          <img src={url} alt={`Foto ${i + 1}`} className="w-20 h-20 object-cover rounded border border-slate-700" />
+          <img
+            src={url}
+            alt={`Foto ${i + 1}`}
+            className="w-20 h-20 object-cover rounded border border-slate-700"
+          />
         </a>
       ))}
     </div>
@@ -94,7 +111,13 @@ function ReportCard({ report, onSaved }: { report: ReportRow; onSaved: () => voi
 
   const mutation = useMutation({
     mutationFn: () =>
-      updateStatusFn({ data: { id: report.id, status: status as (typeof STATUS_OPTIONS)[number], adminNote: note || null } }),
+      updateStatusFn({
+        data: {
+          id: report.id,
+          status: status as (typeof STATUS_OPTIONS)[number],
+          adminNote: note || null,
+        },
+      }),
     onSuccess: () => {
       toast.success("Melding bijgewerkt");
       onSaved();
@@ -111,10 +134,14 @@ function ReportCard({ report, onSaved }: { report: ReportRow; onSaved: () => voi
             {report.category} · {new Date(report.created_at).toLocaleString("nl-NL")}
           </div>
         </div>
-        <span className="text-xs px-2 py-0.5 rounded bg-slate-700">{statusLabels[report.status] || report.status}</span>
+        <span className="text-xs px-2 py-0.5 rounded bg-slate-700">
+          {statusLabels[report.status] || report.status}
+        </span>
       </div>
       <p className="text-sm text-slate-200">{report.message}</p>
-      {report.contact_email && <p className="text-xs text-slate-400">Contact: {report.contact_email}</p>}
+      {report.contact_email && (
+        <p className="text-xs text-slate-400">Contact: {report.contact_email}</p>
+      )}
       <ReportPhotos photos={report.photos} />
 
       <div className="grid grid-cols-1 sm:grid-cols-[160px_1fr] gap-2 items-start pt-2">
@@ -124,7 +151,9 @@ function ReportCard({ report, onSaved }: { report: ReportRow; onSaved: () => voi
           className="bg-slate-900 border border-slate-700 rounded-md px-2 py-2 text-sm"
         >
           {STATUS_OPTIONS.map((s) => (
-            <option key={s} value={s}>{statusLabels[s]}</option>
+            <option key={s} value={s}>
+              {statusLabels[s]}
+            </option>
           ))}
         </select>
         <Textarea
@@ -136,7 +165,12 @@ function ReportCard({ report, onSaved }: { report: ReportRow; onSaved: () => voi
         />
       </div>
       <div className="flex justify-end">
-        <Button size="sm" className="bg-blue-600 hover:bg-blue-700" onClick={() => mutation.mutate()} disabled={mutation.isPending}>
+        <Button
+          size="sm"
+          className="bg-blue-600 hover:bg-blue-700"
+          onClick={() => mutation.mutate()}
+          disabled={mutation.isPending}
+        >
           Opslaan
         </Button>
       </div>
@@ -165,7 +199,9 @@ function MeldingenPage() {
     <div className="min-h-screen bg-slate-900 text-white p-4 md:p-8">
       <div className="max-w-4xl mx-auto space-y-6">
         <div>
-          <Link to="/admin" className="text-sm text-slate-400 hover:text-white">← Terug naar admin</Link>
+          <Link to="/admin" className="text-sm text-slate-400 hover:text-white">
+            ← Terug naar admin
+          </Link>
           <h1 className="text-2xl md:text-3xl font-bold mt-1">Meldingen</h1>
           <p className="text-sm text-slate-400">{reports.length} meldingen totaal</p>
         </div>
@@ -176,7 +212,9 @@ function MeldingenPage() {
               key={f.key}
               onClick={() => setFilter(f.key)}
               className={`text-sm px-3 py-1.5 rounded-full border ${
-                filter === f.key ? "bg-blue-600 border-blue-600" : "bg-slate-800 border-slate-700 text-slate-300"
+                filter === f.key
+                  ? "bg-blue-600 border-blue-600"
+                  : "bg-slate-800 border-slate-700 text-slate-300"
               }`}
             >
               {f.label}

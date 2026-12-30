@@ -22,15 +22,24 @@ export const getSharedRoute = createServerFn({ method: "GET" })
   .inputValidator((input: unknown) => z.object({ token: z.string().min(8).max(120) }).parse(input))
   .handler(async ({ data }): Promise<SharedRoute | null> => {
     try {
-      const row = await getD1().prepare(`
+      const row = await getD1()
+        .prepare(
+          `
         SELECT name,start_address,end_address,start_lat,start_lng,end_lat,end_lng,
           model_name,battery_percent,total_distance_km,total_time_min,payload
         FROM saved_routes WHERE share_token = ? AND shared = 1 LIMIT 1
-      `).bind(data.token).first<Record<string, unknown>>();
+      `,
+        )
+        .bind(data.token)
+        .first<Record<string, unknown>>();
       if (!row) return null;
       let payload: Record<string, any> = {};
       if (typeof row.payload === "string") {
-        try { payload = JSON.parse(row.payload) as Record<string, any>; } catch { payload = {}; }
+        try {
+          payload = JSON.parse(row.payload) as Record<string, any>;
+        } catch {
+          payload = {};
+        }
       }
       return {
         name: String(row.name),

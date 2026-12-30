@@ -2,31 +2,111 @@ import { getD1, jsonColumn } from "./d1.server";
 import tariffDataset from "@/data/supercharger-tariffs.json";
 import { matchesTariffTerm, normalizeTariffMatch } from "./tariff-matching";
 
-const JSON_FIELDS = new Set(["construction","works","closure","versions","opening_hours","charger_configs","planned_upgrade","stall_states","voting","photos","price_blocks","parking_blocks","traffic_forecast"]);
-const BOOL_FIELDS = new Set(["trailer_friendly","is_available","parking_fee","in_parking_garage","low_speed","published","hidden"]);
+const JSON_FIELDS = new Set([
+  "construction",
+  "works",
+  "closure",
+  "versions",
+  "opening_hours",
+  "charger_configs",
+  "planned_upgrade",
+  "stall_states",
+  "voting",
+  "photos",
+  "price_blocks",
+  "parking_blocks",
+  "traffic_forecast",
+]);
+const BOOL_FIELDS = new Set([
+  "trailer_friendly",
+  "is_available",
+  "parking_fee",
+  "in_parking_garage",
+  "low_speed",
+  "published",
+  "hidden",
+]);
 const CHARGER_FIELDS = [
-  "id","name","lat","lng","total_stalls","stall_types","occupied_stalls","country","last_updated","status","province","city",
-  "construction","works","closure","updated_at","max_speed_kw","versions","opening_time","closing_time","trailer_friendly",
-  "opening_hours","is_available","charger_configs","parking_fee","in_parking_garage","owner_id","owner_name","low_speed",
-  "published","notes","reopen_at","planned_upgrade","stall_states","permanently_closed_at","data_source","source_ref",
-  "source_updated_at","voting","hidden","photos","price_currency","price_per_kwh","price_per_kwh_peak","peak_hours",
-  "price_blocks","parking_fee_amount","parking_free_minutes","parking_per_minutes","parking_per_euro","parking_blocks","traffic_forecast"
+  "id",
+  "name",
+  "lat",
+  "lng",
+  "total_stalls",
+  "stall_types",
+  "occupied_stalls",
+  "country",
+  "last_updated",
+  "status",
+  "province",
+  "city",
+  "construction",
+  "works",
+  "closure",
+  "updated_at",
+  "max_speed_kw",
+  "versions",
+  "opening_time",
+  "closing_time",
+  "trailer_friendly",
+  "opening_hours",
+  "is_available",
+  "charger_configs",
+  "parking_fee",
+  "in_parking_garage",
+  "owner_id",
+  "owner_name",
+  "low_speed",
+  "published",
+  "notes",
+  "reopen_at",
+  "planned_upgrade",
+  "stall_states",
+  "permanently_closed_at",
+  "data_source",
+  "source_ref",
+  "source_updated_at",
+  "voting",
+  "hidden",
+  "photos",
+  "price_currency",
+  "price_per_kwh",
+  "price_per_kwh_peak",
+  "peak_hours",
+  "price_blocks",
+  "parking_fee_amount",
+  "parking_free_minutes",
+  "parking_per_minutes",
+  "parking_per_euro",
+  "parking_blocks",
+  "traffic_forecast",
 ];
 
 function getBundledPrice(row: Record<string, unknown>) {
   if (row.status !== "operational") return null;
-  const tariffs = (tariffDataset as unknown as { tariffs: Array<{
-    country: string; countryAliases?: string[]; match: string[]; timezone?: string;
-    currency?: string; pricePerKwh?: number;
-    priceBlocks?: Array<{from:string;to:string;pricePerKwh:number;timezone?:string}>;
-  }> }).tariffs ?? [];
+  const tariffs =
+    (
+      tariffDataset as unknown as {
+        tariffs: Array<{
+          country: string;
+          countryAliases?: string[];
+          match: string[];
+          timezone?: string;
+          currency?: string;
+          pricePerKwh?: number;
+          priceBlocks?: Array<{ from: string; to: string; pricePerKwh: number; timezone?: string }>;
+        }>;
+      }
+    ).tariffs ?? [];
   const country = normalizeTariffMatch(String(row.country ?? ""));
-  const name = normalizeTariffMatch([row.name,row.city,row.province].filter(Boolean).join(" "));
-  const tariff = tariffs.find((item) =>
-    [item.country, ...(item.countryAliases ?? [])].some((value) => normalizeTariffMatch(value) === country) &&
-    item.match.some((term) => {
-      return matchesTariffTerm(name, term);
-    })
+  const name = normalizeTariffMatch([row.name, row.city, row.province].filter(Boolean).join(" "));
+  const tariff = tariffs.find(
+    (item) =>
+      [item.country, ...(item.countryAliases ?? [])].some(
+        (value) => normalizeTariffMatch(value) === country,
+      ) &&
+      item.match.some((term) => {
+        return matchesTariffTerm(name, term);
+      }),
   );
   if (!tariff) return null;
   const blocks = tariff.priceBlocks?.length
@@ -54,25 +134,56 @@ export async function ensureBundledD1Seed() {
   const db = getD1();
   const { localChargerDataset } = await import("./local-chargers.server");
   const owners = Array.isArray(localChargerDataset.owners) ? localChargerDataset.owners : [];
-  const chargers = Array.isArray(localChargerDataset.chargers) ? localChargerDataset.chargers as unknown as Record<string, unknown>[] : [];
+  const chargers = Array.isArray(localChargerDataset.chargers)
+    ? (localChargerDataset.chargers as unknown as Record<string, unknown>[])
+    : [];
   const { FALLBACK_LANGUAGES } = await import("./i18n");
   const datasetVersion = `restore-baseline-2026-11-18-v2:${String((localChargerDataset as unknown as { exportedAt?: string }).exportedAt ?? "unknown")}`;
-  const tariffVersion = String((tariffDataset as unknown as { checkedAt?: string }).checkedAt ?? "unknown");
+  const tariffVersion = String(
+    (tariffDataset as unknown as { checkedAt?: string }).checkedAt ?? "unknown",
+  );
 
-  for (const [index, language] of (Array.isArray(FALLBACK_LANGUAGES) ? FALLBACK_LANGUAGES : []).entries()) {
-    await db.prepare("INSERT INTO languages (code,name,native_name,enabled,is_default,rtl,sort_order) VALUES (?,?,?,?,?,?,?) ON CONFLICT(code) DO NOTHING")
-      .bind(language.code, language.name, language.nativeName, 1, language.isDefault ? 1 : 0, language.rtl ? 1 : 0, language.sortOrder || index + 1).run();
+  for (const [index, language] of (Array.isArray(FALLBACK_LANGUAGES)
+    ? FALLBACK_LANGUAGES
+    : []
+  ).entries()) {
+    await db
+      .prepare(
+        "INSERT INTO languages (code,name,native_name,enabled,is_default,rtl,sort_order) VALUES (?,?,?,?,?,?,?) ON CONFLICT(code) DO NOTHING",
+      )
+      .bind(
+        language.code,
+        language.name,
+        language.nativeName,
+        1,
+        language.isDefault ? 1 : 0,
+        language.rtl ? 1 : 0,
+        language.sortOrder || index + 1,
+      )
+      .run();
   }
   for (const owner of owners) {
-    const fields = ["id","name","logo_url","description","website","contact","notes"];
-    const vals = fields.map((field) => (owner as unknown as Record<string, unknown>)[field] ?? null);
-    await db.prepare(`INSERT INTO charger_owners (${fields.join(",")}) VALUES (${fields.map(()=>"?").join(",")}) ON CONFLICT DO NOTHING`).bind(...vals).run();
+    const fields = ["id", "name", "logo_url", "description", "website", "contact", "notes"];
+    const vals = fields.map(
+      (field) => (owner as unknown as Record<string, unknown>)[field] ?? null,
+    );
+    await db
+      .prepare(
+        `INSERT INTO charger_owners (${fields.join(",")}) VALUES (${fields.map(() => "?").join(",")}) ON CONFLICT DO NOTHING`,
+      )
+      .bind(...vals)
+      .run();
   }
 
-  const meta = async (key: string) => db.prepare("SELECT value FROM app_meta WHERE key = ?").bind(key).first<{value:string}>();
-  const setMeta = async (key: string, value: string) => db.prepare(
-    "INSERT INTO app_meta (key,value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=datetime('now')"
-  ).bind(key,value).run();
+  const meta = async (key: string) =>
+    db.prepare("SELECT value FROM app_meta WHERE key = ?").bind(key).first<{ value: string }>();
+  const setMeta = async (key: string, value: string) =>
+    db
+      .prepare(
+        "INSERT INTO app_meta (key,value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=datetime('now')",
+      )
+      .bind(key, value)
+      .run();
 
   const datasetState = await meta("bundled_dataset_version");
   let inserted = 0;
@@ -84,11 +195,25 @@ export async function ensureBundledD1Seed() {
   // This prevents a changed exportedAt/dataset version from reverting settings.
   if (datasetState?.value !== datasetVersion) {
     const statements = chargers.flatMap((charger) => {
-      if (!charger.id || !charger.name || typeof charger.lat !== "number" || typeof charger.lng !== "number") return [];
-      const row = Object.fromEntries(CHARGER_FIELDS.filter((field) => field in charger).map((field) => [field, valueFor(field, charger[field])]));
+      if (
+        !charger.id ||
+        !charger.name ||
+        typeof charger.lat !== "number" ||
+        typeof charger.lng !== "number"
+      )
+        return [];
+      const row = Object.fromEntries(
+        CHARGER_FIELDS.filter((field) => field in charger).map((field) => [
+          field,
+          valueFor(field, charger[field]),
+        ]),
+      );
       const bundledPrice = getBundledPrice(charger);
       row.data_source = row.data_source ?? "automatic";
-      if (bundledPrice && (!Array.isArray(charger.price_blocks) || charger.price_blocks.length === 0)) {
+      if (
+        bundledPrice &&
+        (!Array.isArray(charger.price_blocks) || charger.price_blocks.length === 0)
+      ) {
         row.price_currency = bundledPrice.currency;
         row.price_blocks = JSON.stringify(bundledPrice.blocks);
         row.price_per_kwh = null;
@@ -96,8 +221,13 @@ export async function ensureBundledD1Seed() {
         row.peak_hours = null;
       }
       const fields = Object.keys(row);
-      return [db.prepare(`INSERT INTO superchargers (${fields.join(",")}) VALUES (${fields.map(() => "?").join(",")}) ON CONFLICT(id) DO NOTHING`)
-        .bind(...fields.map((field) => row[field]))];
+      return [
+        db
+          .prepare(
+            `INSERT INTO superchargers (${fields.join(",")}) VALUES (${fields.map(() => "?").join(",")}) ON CONFLICT(id) DO NOTHING`,
+          )
+          .bind(...fields.map((field) => row[field])),
+      ];
     });
     for (let i = 0; i < statements.length; i += 50) await db.batch(statements.slice(i, i + 50));
     inserted = statements.length;
@@ -109,6 +239,12 @@ export async function ensureBundledD1Seed() {
   const tariffState = await meta("bundled_tariff_version");
   if (tariffState?.value !== tariffVersion) await setMeta("bundled_tariff_version", tariffVersion);
 
-  const count = await db.prepare("SELECT COUNT(*) AS count FROM superchargers").first<{count:number}>();
-  return { seeded: inserted > 0 && (count?.count ?? 0) === inserted, inserted, count: count?.count ?? 0 };
+  const count = await db
+    .prepare("SELECT COUNT(*) AS count FROM superchargers")
+    .first<{ count: number }>();
+  return {
+    seeded: inserted > 0 && (count?.count ?? 0) === inserted,
+    inserted,
+    count: count?.count ?? 0,
+  };
 }

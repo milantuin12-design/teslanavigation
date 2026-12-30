@@ -24,7 +24,9 @@ export default function SiteUpdatesBanner() {
   const latest = updates[0]!;
 
   return (
-    <div className={`rounded-xl border ${importanceStyles[latest.importance] ?? importanceStyles["normal"]} backdrop-blur`}>
+    <div
+      className={`rounded-xl border ${importanceStyles[latest.importance] ?? importanceStyles["normal"]} backdrop-blur`}
+    >
       <button
         onClick={() => setOpen(!open)}
         className="w-full flex items-center justify-between gap-2 px-3 py-2 text-sm font-medium"
@@ -43,12 +45,22 @@ export default function SiteUpdatesBanner() {
               <div className="flex items-baseline justify-between gap-2">
                 <span className="text-sm font-semibold text-white">{u.title}</span>
                 <span className="text-[10px] text-slate-400 shrink-0">
-                  {new Date(u.publishedAt).toLocaleDateString("nl-NL", { day: "numeric", month: "short" })}
+                  {new Date(u.publishedAt).toLocaleDateString("nl-NL", {
+                    day: "numeric",
+                    month: "short",
+                  })}
                 </span>
               </div>
-              {u.body && <p className="mt-1 text-xs text-slate-300 whitespace-pre-line">{u.body}</p>}
+              {u.body && (
+                <p className="mt-1 text-xs text-slate-300 whitespace-pre-line">{u.body}</p>
+              )}
               {u.imageUrl && (
-                <img src={u.imageUrl} alt={u.title} loading="lazy" className="mt-2 rounded-lg max-h-40 w-full object-cover" />
+                <img
+                  src={u.imageUrl}
+                  alt={u.title}
+                  loading="lazy"
+                  className="mt-2 rounded-lg max-h-40 w-full object-cover"
+                />
               )}
             </li>
           ))}

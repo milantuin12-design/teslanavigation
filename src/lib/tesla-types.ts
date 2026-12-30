@@ -1,6 +1,6 @@
 export interface ChargerConfig {
   count: number;
-  version: 'V2' | 'V3' | 'V4' | string;
+  version: "V2" | "V3" | "V4" | string;
   speedKw: number;
   /** Whether this hardware group is currently open to charging; omitted means open. */
   isOpen?: boolean;
@@ -15,7 +15,7 @@ export interface ChargerGroup {
   lng: number;
   /** Legacy summary fields; configs is authoritative when present. */
   count: number;
-  version: 'V2' | 'V3' | 'V4' | string;
+  version: "V2" | "V3" | "V4" | string;
   speedKw: number;
   /** Multiple hardware versions and power ratings within this physical group. */
   configs?: ChargerConfig[];
@@ -23,7 +23,7 @@ export interface ChargerGroup {
   closureReason?: string;
 }
 
-export type OpeningDayKey = 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun';
+export type OpeningDayKey = "mon" | "tue" | "wed" | "thu" | "fri" | "sat" | "sun";
 
 export interface OpeningDayHours {
   closed?: boolean;
@@ -32,23 +32,23 @@ export interface OpeningDayHours {
 }
 
 export interface OpeningHours {
-  mode: '24_7' | 'weekly';
+  mode: "24_7" | "weekly";
   days: Record<OpeningDayKey, OpeningDayHours>;
 }
 
 export type ChargerLifecycleStatus =
-  | 'operational'
-  | 'construction'
-  | 'works'
-  | 'works_closed'
-  | 'temp_closed'
-  | 'long_closed'
-  | 'permit'
-  | 'expanding'
-  | 'permanent_closed'
-  | 'unknown';
+  | "operational"
+  | "construction"
+  | "works"
+  | "works_closed"
+  | "temp_closed"
+  | "long_closed"
+  | "permit"
+  | "expanding"
+  | "permanent_closed"
+  | "unknown";
 
-export type StallCondition = 'available' | 'defect' | 'blocked' | 'maintenance' | 'other';
+export type StallCondition = "available" | "defect" | "blocked" | "maintenance" | "other";
 
 /** Status van één laadplek (alleen afwijkende plekken hoeven opgeslagen te worden). */
 export interface StallState {
@@ -69,33 +69,33 @@ export interface VotingInfo {
 }
 
 export const CONSTRUCTION_STEPS = [
-  'permit',
-  'groundwork',
-  'cabling',
-  'foundation',
-  'paving',
-  'transformer',
-  'chargers_placed',
-  'testing',
-  'opening',
+  "permit",
+  "groundwork",
+  "cabling",
+  "foundation",
+  "paving",
+  "transformer",
+  "chargers_placed",
+  "testing",
+  "opening",
 ] as const;
 
 export type ConstructionStep = (typeof CONSTRUCTION_STEPS)[number];
 
 export const constructionStepLabels: Record<ConstructionStep, string> = {
-  permit: 'Vergunning',
-  groundwork: 'Grondwerk',
-  cabling: 'Bekabeling',
-  foundation: 'Fundering',
-  paving: 'Bestrating',
-  transformer: 'Transformator',
-  chargers_placed: 'Superchargers geplaatst',
-  testing: 'Testfase',
-  opening: 'Opening',
+  permit: "Vergunning",
+  groundwork: "Grondwerk",
+  cabling: "Bekabeling",
+  foundation: "Fundering",
+  paving: "Bestrating",
+  transformer: "Transformator",
+  chargers_placed: "Superchargers geplaatst",
+  testing: "Testfase",
+  opening: "Opening",
 };
 
 export interface TrafficForecastSlot {
-  day: 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun';
+  day: "mon" | "tue" | "wed" | "thu" | "fri" | "sat" | "sun";
   from: string;
   to: string;
   level: number;
@@ -115,8 +115,8 @@ export interface TrafficHolidayPeriod {
 }
 
 export interface TrafficForecast {
-  source: 'regional-estimate' | 'admin';
-  confidence: 'low' | 'medium' | 'high';
+  source: "regional-estimate" | "admin";
+  confidence: "low" | "medium" | "high";
   note?: string;
   /** Legacy day-by-day profile, kept for older saved forecasts. */
   slots?: TrafficForecastSlot[];
@@ -137,7 +137,7 @@ export interface ConstructionInfo {
   expectedOpen?: string;
   /** Vrij tekstveld: "Oktober 2026", "Q1 2027", "Verwacht voorjaar 2027" */
   expectedOpenMonth?: string;
-  progress?: 'planned' | 'permit' | 'groundwork' | 'cabling' | 'installing' | 'testing';
+  progress?: "planned" | "permit" | "groundwork" | "cabling" | "installing" | "testing";
   steps?: ConstructionStep[];
   /** Customizable construction checklist; legacy steps remain supported. */
   customSteps?: ProgressStep[];
@@ -174,7 +174,6 @@ export interface ConstructionInfo {
   /** Tijdelijk bewaarde tarieven zodat gratis laden aan/uit kan zonder bestaande tarieven te verliezen. */
   savedPriceBlocksWhenFree?: PriceBlock[];
 }
-
 
 /** Admin-configured progress step for construction or maintenance work. */
 export interface ProgressStep {
@@ -243,11 +242,10 @@ export interface SiteUpdate {
   title: string;
   body?: string | null;
   imageUrl?: string | null;
-  importance: 'low' | 'normal' | 'high' | 'critical' | string;
+  importance: "low" | "normal" | "high" | "critical" | string;
   publishedAt: string;
   visible: boolean;
 }
-
 
 /** Een kWh-tarief dat geldt in een bepaald tijdsblok (bijv. ma-vr 07:00-19:00). */
 export interface PriceBlock {
@@ -360,13 +358,11 @@ export interface Supercharger {
   plannedUpgrade?: PlannedUpgrade;
   stallStates?: StallState[];
   permanentlyClosedAt?: string | null;
-  dataSource?: 'manual' | 'automatic';
+  dataSource?: "manual" | "automatic";
   voting?: VotingInfo;
   hidden?: boolean;
   photos?: string[];
 }
-
-
 
 export interface ChargingStop {
   charger: Supercharger;
@@ -383,38 +379,47 @@ export interface ChargingStop {
   energyUsedKWh?: number;
   /** Energie die hier bijgeladen wordt (kWh). */
   energyChargedKWh?: number;
-
 }
-
 
 export interface RouteResult {
   coordinates: [number, number][];
   totalDistanceKm: number;
   totalTimeMin: number;
   /** Ferry crossings are transfers: no traction-battery distance, but elapsed time. */
-  ferrySegments?: { startIndex: number; endIndex: number; routeKm: number; durationMin: number; label: string }[];
+  ferrySegments?: {
+    startIndex: number;
+    endIndex: number;
+    routeKm: number;
+    durationMin: number;
+    label: string;
+  }[];
   /** Live vertraging t.o.v. vrije doorstroming. */
   trafficDelayMin?: number;
   /** Stukken van de route met file of traag verkeer (polyline-indexen). */
-  trafficSegments?: { startIndex: number; endIndex: number; severity: 'slow' | 'jam'; delayMin?: number }[];
+  trafficSegments?: {
+    startIndex: number;
+    endIndex: number;
+    severity: "slow" | "jam";
+    delayMin?: number;
+  }[];
 }
 
 export type ChargerStatus =
-  | 'Beschikbaar'
-  | 'In bedrijf'
-  | 'Druk'
-  | 'Vol'
-  | 'Onbekend'
-  | 'Niet beschikbaar'
-  | 'Gesloten'
-  | 'In aanbouw'
-  | 'Werkzaamheden'
-  | 'Dicht door werkzaamheden'
-  | 'Tijdelijk gesloten'
-  | 'Langdurig gesloten'
-  | 'Vergunning aangevraagd'
-  | 'Wordt uitgebreid'
-  | 'Permanent gesloten';
+  | "Beschikbaar"
+  | "In bedrijf"
+  | "Druk"
+  | "Vol"
+  | "Onbekend"
+  | "Niet beschikbaar"
+  | "Gesloten"
+  | "In aanbouw"
+  | "Werkzaamheden"
+  | "Dicht door werkzaamheden"
+  | "Tijdelijk gesloten"
+  | "Langdurig gesloten"
+  | "Vergunning aangevraagd"
+  | "Wordt uitgebreid"
+  | "Permanent gesloten";
 
 export interface ChargerFilterState {
   statuses: ChargerLifecycleStatus[];
@@ -434,7 +439,18 @@ export interface ChargerFilterState {
 }
 
 export const defaultChargerFilters: ChargerFilterState = {
-  statuses: ['operational', 'construction', 'works', 'works_closed', 'temp_closed', 'long_closed', 'permit', 'expanding', 'permanent_closed', 'unknown'],
+  statuses: [
+    "operational",
+    "construction",
+    "works",
+    "works_closed",
+    "temp_closed",
+    "long_closed",
+    "permit",
+    "expanding",
+    "permanent_closed",
+    "unknown",
+  ],
   minSpeedKw: 0,
   versions: [],
   trailerOnly: false,
@@ -442,7 +458,7 @@ export const defaultChargerFilters: ChargerFilterState = {
   noParkingFee: false,
   openNow: false,
   countries: [],
-  search: '',
+  search: "",
   minStalls: 0,
   maxStalls: 0,
   exactStalls: null,
@@ -469,10 +485,9 @@ export interface CorridorPoint {
   radiusKm: number;
 }
 
-
-export type WeatherMode = 'summer' | 'winter' | 'fog';
-export type TimeMode = 'day' | 'night';
-export type RouteType = 'fastest' | 'fewest' | 'scenic' | 'trailer' | 'manual';
+export type WeatherMode = "summer" | "winter" | "fog";
+export type TimeMode = "day" | "night";
+export type RouteType = "fastest" | "fewest" | "scenic" | "trailer" | "manual";
 
 /** Eén van de (maximaal 5) berekende routevoorstellen. */
 export interface RouteOption {
@@ -490,50 +505,47 @@ export interface RouteOption {
   totalWithChargingMin: number;
 }
 
-
-
-
 export const teslaMaxChargeKw: Record<string, number> = {
-  'Model 3 RWD': 170,
-  'Model 3 Long Range RWD': 250,
-  'Model 3 Long Range AWD': 250,
-  'Model 3 Performance': 250,
-  'Model Y RWD': 170,
-  'Model Y Long Range RWD': 250,
-  'Model Y Long Range AWD': 250,
-  'Model Y Performance': 250,
-  'Model S': 250,
-  'Model S Plaid': 250,
-  'Model X': 250,
-  'Model X Plaid': 250,
+  "Model 3 RWD": 170,
+  "Model 3 Long Range RWD": 250,
+  "Model 3 Long Range AWD": 250,
+  "Model 3 Performance": 250,
+  "Model Y RWD": 170,
+  "Model Y Long Range RWD": 250,
+  "Model Y Long Range AWD": 250,
+  "Model Y Performance": 250,
+  "Model S": 250,
+  "Model S Plaid": 250,
+  "Model X": 250,
+  "Model X Plaid": 250,
 };
 
 export const teslaModels: Record<string, number> = {
-  'Model 3 RWD': 385,
-  'Model 3 Long Range RWD': 580,
-  'Model 3 Long Range AWD': 495,
-  'Model 3 Performance': 410,
-  'Model Y RWD': 340,
-  'Model Y Long Range RWD': 490,
-  'Model Y Long Range AWD': 440,
-  'Model Y Performance': 410,
-  'Model S': 540,
-  'Model S Plaid': 485,
-  'Model X': 480,
-  'Model X Plaid': 430,
+  "Model 3 RWD": 385,
+  "Model 3 Long Range RWD": 580,
+  "Model 3 Long Range AWD": 495,
+  "Model 3 Performance": 410,
+  "Model Y RWD": 340,
+  "Model Y Long Range RWD": 490,
+  "Model Y Long Range AWD": 440,
+  "Model Y Performance": 410,
+  "Model S": 540,
+  "Model S Plaid": 485,
+  "Model X": 480,
+  "Model X Plaid": 430,
 };
 
 export const teslaBatteryKWh: Record<string, number> = {
-  'Model 3 RWD': 60,
-  'Model 3 Long Range RWD': 79,
-  'Model 3 Long Range AWD': 79,
-  'Model 3 Performance': 79,
-  'Model Y RWD': 60,
-  'Model Y Long Range RWD': 79,
-  'Model Y Long Range AWD': 79,
-  'Model Y Performance': 79,
-  'Model S': 100,
-  'Model S Plaid': 100,
-  'Model X': 100,
-  'Model X Plaid': 100,
+  "Model 3 RWD": 60,
+  "Model 3 Long Range RWD": 79,
+  "Model 3 Long Range AWD": 79,
+  "Model 3 Performance": 79,
+  "Model Y RWD": 60,
+  "Model Y Long Range RWD": 79,
+  "Model Y Long Range AWD": 79,
+  "Model Y Performance": 79,
+  "Model S": 100,
+  "Model S Plaid": 100,
+  "Model X": 100,
+  "Model X Plaid": 100,
 };
