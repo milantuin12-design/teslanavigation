@@ -996,7 +996,11 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
       nextStandaloneMarkers.push(marker);
     });
 
-    // Pas de kaartlagen atomair toe nadat de nieuwe markercollectie klaar is.
+    // Vervang zichtbare markers zonder eerst alle Superchargers leeg te maken.
+    // Nieuwe clusterlagen worden in chunks toegevoegd; de oude blijven staan tot
+    // de volledige nieuwe set klaar is. Zo flitsen locaties niet weg tijdens updates.
+    const activeCluster = clusterRef.current;
+    const previousClusterMarkers = activeCluster?.getLayers() ?? [];
     markersRef.current.clearLayers();
     physicalGroupLayerRef.current.clearLayers();
     nextPhysicalGroupLayers.forEach((layer) => physicalGroupLayerRef.current.addLayer(layer));
@@ -1008,13 +1012,23 @@ export default function EvMap({ startCoord, destCoord, superchargers, chargingSt
       map.removeLayer(physicalGroupLayerRef.current);
     }
     if (map.hasLayer(permanentClosureLayerRef.current)) map.removeLayer(permanentClosureLayerRef.current);
-    clusterRef.current?.clearLayers();
     if (routeChargersOnly) {
+      activeCluster?.clearLayers();
       nextChargerMarkers.forEach((marker) => markersRef.current.addLayer(marker));
-    } else {
-      // addLayers() activeert Leaflet.markercluster chunkedLoading; addLayer()
-      // in een lus omzeilt die batching en kan de hoofdthread blokkeren.
-      clusterRef.current?.addLayers(nextChargerMarkers);
+    } else if (activeCluster) {
+      if (nextChargerMarkers.length === 0) {
+        activeCluster.clearLayers();
+      } else {
+        const previousChunkProgress = activeCluster.options.chunkProgress;
+        activeCluster.options.chunkProgress = (processed, total, elapsed) => {
+          previousChunkProgress?.(processed, total, elapsed);
+          if (processed >= total) {
+            activeCluster.removeLayers(previousClusterMarkers);
+            activeCluster.options.chunkProgress = previousChunkProgress;
+          }
+        };
+        activeCluster.addLayers(nextChargerMarkers);
+      }
     }
     nextStandaloneMarkers.forEach((marker) => markersRef.current.addLayer(marker));
     window.requestAnimationFrame(() => {
