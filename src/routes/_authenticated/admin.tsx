@@ -544,6 +544,8 @@ function AdminPage() {
   const [groupPersonalNoteSaving, setGroupPersonalNoteSaving] = useState(false);
   const [bulkOpen, setBulkOpen] = useState(false);
   const [bulkPriceOpen, setBulkPriceOpen] = useState(false);
+  const [bulkKwhBlocks, setBulkKwhBlocks] = useState([{ from: "00:00", to: "24:00", price: "" }]);
+  const [bulkKwhSaving, setBulkKwhSaving] = useState(false);
   const [bulkPrice, setBulkPrice] = useState({
     parkingFeeAmount: "",
     parkingFreeMinutes: "",
@@ -1330,6 +1332,24 @@ function AdminPage() {
     bulkUpdate(changes);
   };
 
+  const applyBulkKwhPrices = async () => {
+    const selected = chargers.filter((charger) => selectedIds.has(charger.id));
+    const currencies = Array.from(new Set(selected.map((charger) => (charger.price_currency || "EUR").toUpperCase())));
+    if (!selected.length) return;
+    if (currencies.length !== 1) { toast.error("Selecteer alleen Superchargers met dezelfde valuta."); return; }
+    const blocks = bulkKwhBlocks.map((block) => ({ from: block.from, to: block.to, pricePerKwh: Number(block.price) }));
+    if (blocks.some((b) => !/^([01]\\d|2[0-3]):[0-5]\\d$/.test(b.from) || !(b.to === "24:00" || /^([01]\\d|2[0-3]):[0-5]\\d$/.test(b.to)) || !Number.isFinite(b.pricePerKwh) || b.pricePerKwh < 0)) { toast.error("Controleer tijden en prijzen."); return; }
+    const sorted = [...blocks].sort((a, b) => a.from.localeCompare(b.from));
+    if (sorted[0].from !== "00:00" || sorted[sorted.length - 1].to !== "24:00" || sorted.some((b, i) => b.from >= b.to || (i > 0 && sorted[i - 1].to !== b.from))) { toast.error("Tijdsblokken moeten zonder gaten of overlap van 00:00 tot 24:00 lopen."); return; }
+    if (!window.confirm("Volledige kWh-tarieven vervangen voor " + selected.length + " Superchargers (" + currencies[0] + ")?")) return;
+    setBulkKwhSaving(true);
+    try {
+      await sendAdminBulkUpdate(Array.from(selectedIds), { price_currency: currencies[0], price_per_kwh: null, price_per_kwh_peak: null, peak_hours: null, price_blocks: sorted.map((b) => ({ type: "kwh", days: "dagelijks", from: b.from, to: b.to, pricePerKwh: b.pricePerKwh })) });
+      toast.success("kWh-tarieven bijgewerkt voor " + selected.length + " Superchargers");
+      setSelectedIds(new Set()); setBulkPriceOpen(false); setBulkKwhBlocks([{ from: "00:00", to: "24:00", price: "" }]); await load();
+    } catch (error) { toast.error(error instanceof Error ? error.message : "kWh-tarieven opslaan mislukt."); }
+    finally { setBulkKwhSaving(false); }
+  };
   const clearSelectedKwhPrices = () => {
     const count = selectedIds.size;
     if (!count) return;
@@ -1773,6 +1793,22 @@ function AdminPage() {
             <p className="text-sm font-semibold">
               Zelfde prijzen instellen voor {selectedIds.size} Superchargers
             </p>
+            <div className="rounded-md border border-cyan-500/30 bg-slate-900/70 p-3 space-y-3">
+              <p className="text-sm font-semibold text-cyan-200">kWh-tarieven in bulk</p>
+              <p className="text-xs text-slate-400">Land mag verschillen; valuta moet voor alle geselecteerde locaties gelijk zijn: {Array.from(new Set(chargers.filter((c) => selectedIds.has(c.id)).map((c) => c.price_currency || "EUR"))).join(", ")}</p>
+              {bulkKwhBlocks.map((block, index) => (
+                <div key={index} className="grid grid-cols-3 gap-2">
+                  <label className="text-xs text-slate-400">Vanaf<Input type="time" value={block.from} disabled={index === 0} onChange={(e) => setBulkKwhBlocks((rows) => rows.map((row, i) => i === index ? { ...row, from: e.target.value } : row))} /></label>
+                  <label className="text-xs text-slate-400">Tot<Input type="text" value={block.to} disabled={index === bulkKwhBlocks.length - 1} onChange={(e) => setBulkKwhBlocks((rows) => rows.map((row, i) => i === index ? { ...row, to: e.target.value } : row))} /></label>
+                  <label className="text-xs text-slate-400">Prijs/kWh<Input type="number" min="0" step="0.001" value={block.price} onChange={(e) => setBulkKwhBlocks((rows) => rows.map((row, i) => i === index ? { ...row, price: e.target.value } : row))} /></label>
+                </div>
+              ))}
+              <div className="flex flex-wrap gap-2">
+                <Button type="button" size="sm" variant="outline" disabled={bulkKwhBlocks.length >= 12} onClick={() => setBulkKwhBlocks((rows) => { const last = rows[rows.length - 1]; return [...rows.slice(0, -1), { ...last, to: last.from }, { from: last.from, to: "24:00", price: "" }]; })}>+ Tijdsblok</Button>
+                <Button type="button" size="sm" className="bg-cyan-700 hover:bg-cyan-600" disabled={bulkKwhSaving || !cloudConnected || new Set(chargers.filter((c) => selectedIds.has(c.id)).map((c) => c.price_currency || "EUR")).size !== 1} onClick={() => void applyBulkKwhPrices()}>{bulkKwhSaving ? "Opslaan…" : "kWh-tarieven toepassen"}</Button>
+              </div>
+              <p className="text-[11px] text-slate-400">De eerste starttijd is 00:00, het laatste eindtijdstip 24:00. Alle oude kWh-prijzen en tijdsblokken worden vervangen.</p>
+            </div>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-2 text-xs">
               <label className="flex items-center gap-1">
                 Parkeren vast €
