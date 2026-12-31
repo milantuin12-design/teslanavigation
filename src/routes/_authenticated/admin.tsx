@@ -1338,7 +1338,7 @@ function AdminPage() {
     if (!selected.length) return;
     if (currencies.length !== 1) { toast.error("Selecteer alleen Superchargers met dezelfde valuta."); return; }
     const blocks = bulkKwhBlocks.map((block) => ({ from: block.from, to: block.to, pricePerKwh: Number(block.price) }));
-    if (blocks.some((b) => !/^([01]\\d|2[0-3]):[0-5]\\d$/.test(b.from) || !(b.to === "24:00" || /^([01]\\d|2[0-3]):[0-5]\\d$/.test(b.to)) || !Number.isFinite(b.pricePerKwh) || b.pricePerKwh < 0)) { toast.error("Controleer tijden en prijzen."); return; }
+    if (blocks.some((b) => !/^([01]\d|2[0-3]):[0-5]\d$/.test(b.from) || !(b.to === "24:00" || /^([01]\d|2[0-3]):[0-5]\d$/.test(b.to)) || !Number.isFinite(b.pricePerKwh) || b.pricePerKwh < 0)) { toast.error("Controleer tijden en prijzen."); return; }
     const sorted = [...blocks].sort((a, b) => a.from.localeCompare(b.from));
     if (sorted[0].from !== "00:00" || sorted[sorted.length - 1].to !== "24:00" || sorted.some((b, i) => b.from >= b.to || (i > 0 && sorted[i - 1].to !== b.from))) { toast.error("Tijdsblokken moeten zonder gaten of overlap van 00:00 tot 24:00 lopen."); return; }
     if (!window.confirm("Volledige kWh-tarieven vervangen voor " + selected.length + " Superchargers (" + currencies[0] + ")?")) return;
@@ -1804,7 +1804,7 @@ function AdminPage() {
                 </div>
               ))}
               <div className="flex flex-wrap gap-2">
-                <Button type="button" size="sm" variant="outline" disabled={bulkKwhBlocks.length >= 12} onClick={() => setBulkKwhBlocks((rows) => { const last = rows[rows.length - 1]; return [...rows.slice(0, -1), { ...last, to: last.from }, { from: last.from, to: "24:00", price: "" }]; })}>+ Tijdsblok</Button>
+                <Button type="button" size="sm" variant="outline" disabled={bulkKwhBlocks.length >= 12} onClick={() => setBulkKwhBlocks((rows) => { const last = rows[rows.length - 1]; const toMinutes = last.to === "24:00" ? 1440 : Number(last.to.slice(0, 2)) * 60 + Number(last.to.slice(3, 5)); const fromMinutes = Number(last.from.slice(0, 2)) * 60 + Number(last.from.slice(3, 5)); const middle = Math.floor((fromMinutes + toMinutes) / 2 / 5) * 5; const middleText = String(Math.floor(middle / 60)).padStart(2, "0") + ":" + String(middle % 60).padStart(2, "0"); return [...rows.slice(0, -1), { ...last, to: middleText }, { from: middleText, to: last.to, price: "" }]; })}>+ Tijdsblok</Button>
                 <Button type="button" size="sm" className="bg-cyan-700 hover:bg-cyan-600" disabled={bulkKwhSaving || !cloudConnected || new Set(chargers.filter((c) => selectedIds.has(c.id)).map((c) => c.price_currency || "EUR")).size !== 1} onClick={() => void applyBulkKwhPrices()}>{bulkKwhSaving ? "Opslaan…" : "kWh-tarieven toepassen"}</Button>
               </div>
               <p className="text-[11px] text-slate-400">De eerste starttijd is 00:00, het laatste eindtijdstip 24:00. Alle oude kWh-prijzen en tijdsblokken worden vervangen.</p>
