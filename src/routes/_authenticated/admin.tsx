@@ -1796,7 +1796,7 @@ function AdminPage() {
             <div className="rounded-md border border-cyan-500/30 bg-slate-900/70 p-3 space-y-3">
               <p className="text-sm font-semibold text-cyan-200">kWh-tarieven in bulk</p>
               <p className="text-xs text-slate-400">Kies de valuta die voor alle geselecteerde locaties wordt opgeslagen. Landen mogen verschillen.</p>
-              <label className="block text-xs text-slate-300">Valuta<select className="mt-1 h-9 w-full rounded-md border border-slate-600 bg-slate-800 px-2 text-sm text-white" value={bulkKwhCurrency} onChange={(e) => setBulkKwhCurrency(e.target.value)}>{["EUR","CHF","GBP","USD","NOK","SEK","DKK","PLN","CZK","HUF","RON","BGN","TRY","ISK"].map((code) => <option key={code} value={code}>{code}</option>)}</select></label>
+              <label className="block text-xs text-slate-300">Valuta<select className="mt-1 h-9 w-full rounded-md border border-slate-600 bg-slate-800 px-2 text-sm text-white" value={bulkKwhCurrency} onChange={(e) => setBulkKwhCurrency(e.target.value)}>{["EUR","CHF","GBP","USD","NOK","SEK","DKK","PLN","CZK","HUF","RON","BGN","TRY","ISK","MAD"].map((code) => <option key={code} value={code}>{code}</option>)}</select></label>
               {bulkKwhBlocks.map((block, index) => (
                 <div key={index} className="grid grid-cols-3 gap-2">
                   <label className="text-xs text-slate-400">Vanaf<Input type="time" value={block.from} disabled={index === 0} onChange={(e) => setBulkKwhBlocks((rows) => rows.map((row, i) => i === index ? { ...row, from: e.target.value } : row))} /></label>
@@ -4161,6 +4161,7 @@ function AdminPage() {
                       "BGN",
                       "TRY",
                       "ISK",
+                      "MAD",
                     ].map((code) => (
                       <option key={code} value={code}>
                         {code}
@@ -4380,7 +4381,7 @@ function AdminPage() {
                                 update({ pricePerMinute: Math.max(0, Number(e.target.value)) })
                               }
                             />
-                            <span>€/min</span>
+                            <span>{(editing.price_currency || "EUR").toUpperCase()}/min</span>
                             <Button
                               type="button"
                               size="sm"
