@@ -1344,7 +1344,7 @@ function AdminPage() {
     if (!window.confirm("Volledige kWh-tarieven vervangen voor " + selected.length + " Superchargers (" + bulkKwhCurrency + ")?")) return;
     setBulkKwhSaving(true);
     try {
-      await sendAdminBulkUpdate(Array.from(selectedIds), { price_currency: currencies[0], price_per_kwh: null, price_per_kwh_peak: null, peak_hours: null, price_blocks: sorted.map((b) => ({ type: "kwh", days: "dagelijks", from: b.from, to: b.to, pricePerKwh: b.pricePerKwh })) });
+      await sendAdminBulkUpdate(Array.from(selectedIds), { price_currency: bulkKwhCurrency.toUpperCase(), price_per_kwh: null, price_per_kwh_peak: null, peak_hours: null, price_blocks: sorted.map((b) => ({ type: "kwh", days: "dagelijks", from: b.from, to: b.to, pricePerKwh: b.pricePerKwh })) });
       toast.success("kWh-tarieven bijgewerkt voor " + selected.length + " Superchargers");
       setSelectedIds(new Set()); setBulkPriceOpen(false); setBulkKwhBlocks([{ from: "00:00", to: "24:00", price: "" }]); await load();
     } catch (error) { toast.error(error instanceof Error ? error.message : "kWh-tarieven opslaan mislukt."); }
