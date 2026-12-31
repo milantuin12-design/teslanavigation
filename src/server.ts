@@ -1076,6 +1076,14 @@ export default {
           return value;
         });
         const ids = input.ids as string[];
+        if (Object.prototype.hasOwnProperty.call(changes, "price_blocks")) {
+          const selectedRows = await db.prepare("SELECT id, COALESCE(NULLIF(UPPER(price_currency), ''), 'EUR') AS currency FROM superchargers WHERE id IN (" + ids.map(() => "?").join(",") + ")").bind(...ids).all<{ id: string; currency: string }>();
+          const currencies = Array.from(new Set((selectedRows.results ?? []).map((row) => row.currency)));
+          if (currencies.length !== 1 || (changes.price_currency && String(changes.price_currency).toUpperCase() !== currencies[0]))
+            return jsonResponse({ error: "Bulk kWh-tarieven kunnen alleen worden toegepast op locaties met dezelfde valuta." }, 400);
+          if (!Array.isArray(changes.price_blocks) || changes.price_blocks.length < 1)
+            return jsonResponse({ error: "Er moet minimaal één kWh-tijdsblok worden ingesteld." }, 400);
+        }
         const historyFields = Object.fromEntries(
           Object.entries(changes).map(([key, value]) => [key, { to: value }]),
         );
