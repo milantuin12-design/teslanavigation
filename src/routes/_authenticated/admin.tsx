@@ -1788,7 +1788,7 @@ function AdminPage() {
             </Button>
           </div>
         )}
-        {selectedIds.size > 0 && bulkPriceOpen && (
+        {selectedIds.size > 0 && (
           <div className="mb-4 border border-emerald-500/40 bg-emerald-500/10 p-3 rounded-lg space-y-2">
             <p className="text-sm font-semibold">
               Zelfde prijzen instellen voor {selectedIds.size} Superchargers
