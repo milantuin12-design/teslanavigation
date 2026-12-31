@@ -1077,12 +1077,9 @@ export default {
         });
         const ids = input.ids as string[];
         if (Object.prototype.hasOwnProperty.call(changes, "price_blocks")) {
-          const selectedRows = await db.prepare("SELECT id, COALESCE(NULLIF(UPPER(price_currency), ''), 'EUR') AS currency FROM superchargers").all<{ id: string; currency: string }>();
-          const selectedIdSet = new Set(ids);
-          const selectedCurrencies = (selectedRows.results ?? []).filter((row) => selectedIdSet.has(row.id)).map((row) => row.currency);
-          const currencies = Array.from(new Set(selectedCurrencies));
-          if (currencies.length !== 1 || (changes.price_currency && String(changes.price_currency).toUpperCase() !== currencies[0]))
-            return jsonResponse({ error: "Bulk kWh-tarieven kunnen alleen worden toegepast op locaties met dezelfde valuta." }, 400);
+          if (typeof changes.price_currency !== "string" || !/^[A-Z]{3}$/.test(changes.price_currency.toUpperCase()))
+            return jsonResponse({ error: "Kies een geldige valuta voor de kWh-tarieven." }, 400);
+          changes.price_currency = changes.price_currency.toUpperCase();
           if (!Array.isArray(changes.price_blocks) || changes.price_blocks.length < 1)
             return jsonResponse({ error: "Er moet minimaal één kWh-tijdsblok worden ingesteld." }, 400);
         }
