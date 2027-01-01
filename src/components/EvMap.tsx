@@ -640,8 +640,10 @@ export default function EvMap({
       chunkedLoading: true,
       chunkInterval: 50,
       chunkDelay: 10,
-      maxClusterRadius: 55,
-      disableClusteringAtZoom: 12,
+      maxClusterRadius: 65,
+      // Keep clustering active at city zoom levels; rendering every charger
+      // as an individual DOM marker above zoom 12 makes map dragging stutter.
+      disableClusteringAtZoom: 17,
       // Avoid expensive cluster fade/zoom animations while panning thousands of pins.
       animate: false,
       animateAddingMarkers: false,
