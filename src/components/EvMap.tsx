@@ -642,7 +642,11 @@ export default function EvMap({
       chunkDelay: 10,
       maxClusterRadius: 55,
       disableClusteringAtZoom: 12,
-      spiderfyOnMaxZoom: true,
+      // Avoid expensive cluster fade/zoom animations while panning thousands of pins.
+      animate: false,
+      animateAddingMarkers: false,
+      removeOutsideVisibleBounds: true,
+      spiderfyOnMaxZoom: false,
       showCoverageOnHover: false,
       zoomToBoundsOnClick: true,
       iconCreateFunction: (c) => {
