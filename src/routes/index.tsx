@@ -5656,7 +5656,7 @@ function Index() {
                 <Button
                   size="sm"
                   variant="outline"
-                  className="dark bg-background/90 text-foreground border-border shadow-lg"
+                  className="dark inline-flex items-center gap-2 rounded-full border border-white/10 bg-slate-950/85 px-4 text-foreground shadow-[0_8px_28px_rgba(0,0,0,.32)] backdrop-blur-xl hover:bg-slate-900"
                   onClick={() => setShowFavoriteList((v) => !v)}
                 >
                   Favorieten ({favoriteChargerIds.length})
