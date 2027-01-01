@@ -81,6 +81,34 @@ const fields: Record<string, string> = {
   photos: "foto's",
 };
 
+function formatChangeValue(key: string, value: unknown) {
+  if (value === null || value === undefined) return "—";
+  if (key === "status" && typeof value === "string") {
+    const labels: Record<string, string> = {
+      operational: "In bedrijf", construction: "In aanbouw", works: "Werkzaamheden (Open)",
+      works_closed: "Werkzaamheden (Gesloten)", temporarily_closed: "Tijdelijk gesloten",
+      permanent_closed: "Permanent gesloten", planned: "Gepland",
+    };
+    return labels[value] || value;
+  }
+  if (key === "charger_configs" && Array.isArray(value)) {
+    const parts = value.map((item: any) => {
+      if (!item || typeof item !== "object") return String(item);
+      const count = Number(item.count ?? 0);
+      const version = String(item.version ?? "").replace(/^V/i, "V");
+      const speed = Number(item.speedKw ?? item.speed_kw ?? 0);
+      return [count > 0 ? count : "", version, speed > 0 ? `${speed} kW` : ""].filter(Boolean).join(" ");
+    }).filter(Boolean);
+    return parts.length ? parts.join(" + ") : "Geen laadpunten";
+  }
+  if (typeof value === "boolean") return value ? "Ja" : "Nee";
+  if (typeof value === "object") {
+    const serialized = JSON.stringify(value);
+    return serialized.length > 140 ? serialized.slice(0, 137) + "…" : serialized;
+  }
+  return String(value);
+}
+
 function description(change: Change) {
   if (change.action === "create") return "Nieuwe Supercharger toegevoegd";
   if (change.action === "delete") return "Supercharger verwijderd";
@@ -189,25 +217,20 @@ function RecentChanges() {
                   <div className="min-w-0 flex-1">
                     <p className="font-semibold break-words">{change.charger_name}</p>
                     <p className="mt-1 text-sm text-muted-foreground">{description(change)}</p>
-                    {Object.keys(change.changed_fields ?? {}).length > 0 && (
-                      <details className="mt-3 rounded-xl border border-border/70 bg-card/60 px-3 py-2">
-                        <summary className="cursor-pointer select-none text-xs font-medium text-cyan-300">
-                          Bekijk {Object.keys(change.changed_fields ?? {}).length} gewijzigde velden
-                        </summary>
-                        <ul className="mt-3 space-y-2">
-                          {Object.entries(change.changed_fields ?? {}).map(([key, raw]) => {
-                            const values = raw && typeof raw === "object" ? raw as { from?: unknown; to?: unknown } : {};
-                            return (
-                              <li key={key} className="grid gap-1 border-t border-border/60 pt-2 text-xs sm:grid-cols-[minmax(120px,0.7fr)_1fr]">
-                                <span className="font-medium text-foreground">{fields[key] || key}</span>
-                                <span className="min-w-0 break-words text-muted-foreground">
-                                  {displayValue(values.from)} <span className="px-1 text-cyan-400">→</span> {displayValue(values.to)}
-                                </span>
-                              </li>
-                            );
-                          })}
-                        </ul>
-                      </details>
+                    {Object.entries(change.changed_fields ?? {}).length > 0 && (
+                      <div className="mt-2 space-y-1.5">
+                        {Object.entries(change.changed_fields ?? {}).map(([key, raw]) => {
+                          const values = raw && typeof raw === "object" ? raw as { from?: unknown; to?: unknown } : {};
+                          return (
+                            <p key={key} className="text-sm leading-relaxed text-muted-foreground">
+                              <span className="font-medium text-foreground">{fields[key] || key} gewijzigd:</span>{" "}
+                              <span className="text-rose-300/90">{formatChangeValue(key, values.from)}</span>
+                              <span className="px-1.5 text-cyan-300">→</span>
+                              <span className="text-emerald-300">{formatChangeValue(key, values.to)}</span>
+                            </p>
+                          );
+                        })}
+                      </div>
                     )}
                     <time
                       dateTime={change.created_at}
