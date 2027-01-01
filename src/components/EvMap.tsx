@@ -1922,7 +1922,7 @@ export default function EvMap({
             }}
             aria-label="Zoeken op de kaart"
             title="Zoeken op de kaart"
-            className="flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 bg-white/95 text-slate-800 shadow-lg backdrop-blur hover:bg-white"
+            className="group flex h-11 w-11 items-center justify-center rounded-2xl border border-white/15 bg-slate-950/80 text-cyan-100 shadow-[0_8px_28px_rgba(0,0,0,.38)] backdrop-blur-xl transition-all duration-200 hover:scale-105 hover:border-cyan-300/40 hover:bg-slate-900/95 hover:text-cyan-300"
           >
             <svg
               width="21"
