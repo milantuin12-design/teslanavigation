@@ -536,7 +536,7 @@ export default function EvMap({
     const map = L.map(mapContainerRef.current, {
       center: [52.3676, 4.9041],
       zoom: mapZoom,
-      zoomControl: true,
+      zoomControl: false,
       // Soepeler zoomen: kleinere stappen en vloeiende animatie.
       zoomSnap: 0.25,
       zoomDelta: 0.5,
@@ -545,6 +545,8 @@ export default function EvMap({
       fadeAnimation: true,
       markerZoomAnimation: true,
     });
+    // Houd de zoomknoppen uit de linkerbovenhoek, waar zoeken en favorieten staan.
+    L.control.zoom({ position: "bottomright" }).addTo(map);
 
     installMapBaseTiles(map, mapType, baseTileRef, labelTileRef);
 
