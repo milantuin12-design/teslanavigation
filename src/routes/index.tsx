@@ -5652,7 +5652,7 @@ function Index() {
         {!isNavigating && (
           <>
             {!superchargerLabOpen && (
-              <div className="absolute top-16 left-3 z-[1000]">
+              <div className="pointer-events-auto absolute top-20 left-3 z-[2000] isolate">
                 <Button
                   size="sm"
                   variant="outline"
