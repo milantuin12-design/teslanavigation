@@ -668,19 +668,17 @@ export default function EvMap({
       // Toon oude permanent gesloten locaties zodra de zichtbare clusters
       // vrijwel opgelost zijn. Een klein restcluster van 2 (of 3) locaties
       // mag blijven staan; grotere clusters houden de X'en nog verborgen.
+      // Inspect only cluster DOM elements currently rendered on screen.
+      // Scanning every charger and calling getVisibleParent() on each pan is
+      // needlessly expensive with thousands of Superchargers.
       const hasLargeVisibleCluster =
         !routeChargersOnly &&
-        (clusterRef.current?.getLayers() ?? []).some((layer) => {
-          const visibleParent = clusterRef.current?.getVisibleParent(layer);
-          if (!visibleParent || visibleParent === layer) return false;
-          const clusterMarker = visibleParent as L.Marker & { getChildCount?: () => number };
-          return (
-            typeof clusterMarker.getChildCount === "function" &&
-            clusterMarker.getChildCount() > 3 &&
-            map.getBounds().contains(clusterMarker.getLatLng()) &&
-            !!clusterMarker.getElement()
-          );
-        });
+        Array.from(map.getContainer().querySelectorAll<HTMLElement>(".marker-cluster")).some(
+          (element) => {
+            const count = Number((element.textContent ?? "").trim());
+            return Number.isFinite(count) && count > 3;
+          },
+        );
       const shouldShowClosures = !hasLargeVisibleCluster;
       if (shouldShowClosures && !map.hasLayer(permanentClosureLayerRef.current)) {
         permanentClosureLayerRef.current.addTo(map);
