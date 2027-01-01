@@ -84,11 +84,24 @@ const FIELD_LABELS: Record<string, string> = {
   hidden: "Verborgen", photos: "Foto's",
 };
 
-function fmt(value: unknown) {
+function fmt(value: unknown, key?: string) {
   if (value === null || value === undefined) return "—";
-  if (typeof value === "string" && value in lifecycleLabels)
+  if (key === "status" && typeof value === "string" && value in lifecycleLabels)
     return lifecycleLabels[value as keyof typeof lifecycleLabels];
-  if (typeof value === "object") return JSON.stringify(value);
+  if (key === "charger_configs" && Array.isArray(value)) {
+    const parts = value.map((item: any) => {
+      if (!item || typeof item !== "object") return String(item);
+      const count = Number(item.count ?? 0);
+      const version = String(item.version ?? "");
+      const speed = Number(item.speedKw ?? item.speed_kw ?? 0);
+      return [count > 0 ? count : "", version, speed > 0 ? `${speed} kW` : ""].filter(Boolean).join(" ");
+    }).filter(Boolean);
+    return parts.length ? parts.join(" + ") : "Geen laadpunten";
+  }
+  if (typeof value === "object") {
+    const serialized = JSON.stringify(value);
+    return serialized.length > 140 ? serialized.slice(0, 137) + "…" : serialized;
+  }
   return String(value);
 }
 
